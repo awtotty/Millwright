@@ -45,12 +45,34 @@ func TestInterpolateStringLeavesShellParameterExpansion(t *testing.T) {
 	}
 }
 
+func TestInterpolateValueFallbackExpression(t *testing.T) {
+	context := map[string]interface{}{"steps": map[string]interface{}{"candidate": map[string]interface{}{"outputs": map[string]interface{}{"final_status": "review_generated"}}}}
+	got, err := InterpolateValue(map[string]interface{}{
+		"status": "${steps.post.outputs.status ?? steps.candidate.outputs.final_status}",
+		"body":   "${steps.draft.outputs.body ?? null}",
+		"posted": "${steps.post.outputs.posted ?? false}",
+	}, context)
+	if err != nil {
+		t.Fatal(err)
+	}
+	obj := got.(map[string]interface{})
+	if obj["status"] != "review_generated" {
+		t.Fatalf("expected fallback status, got %#v", obj["status"])
+	}
+	if obj["body"] != nil {
+		t.Fatalf("expected nil fallback body, got %#v", obj["body"])
+	}
+	if obj["posted"] != false {
+		t.Fatalf("expected false fallback posted, got %#v", obj["posted"])
+	}
+}
+
 func TestEvaluatePredicateComparisons(t *testing.T) {
 	context := map[string]interface{}{
 		"steps": map[string]interface{}{"reviews": map[string]interface{}{"outputs": map[string]interface{}{"count": float64(0)}}},
 		"vars":  map[string]interface{}{"post_review": "true"},
 	}
-	for _, predicate := range []string{"${steps.reviews.outputs.count == 0}", "${steps.reviews.outputs.count < 1}", "${vars.post_review == 'true'}"} {
+	for _, predicate := range []string{"${steps.reviews.outputs.count == 0}", "${steps.reviews.outputs.count < 1}", "${vars.post_review == 'true'}", "${steps.reviews.outputs.count == 0 && vars.post_review == 'true'}"} {
 		got, err := EvaluatePredicate(predicate, context)
 		if err != nil {
 			t.Fatalf("%s failed: %v", predicate, err)

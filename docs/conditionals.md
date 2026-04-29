@@ -57,6 +57,7 @@ The initial predicate language is deliberately small:
 - booleans: `true`, `false`
 - numbers
 - quoted strings
+- boolean conjunction/disjunction with `&&` and `||`
 - existing path expressions, including array indexes
 
 Examples:
@@ -65,10 +66,11 @@ Examples:
 ${steps.latest_pr.outputs.count > 0}
 ${steps.reviews.outputs.count == 0}
 ${vars.post_review == 'true'}
+${steps.candidate.outputs.found == true && vars.post_review == 'true'}
 ${input.repository != ''}
 ```
 
-No arithmetic, functions, regexes, boolean `&&`/`||`, ternary/default operators, or loops initially.
+No arithmetic, functions, regexes, ternary operators, or loops initially.
 
 ## Design boundary
 
@@ -118,3 +120,14 @@ Avoid for now:
 - skipped-step output defaults
 
 If output shaping becomes complex, prefer a provider or final summarization step with a stable input shape.
+
+## Fallback expressions
+
+Output materialization may use `??` to provide a fallback when a referenced value is missing or null:
+
+```json
+"review_body": "${steps.draft_review.outputs.body ?? null}",
+"status": "${steps.post_review.outputs.status ?? steps.candidate.outputs.final_status}"
+```
+
+Fallbacks are intended for run output materialization and simple optional outputs. They should not become a substitute for clear capability contracts.

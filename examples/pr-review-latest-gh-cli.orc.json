@@ -61,9 +61,9 @@
             "pr_title": "${steps.candidate.outputs.pr_title}",
             "pr_author": "${steps.candidate.outputs.pr_author}",
             "diff": "${steps.candidate.outputs.diff}"
-          },
-          "enabled": "${steps.candidate.outputs.found}"
-        }
+          }
+        },
+        "if": "${steps.candidate.outputs.found}"
       },
       {
         "id": "post_review",
@@ -73,13 +73,12 @@
           "draft_review"
         ],
         "with": {
-          "enabled": "${vars.post_review}",
-          "candidate_found": "${steps.candidate.outputs.found}",
           "repository": "${steps.candidate.outputs.repository}",
           "number": "${steps.candidate.outputs.pr_number}",
           "event": "COMMENT",
           "body": "${steps.draft_review.outputs.body}"
-        }
+        },
+        "if": "${steps.candidate.outputs.found == true && vars.post_review == 'true'}"
       }
     ],
     "output": {
@@ -158,12 +157,12 @@
         "pr_title": "${steps.candidate.outputs.pr_title}",
         "pr_author": "${steps.candidate.outputs.pr_author}",
         "reviews_count": "${steps.candidate.outputs.reviews_count}",
-        "status": "${steps.post_review.outputs.status}",
-        "skipped": "${steps.post_review.outputs.skipped}",
-        "skip_reason": "${steps.post_review.outputs.skip_reason}",
-        "posted": "${steps.post_review.outputs.posted}",
-        "review_body": "${steps.draft_review.outputs.body}",
-        "summary": "${steps.draft_review.outputs.summary}"
+        "status": "${steps.post_review.outputs.status ?? steps.candidate.outputs.final_status}",
+        "skipped": "${steps.post_review.outputs.skipped ?? steps.candidate.outputs.skipped}",
+        "skip_reason": "${steps.post_review.outputs.skip_reason ?? steps.candidate.outputs.skip_reason}",
+        "posted": "${steps.post_review.outputs.posted ?? false}",
+        "review_body": "${steps.draft_review.outputs.body ?? null}",
+        "summary": "${steps.draft_review.outputs.summary ?? steps.candidate.outputs.skip_reason}"
       }
     },
     "success": {

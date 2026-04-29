@@ -111,6 +111,8 @@ func (p GHCLIProvider) reviewCandidate(input map[string]interface{}) (ProviderRe
 		"repository":    repository,
 		"found":         false,
 		"status":        "no_open_prs",
+		"final_status":  "no_open_prs",
+		"skipped":       true,
 		"skip_reason":   "no open PRs",
 		"pr_number":     nil,
 		"pr_url":        nil,
@@ -147,6 +149,8 @@ func (p GHCLIProvider) reviewCandidate(input map[string]interface{}) (ProviderRe
 	if reviewsCount > 0 {
 		outputs["found"] = false
 		outputs["status"] = "already_reviewed"
+		outputs["final_status"] = "already_reviewed"
+		outputs["skipped"] = true
 		outputs["skip_reason"] = fmt.Sprintf("PR already has %.0f review(s)", reviewsCount)
 		outputs["diff"] = ""
 		return ProviderResult{Outputs: outputs, Logs: listResult.Logs + reviewsResult.Logs}, nil
@@ -157,6 +161,8 @@ func (p GHCLIProvider) reviewCandidate(input map[string]interface{}) (ProviderRe
 	}
 	outputs["found"] = true
 	outputs["status"] = "review_candidate_found"
+	outputs["final_status"] = "review_generated"
+	outputs["skipped"] = false
 	outputs["skip_reason"] = ""
 	outputs["diff"] = diffResult.Outputs["diff"]
 	return ProviderResult{Outputs: outputs, Logs: listResult.Logs + reviewsResult.Logs + diffResult.Logs}, nil
@@ -173,19 +179,7 @@ func mergeProviderOutputs(result ProviderResult, outputs map[string]interface{})
 }
 
 func (GHCLIProvider) createPullRequestReview(input map[string]interface{}) (ProviderResult, error) {
-	enabled := optionalBoolInput(input, "enabled", true)
-	candidateFound := optionalBoolInput(input, "candidate_found", true)
-	outputs := map[string]interface{}{"status": "review_post_skipped", "posted": false, "skipped": true, "stdout": "", "stderr": "", "exit_code": 0}
-	if !candidateFound {
-		outputs["status"] = "no_review_candidate"
-		outputs["skip_reason"] = "no review candidate"
-		return ProviderResult{Outputs: outputs}, nil
-	}
-	if !enabled {
-		outputs["status"] = "review_generated"
-		outputs["skip_reason"] = "posting disabled"
-		return ProviderResult{Outputs: outputs}, nil
-	}
+	outputs := map[string]interface{}{"status": "review_post_failed", "posted": false, "skipped": false, "skip_reason": "", "stdout": "", "stderr": "", "exit_code": 0}
 	repository, err := requiredStringInput(input, "repository")
 	if err != nil {
 		return ProviderResult{Outputs: outputs}, err

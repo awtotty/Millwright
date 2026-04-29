@@ -21,9 +21,6 @@ func (ClaudeCLIProvider) Supports(capability string) bool {
 }
 
 func (ClaudeCLIProvider) Invoke(ctx ProviderContext, input map[string]interface{}) (ProviderResult, error) {
-	if enabled, ok := input["enabled"].(bool); ok && !enabled {
-		return ProviderResult{Outputs: map[string]interface{}{"body": "", "summary": "skipped", "stdout": "", "stderr": "", "exit_code": 0}, Logs: ""}, nil
-	}
 	goal := optionalStringInput(input, "goal", "Review the provided context.")
 	prompt, err := buildAgentReviewPrompt(input, goal)
 	if err != nil {

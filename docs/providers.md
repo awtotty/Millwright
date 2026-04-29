@@ -143,8 +143,8 @@ Example:
 }
 ```
 
-`gh-cli` invokes the local `gh` command and uses the caller's normal GitHub CLI authentication. It supports read capabilities and `github.pr.review.create`. Review creation accepts optional `enabled` and `candidate_found` inputs so factories can wire dry-run/skip behavior without invoking `gh`.
+`gh-cli` invokes the local `gh` command and uses the caller's normal GitHub CLI authentication. It supports read capabilities and `github.pr.review.create`. Use step-level `if` gates for dry-run/skip behavior.
 
-`claude-cli` invokes `claude -p` for `agent.review`. It accepts a goal, context object, optional `enabled` boolean, and skills. If `enabled` is false, it returns a skipped result without invoking Claude. Skill entries may include `{ "file": "..." }` to include a local markdown skill file. It returns the review body as `outputs.body`.
+`claude-cli` invokes `claude -p` for `agent.review`. It accepts a goal, context object, and skills. Skill entries may include `{ "file": "..." }` to include a local markdown skill file. It returns the review body as `outputs.body`.
 
 Additional providers should be added only when they clarify protocol boundaries or significantly improve dogfooding.

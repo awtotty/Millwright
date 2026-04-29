@@ -258,7 +258,7 @@ Provider candidates:
 - `gh-cli`
 - GitHub REST API provider
 
-`gh-cli` supports optional `enabled` and `candidate_found` inputs. If either is false, it returns `posted: false` without invoking `gh`.
+Use step-level `if` gates for dry-run/skip behavior so review creation is not invoked unless posting is intended.
 
 Safety notes:
 

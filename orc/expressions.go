@@ -17,7 +17,7 @@ func InterpolateValue(value interface{}, context map[string]interface{}) (interf
 		if match := fullInterpolationPattern.FindStringSubmatch(v); match != nil {
 			expr := strings.TrimSpace(match[1])
 			if IsOrcExpression(expr, context) {
-				return ResolveExpression(expr, context)
+				return EvaluateExpression(expr, context)
 			}
 		}
 		return InterpolateString(v, context)
@@ -56,7 +56,7 @@ func InterpolateString(value string, context map[string]interface{}) (string, er
 		if !IsOrcExpression(expr, context) {
 			return match
 		}
-		resolved, err := ResolveExpression(expr, context)
+		resolved, err := EvaluateExpression(expr, context)
 		if err != nil {
 			firstErr = err
 			return match
@@ -71,12 +71,49 @@ func InterpolateString(value string, context map[string]interface{}) (string, er
 
 func IsOrcExpression(expr string, context map[string]interface{}) bool {
 	root := expr
+	if idx := strings.Index(root, "??"); idx >= 0 {
+		root = strings.TrimSpace(root[:idx])
+	}
 	if idx := strings.Index(root, "."); idx >= 0 {
 		root = root[:idx]
 	}
 	root = strings.TrimSpace(root)
 	_, ok := context[root]
 	return ok
+}
+
+func EvaluateExpression(expr string, context map[string]interface{}) (interface{}, error) {
+	parts := strings.SplitN(expr, "??", 2)
+	value, err := ResolveExpression(strings.TrimSpace(parts[0]), context)
+	if len(parts) == 1 {
+		return value, err
+	}
+	if err == nil && value != nil {
+		return value, nil
+	}
+	return resolveExpressionFallback(strings.TrimSpace(parts[1]), context)
+}
+
+func resolveExpressionFallback(value string, context map[string]interface{}) (interface{}, error) {
+	if IsOrcExpression(value, context) {
+		return EvaluateExpression(value, context)
+	}
+	if value == "null" {
+		return nil, nil
+	}
+	if value == "true" {
+		return true, nil
+	}
+	if value == "false" {
+		return false, nil
+	}
+	if (strings.HasPrefix(value, "'") && strings.HasSuffix(value, "'")) || (strings.HasPrefix(value, "\"") && strings.HasSuffix(value, "\"")) {
+		return value[1 : len(value)-1], nil
+	}
+	if number, err := strconv.ParseFloat(value, 64); err == nil {
+		return number, nil
+	}
+	return nil, fmt.Errorf("unsupported fallback expression %q", value)
 }
 
 func ResolveExpression(expr string, context map[string]interface{}) (interface{}, error) {
@@ -115,7 +152,34 @@ func EvaluatePredicate(value string, context map[string]interface{}) (bool, erro
 	if match == nil {
 		return false, fmt.Errorf("predicate must be a full expression like ${...}")
 	}
-	expr := strings.TrimSpace(match[1])
+	return evaluatePredicateExpr(strings.TrimSpace(match[1]), context)
+}
+
+func evaluatePredicateExpr(expr string, context map[string]interface{}) (bool, error) {
+	if parts := strings.Split(expr, "||"); len(parts) > 1 {
+		for _, part := range parts {
+			value, err := evaluatePredicateExpr(strings.TrimSpace(part), context)
+			if err != nil {
+				return false, err
+			}
+			if value {
+				return true, nil
+			}
+		}
+		return false, nil
+	}
+	if parts := strings.Split(expr, "&&"); len(parts) > 1 {
+		for _, part := range parts {
+			value, err := evaluatePredicateExpr(strings.TrimSpace(part), context)
+			if err != nil {
+				return false, err
+			}
+			if !value {
+				return false, nil
+			}
+		}
+		return true, nil
+	}
 	if expr == "true" {
 		return true, nil
 	}
@@ -125,7 +189,7 @@ func EvaluatePredicate(value string, context map[string]interface{}) (bool, erro
 	parts := predicatePattern.FindStringSubmatch(expr)
 	if parts == nil {
 		if IsOrcExpression(expr, context) {
-			resolved, err := ResolveExpression(expr, context)
+			resolved, err := EvaluateExpression(expr, context)
 			if err != nil {
 				return false, err
 			}
@@ -150,7 +214,7 @@ func EvaluatePredicate(value string, context map[string]interface{}) (bool, erro
 
 func resolvePredicateOperand(value string, context map[string]interface{}) (interface{}, error) {
 	if IsOrcExpression(value, context) {
-		return ResolveExpression(value, context)
+		return EvaluateExpression(value, context)
 	}
 	if (strings.HasPrefix(value, "'") && strings.HasSuffix(value, "'")) || (strings.HasPrefix(value, "\"") && strings.HasSuffix(value, "\"")) {
 		return value[1 : len(value)-1], nil

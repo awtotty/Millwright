@@ -594,3 +594,95 @@ Hosted/distributed production concerns should be delegated to host workflow syst
 - The unique value of `orc` is the autonomous software factory protocol, standalone local execution, and SDK/adapter integration, not another distributed workflow platform.
 - Keeping the local runner small reduces scope creep and preserves portability while keeping local factories useful.
 - Bootstrap/adapters can let factories run on the workflow systems teams already use.
+
+## D021 — Step `if` is the canonical skip/gating mechanism
+
+Status: Accepted
+
+Optional step execution should be modeled with step-level `if` predicates rather than provider-specific `enabled` flags.
+
+```json
+{
+  "id": "post_review",
+  "if": "${steps.candidate.outputs.found == true && vars.post_review == 'true'}",
+  "uses": "github.pr.review.create"
+}
+```
+
+Providers may still return domain-specific skipped/no-op states when that is part of the capability contract, but generic execution gating belongs in the workflow graph.
+
+### Rationale
+
+- Keeps optional execution visible in the blueprint.
+- Avoids every provider inventing its own `enabled` semantics.
+- Makes write-capability gates easier to inspect and reason about.
+- Keeps provider contracts focused on the operation they implement.
+- Maps better to host workflow systems that have native conditional steps.
+
+## D022 — Prefer stable domain capabilities over complex generic control flow
+
+Status: Accepted
+
+When branchy behavior is domain-specific, prefer a capability that returns stable domain outputs over modeling all branches with generic workflow control flow.
+
+For example, PR review candidate selection is represented as:
+
+```text
+github.pr.review_candidate
+```
+
+rather than a long chain of generic conditional steps for listing PRs, checking review counts, fetching diffs, and materializing branch-specific default outputs.
+
+A stable domain capability can return:
+
+```json
+{
+  "found": false,
+  "status": "already_reviewed",
+  "skip_reason": "PR already has 1 review(s)",
+  "pr_number": 123,
+  "diff": ""
+}
+```
+
+or:
+
+```json
+{
+  "found": true,
+  "status": "review_candidate_found",
+  "final_status": "review_generated",
+  "diff": "diff --git ..."
+}
+```
+
+### Rationale
+
+- Keeps blueprints readable and close to factory intent.
+- Avoids turning `orc` into a general-purpose workflow programming language.
+- Gives downstream steps and run output materialization stable fields to reference.
+- Encapsulates provider/domain knowledge where it belongs.
+- Preserves minimal conditionals for true workflow-level gates.
+
+## D023 — Fallback expressions support optional step outputs
+
+Status: Accepted
+
+Run output materialization may use `??` fallback expressions for optional step outputs.
+
+```json
+{
+  "review_body": "${steps.draft_review.outputs.body ?? null}",
+  "posted": "${steps.post_review.outputs.posted ?? false}",
+  "status": "${steps.post_review.outputs.status ?? steps.candidate.outputs.final_status}"
+}
+```
+
+Fallbacks should remain small and predictable. They are intended to support optional/skipped steps and stable run outputs, not to become a full expression language.
+
+### Rationale
+
+- Allows step `if` to skip optional steps without forcing skipped-step default outputs.
+- Keeps providers free of generic `enabled` flags.
+- Supports direct run output mapping from provider outputs.
+- Avoids reintroducing final shell summarization steps only to handle missing values.

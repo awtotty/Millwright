@@ -26,7 +26,7 @@ examples/skills/pr-review-draft.md
 - if the latest PR already has reviews, `candidate.found` is false and the run output reports `status: "already_reviewed"`
 - if the latest PR has no reviews, `candidate.found` is true, `agent.review` drafts a review, and `github.pr.review.create` posts only when `post_review` is true
 
-The `agent.review` step receives `enabled: ${steps.candidate.outputs.found}`. When disabled, the `claude-cli` provider returns a skipped result without invoking Claude. This keeps the workflow simple without encoding all PR-review branching in generic control flow.
+The `agent.review` and `github.pr.review.create` steps use step-level `if` predicates. If there is no review candidate, Claude is not invoked. If `post_review` is false, GitHub review creation is not invoked.
 
 Run output is materialized directly from the candidate, draft, and post provider steps; there is no final shell output step.
 
@@ -72,7 +72,7 @@ cat "$run/steps/draft_review/output.json"
 cat "$run/steps/post_review/output.json"
 ```
 
-If `candidate.found` is false, `draft_review` will complete with a skipped provider result and Claude will not be invoked.
+If `candidate.found` is false, `draft_review` will be recorded as skipped and Claude will not be invoked. If `post_review` is false, `post_review` will be recorded as skipped and no GitHub review will be posted.
 
 ## Skill file
 

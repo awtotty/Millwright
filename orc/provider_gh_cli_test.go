@@ -29,19 +29,6 @@ func TestGHCLIProviderRequiresRepository(t *testing.T) {
 	}
 }
 
-func TestGHCLIReviewCreateSkipsWhenDisabled(t *testing.T) {
-	result, err := GHCLIProvider{}.Invoke(ProviderContext{Capability: "github.pr.review.create"}, map[string]interface{}{
-		"enabled":         false,
-		"candidate_found": true,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.Outputs["posted"] != false || result.Outputs["skip_reason"] != "posting disabled" || result.Outputs["status"] != "review_generated" {
-		t.Fatalf("unexpected outputs: %#v", result.Outputs)
-	}
-}
-
 func TestGHCLIReviewCreateInvokesGHWhenEnabled(t *testing.T) {
 	old := runGHCommand
 	defer func() { runGHCommand = old }()
@@ -51,11 +38,9 @@ func TestGHCLIReviewCreateInvokesGHWhenEnabled(t *testing.T) {
 		return "posted", "", nil
 	}
 	result, err := GHCLIProvider{}.Invoke(ProviderContext{Capability: "github.pr.review.create"}, map[string]interface{}{
-		"enabled":         true,
-		"candidate_found": true,
-		"repository":      "OWNER/REPO",
-		"number":          float64(123),
-		"body":            "review body",
+		"repository": "OWNER/REPO",
+		"number":     float64(123),
+		"body":       "review body",
 	})
 	if err != nil {
 		t.Fatal(err)
