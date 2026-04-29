@@ -363,7 +363,7 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 			return appendEvent(eventsPath, map[string]interface{}{"type": "step.skipped", "step_id": stepID, "condition": condition, "time": time.Now().UTC().Format(time.RFC3339)})
 		}
 	}
-	interpolatedStep, err := interpolateStep(step, run)
+	interpolatedStep, err := interpolateStep(step, run, factoryVars)
 	if err != nil {
 		return err
 	}
@@ -517,13 +517,13 @@ func validateRunOutput(blueprint map[string]interface{}, output map[string]inter
 	return nil
 }
 
-func interpolateStep(step, run map[string]interface{}) (map[string]interface{}, error) {
+func interpolateStep(step, run map[string]interface{}, factoryVars map[string]interface{}) (map[string]interface{}, error) {
 	out := make(map[string]interface{}, len(step))
 	for key, value := range step {
 		out[key] = value
 	}
 	if with, ok := step["with"]; ok {
-		interpolated, err := InterpolateValue(with, expressionContext(run))
+		interpolated, err := InterpolateValue(with, expressionContextWithVars(run, factoryVars))
 		if err != nil {
 			return nil, err
 		}

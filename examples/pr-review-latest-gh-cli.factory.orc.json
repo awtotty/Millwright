@@ -23,6 +23,9 @@
       },
       "shell.exec": {
         "provider": "local-shell"
+      },
+      "github.pr.review.create": {
+        "provider": "gh-cli"
       }
     },
     "vars": {

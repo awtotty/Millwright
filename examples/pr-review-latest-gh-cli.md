@@ -7,7 +7,8 @@ It uses providers for candidate selection and review drafting:
 ```text
 github.pr.review_candidate -> gh-cli
 agent.review               -> claude-cli
-shell.exec                 -> final structured output + optional posting
+github.pr.review.create    -> gh-cli, gated by post_review
+shell.exec                 -> final structured output materialization
 ```
 
 The domain-specific `github.pr.review_candidate` capability keeps common GitHub branching out of generic workflow control flow. It returns a stable shape whether a review candidate is found or not.
@@ -24,11 +25,11 @@ examples/skills/pr-review-draft.md
 
 - if there are no open PRs, `candidate.found` is false and the run output reports `status: "no_open_prs"`
 - if the latest PR already has reviews, `candidate.found` is false and the run output reports `status: "already_reviewed"`
-- if the latest PR has no reviews, `candidate.found` is true, `agent.review` drafts a review, and the final shell step optionally posts it
+- if the latest PR has no reviews, `candidate.found` is true, `agent.review` drafts a review, and `github.pr.review.create` posts only when `post_review` is true
 
 The `agent.review` step receives `enabled: ${steps.candidate.outputs.found}`. When disabled, the `claude-cli` provider returns a skipped result without invoking Claude. This keeps the workflow simple without encoding all PR-review branching in generic control flow.
 
-The final shell step remains because `github.pr.review.create` is not implemented yet.
+The final shell step is `finalize_output`; it only materializes consistent structured output from the candidate, draft, and post steps.
 
 ## Requirements
 
@@ -69,8 +70,9 @@ run=$(find .orc/runs -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
 cat "$run/output.json"
 cat "$run/steps/candidate/output.json"
 cat "$run/steps/draft_review/output.json"
-cat "$run/steps/review_latest_pr/output.json"
-cat "$run/steps/review_latest_pr/logs.txt"
+cat "$run/steps/post_review/output.json"
+cat "$run/steps/finalize_output/output.json"
+cat "$run/steps/finalize_output/logs.txt"
 ```
 
 If `candidate.found` is false, `draft_review` will complete with a skipped provider result and Claude will not be invoked.
@@ -89,7 +91,7 @@ This is a prototype skill-resolution convention for the `claude-cli` provider. F
 
 ## Post the review
 
-Only the final shell step posts, and only when `post_review` is true.
+Only the `github.pr.review.create` provider step posts, and only when `post_review` is true. The default factory keeps it false.
 
 ```json
 "vars": {

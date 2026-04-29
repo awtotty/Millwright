@@ -19,7 +19,7 @@ func (GHCLIProvider) Name() string {
 
 func (GHCLIProvider) Supports(capability string) bool {
 	switch capability {
-	case "github.pr.list", "github.pr.diff", "github.pr.reviews.list", "github.pr.review_candidate":
+	case "github.pr.list", "github.pr.diff", "github.pr.reviews.list", "github.pr.review_candidate", "github.pr.review.create":
 		return true
 	default:
 		return false
@@ -36,6 +36,8 @@ func (p GHCLIProvider) Invoke(ctx ProviderContext, input map[string]interface{})
 		return p.listPullRequestReviews(input)
 	case "github.pr.review_candidate":
 		return p.reviewCandidate(input)
+	case "github.pr.review.create":
+		return p.createPullRequestReview(input)
 	default:
 		return ProviderResult{}, fmt.Errorf("gh-cli does not support capability %s", ctx.Capability)
 	}
@@ -170,6 +172,56 @@ func mergeProviderOutputs(result ProviderResult, outputs map[string]interface{})
 	return result
 }
 
+func (GHCLIProvider) createPullRequestReview(input map[string]interface{}) (ProviderResult, error) {
+	enabled := optionalBoolInput(input, "enabled", true)
+	candidateFound := optionalBoolInput(input, "candidate_found", true)
+	outputs := map[string]interface{}{"posted": false, "skipped": true, "stdout": "", "stderr": "", "exit_code": 0}
+	if !candidateFound {
+		outputs["skip_reason"] = "no review candidate"
+		return ProviderResult{Outputs: outputs}, nil
+	}
+	if !enabled {
+		outputs["skip_reason"] = "posting disabled"
+		return ProviderResult{Outputs: outputs}, nil
+	}
+	repository, err := requiredStringInput(input, "repository")
+	if err != nil {
+		return ProviderResult{Outputs: outputs}, err
+	}
+	number, err := requiredIntInput(input, "number")
+	if err != nil {
+		return ProviderResult{Outputs: outputs}, err
+	}
+	body, err := requiredStringInput(input, "body")
+	if err != nil {
+		return ProviderResult{Outputs: outputs}, err
+	}
+	event := strings.ToUpper(optionalStringInput(input, "event", "COMMENT"))
+	args := []string{"pr", "review", strconv.Itoa(number), "--repo", repository, "--body", body}
+	switch event {
+	case "COMMENT":
+		args = append(args, "--comment")
+	case "APPROVE":
+		args = append(args, "--approve")
+	case "REQUEST_CHANGES":
+		args = append(args, "--request-changes")
+	default:
+		return ProviderResult{Outputs: outputs}, fmt.Errorf("unsupported github.pr.review.create event %s", event)
+	}
+	stdout, stderr, err := runGH(args...)
+	outputs["stdout"] = stdout
+	outputs["stderr"] = stderr
+	outputs["exit_code"] = commandExitCode(err)
+	outputs["event"] = event
+	if err != nil {
+		return ProviderResult{Outputs: outputs, Logs: stdout + stderr}, err
+	}
+	outputs["posted"] = true
+	outputs["skipped"] = false
+	outputs["skip_reason"] = ""
+	return ProviderResult{Outputs: outputs, Logs: stdout + stderr}, nil
+}
+
 func (GHCLIProvider) listPullRequestReviews(input map[string]interface{}) (ProviderResult, error) {
 	repository, err := requiredStringInput(input, "repository")
 	if err != nil {
@@ -209,7 +261,13 @@ func (GHCLIProvider) listPullRequestReviews(input map[string]interface{}) (Provi
 	return ProviderResult{Outputs: outputs, Logs: stdout + stderr}, nil
 }
 
+var runGHCommand = realRunGH
+
 func runGH(args ...string) (string, string, error) {
+	return runGHCommand(args...)
+}
+
+func realRunGH(args ...string) (string, string, error) {
 	cmd := exec.Command("gh", args...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -250,6 +308,28 @@ func requiredIntInput(input map[string]interface{}, key string) (int, error) {
 		return 0, fmt.Errorf("missing required input %s", key)
 	}
 	return intInput(value, key)
+}
+
+func optionalBoolInput(input map[string]interface{}, key string, fallback bool) bool {
+	value, ok := input[key]
+	if !ok {
+		return fallback
+	}
+	switch v := value.(type) {
+	case bool:
+		return v
+	case string:
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "true", "1", "yes":
+			return true
+		case "false", "0", "no", "":
+			return false
+		default:
+			return fallback
+		}
+	default:
+		return fallback
+	}
 }
 
 func optionalIntInput(input map[string]interface{}, key string, fallback int) int {

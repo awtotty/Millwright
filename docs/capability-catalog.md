@@ -258,6 +258,8 @@ Provider candidates:
 - `gh-cli`
 - GitHub REST API provider
 
+`gh-cli` supports optional `enabled` and `candidate_found` inputs. If either is false, it returns `posted: false` without invoking `gh`.
+
 Safety notes:
 
 - This is a write capability.
