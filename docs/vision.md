@@ -4,7 +4,12 @@
 
 A **software factory** is a configured automation component that accepts work, uses connected tools and agents, produces artifacts, and reports auditable results. Factories are described by portable **blueprints** and instantiated against real environments through providers, secrets, permissions, triggers, and runtime policy.
 
-`orc` is not intended to be a full production workflow engine. It should describe autonomous software factories and help bootstrap them onto existing execution systems where possible.
+`orc` has two first-class delivery modes:
+
+1. a standalone local runner for running factories on a developer machine or trusted workstation
+2. SDKs and adapters for embedding factories into existing tools, products, and workflow systems
+
+The local runner should be genuinely useful for local automation, dogfooding, and personal/team factory execution. It should remain small and portable rather than growing into a distributed production workflow platform. For hosted or production workloads, `orc` should help bootstrap factories onto existing execution systems where possible.
 
 ## Problem
 
@@ -43,10 +48,24 @@ It should let teams and agents define:
 4. **Where** it runs: runtime target/bootstrapper
 5. **What happened**: typed artifacts, events, logs, traces
 
+## Delivery modes
+
+`orc` should support both local and embedded usage.
+
+### Standalone local runner
+
+The CLI/local runner is the preferred interface for running factories directly on a local machine. This is valuable for individual developers, trusted workstation automation, local dogfooding, and simple team workflows.
+
+It should be easy to install, easy to inspect, and useful without requiring a hosted control plane.
+
+### SDKs and adapters
+
+Most product, hosted, or deeply integrated uses will likely embed `orc` through SDKs and adapters. SDKs should let existing applications and workflow systems load artifacts, validate contracts, bind providers, start runs, and emit standard run records/artifacts without shelling out to the CLI.
+
 ## Non-goals, initially
 
 - Not a hosted SaaS first
-- Not a production workflow engine
+- Not a distributed production workflow platform
 - Not a general-purpose workflow engine clone
 - Not a distributed queue/actor system
 - Not a single agent harness

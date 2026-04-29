@@ -1,12 +1,12 @@
 # Bootstrap targets
 
-`orc` should bootstrap software factories onto existing execution systems rather than becoming a full production workflow engine itself.
+`orc` should bootstrap software factories onto existing execution systems without replacing the standalone local runner.
 
-The reference local runner is useful for development and dogfooding, but production factories should often run on systems teams already use.
+The local runner is a viable way to run factories on a developer machine or trusted workstation. For product, hosted, or production workloads, factories should often run on systems teams already use.
 
 ## Purpose
 
-A bootstrap target turns `orc` protocol artifacts into runnable assets for a host system.
+A bootstrap target turns `orc` protocol artifacts into runnable assets for a host system. SDK adapters may also embed the same protocol behavior directly into an application or workflow runtime.
 
 Examples:
 
@@ -30,6 +30,16 @@ Potential targets:
 - Argo Workflows
 - cloud worker platforms
 - internal CI/orchestrator systems
+
+## Delivery paths
+
+```text
+orc artifacts -> CLI local runner -> local factory execution
+orc artifacts -> Go/TS/etc. SDK -> embedded factory execution
+orc artifacts -> bootstrap target -> generated host-system assets
+```
+
+The CLI remains the preferred standalone local interface. SDKs and bootstrap targets are the preferred integration path for existing applications, hosted systems, and workflow platforms.
 
 ## Division of responsibility
 

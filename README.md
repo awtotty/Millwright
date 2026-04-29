@@ -26,6 +26,7 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 
 - [`docs/vision.md`](docs/vision.md) — product/protocol vision
 - [`docs/quickstart.md`](docs/quickstart.md) — fastest path to validate, inspect, normalize, and run examples
+- [`docs/roadmap.md`](docs/roadmap.md) — lightweight direction and sequencing
 - [`docs/cli.md`](docs/cli.md) — current CLI command reference
 - [`docs/agent-playbook.md`](docs/agent-playbook.md) — practical guide for coding agents working here
 - [`docs/glossary.md`](docs/glossary.md) — core terms
@@ -42,9 +43,11 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`docs/not-an-actor-system.md`](docs/not-an-actor-system.md) — guardrails against becoming a distributed actor system
 - [`docs/workpools.md`](docs/workpools.md) — workpools as runtime/deployment concerns
 - [`docs/capabilities.md`](docs/capabilities.md) — capabilities/providers model
+- [`docs/providers.md`](docs/providers.md) — provider contracts, naming, safety boundaries, and implementation guidance
 - [`docs/runtime.md`](docs/runtime.md) — reference local runner model and scope boundary
 - [`docs/bootstrap.md`](docs/bootstrap.md) — bootstrapping factories onto existing workflow systems
 - [`docs/implementation.md`](docs/implementation.md) — initial Go implementation direction while preserving language-neutral protocol
+- [`docs/sdk-go.md`](docs/sdk-go.md) — Go SDK embedding and provider examples
 - [`docs/runs.md`](docs/runs.md) — runtime-generated run records and state
 - [`docs/security.md`](docs/security.md) — permissions, isolation, trust
 - [`examples/issue-to-pr.orc.json`](examples/issue-to-pr.orc.json) — canonical example blueprint
@@ -110,4 +113,4 @@ go test ./...
 
 ## Status
 
-Design phase with an initial Go CLI prototype for schema, validation, and normalization.
+Design phase with a schema-first protocol, an initial Go SDK, and a thin CLI/reference local runner for validation, normalization, inspection, and local factory runs.

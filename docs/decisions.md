@@ -550,7 +550,7 @@ cmd/orc/         command-line wrapper
 
 The CLI should handle argument parsing, stdout/stderr, and exit codes. Protocol loading, validation, normalization, inspection, provider interfaces, and local run behavior should live in the Go SDK package.
 
-Local factory running remains supported as a convenience, but the reusable SDK is the primary Go implementation surface.
+Local factory running is a first-class standalone use case for developer machines and trusted workstations. The reusable SDK is the primary Go integration surface for embedding that behavior into other tools.
 
 ### Rationale
 
@@ -559,13 +559,13 @@ Local factory running remains supported as a convenience, but the reusable SDK i
 - Aligns with the broader SDK-first direction.
 - Provides a reference SDK without making Go the protocol source of truth.
 
-## D019 — `orc` is not a production workflow engine
+## D019 — `orc` is not a distributed production workflow platform
 
 Status: Accepted
 
-`orc` should not become a full production workflow engine. The reference Go runner exists for local development, testing, protocol validation, dogfooding, and simple factories.
+`orc` should not become a distributed production workflow platform. The Go local runner is a viable standalone runtime for factories on developer machines and trusted workstations, and it also supports testing, protocol validation, dogfooding, and simple team automation.
 
-Production concerns should be delegated to host workflow systems where possible, such as Convex workflow components, GitHub Actions, Temporal, Dagster, Argo, cloud worker platforms, CI systems, or custom internal orchestrators.
+Hosted/distributed production concerns should be delegated to host workflow systems where possible, such as Convex workflow components, GitHub Actions, Temporal, Dagster, Argo, cloud worker platforms, CI systems, or custom internal orchestrators.
 
 `orc` should focus on:
 
@@ -576,7 +576,7 @@ Production concerns should be delegated to host workflow systems where possible,
 - agent task structure
 - artifact/run conventions
 - bootstrap/adapter generation
-- local simulation and lightweight execution
+- standalone local factory execution
 
 `orc` should avoid owning, at least initially:
 
@@ -591,6 +591,6 @@ Production concerns should be delegated to host workflow systems where possible,
 ### Rationale
 
 - Existing workflow systems already solve durable execution, retries, scheduling, queues, and observability.
-- The unique value of `orc` is the autonomous software factory protocol, not another workflow engine.
-- Keeping the reference runner minimal reduces scope creep and preserves portability.
+- The unique value of `orc` is the autonomous software factory protocol, standalone local execution, and SDK/adapter integration, not another distributed workflow platform.
+- Keeping the local runner small reduces scope creep and preserves portability while keeping local factories useful.
 - Bootstrap/adapters can let factories run on the workflow systems teams already use.

@@ -89,7 +89,7 @@ go run ./cmd/orc run \
 
 ## Current limitations
 
-The Go implementation is a reference local runner, not a production workflow engine.
+The Go implementation includes a standalone local runner for trusted machines. It is useful for local factories, but it is not a distributed production workflow platform.
 
 Currently implemented:
 

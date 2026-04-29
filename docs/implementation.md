@@ -1,10 +1,10 @@
 # Implementation
 
-The initial `orc` CLI/reference local runner is implemented in Go.
+The initial `orc` Go SDK and CLI/local runner are implemented in Go.
 
 The protocol remains language-neutral and schema-first. JSON Schema and protocol documentation define canonical behavior; the Go implementation is a reference implementation, not the protocol itself.
 
-The local runner is intentionally not a production workflow engine. It exists for local development, testing, validation, protocol dogfooding, and simple factories. Production scheduling, retries, durable execution, queues, and observability should be delegated to host workflow systems where possible.
+The local runner is a viable standalone runtime for factories on a developer machine or trusted workstation. It is intentionally not a distributed production workflow platform. Hosted scheduling, durable retries, queues, multi-tenant isolation, and production observability should be delegated to host workflow systems where possible.
 
 ## Why Go initially
 

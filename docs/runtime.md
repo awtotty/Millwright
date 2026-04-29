@@ -2,7 +2,9 @@
 
 The reference local runner executes blueprint runs using provider bindings from a factory.
 
-It is intentionally not a production workflow engine. It exists for local development, testing, protocol validation, dogfooding, and simple factories. Production scheduling, retries, durable execution, queues, and observability should be delegated to host workflow systems where possible.
+It is a viable standalone runtime for local factories on a developer machine or trusted workstation. It exists for local automation, dogfooding, personal/team factory execution, testing, and protocol validation.
+
+It is intentionally not a distributed production workflow platform. Hosted scheduling, durable retries, queues, multi-tenant isolation, and production observability should be delegated to host workflow systems where possible.
 
 ## Local runner responsibilities
 
@@ -69,9 +71,11 @@ Example run layout:
 
 ## Scope boundary
 
-The local runner should stay minimal. It should not grow into a full workflow engine with production-grade retries, cron scheduling, distributed queues, long-running orchestration, or rich observability.
+The local runner should stay small, portable, and useful. It should remain a good standalone choice for local factories, but it should not grow into a distributed workflow engine with production-grade retries, cron scheduling, distributed queues, long-running orchestration, multi-tenant isolation, or rich observability infrastructure.
 
-Those concerns should be handled by host systems such as Convex workflow components, GitHub Actions, Temporal, Dagster, Argo, cloud workers, CI systems, or internal orchestrators.
+Those platform concerns should be handled by host systems such as Convex workflow components, GitHub Actions, Temporal, Dagster, Argo, cloud workers, CI systems, or internal orchestrators.
+
+The CLI should be a thin interface over the Go SDK. Local runner behavior should be reusable by embedded Go programs, tests, provider adapters, and future bootstrap tooling.
 
 ## Open questions
 
