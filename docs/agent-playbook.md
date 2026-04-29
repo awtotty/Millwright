@@ -81,7 +81,7 @@ go run ./cmd/orc run examples/name.orc.json
 
 ### Add provider behavior
 
-1. Update `internal/orc/provider.go` or a new provider file.
+1. Update `orc/provider.go` or a new provider file.
 2. Register the provider in `NewDefaultProviderRegistry` if built in.
 3. Add tests.
 4. Update `docs/capabilities.md` and `docs/implementation.md`.

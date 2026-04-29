@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/orc-protocol/orc-protocol/internal/orc"
+	"github.com/orc-protocol/orc-protocol/orc"
 )
 
 func main() {

@@ -54,17 +54,15 @@ They should generate, validate, normalize, or execute the shared protocol model 
 
 ## Initial Go layout
 
-Prefer a relatively flat layout while the project is small:
+The Go implementation is structured as a reusable SDK plus a thin CLI wrapper:
 
 ```text
 go.mod
-cmd/orc/main.go
-internal/orc/artifact.go
-internal/orc/defaults.go
-internal/orc/schema.go
-internal/orc/normalize.go
-internal/orc/validate.go
+orc/                  public Go SDK package
+cmd/orc/main.go       CLI wrapper around the SDK
 ```
+
+The CLI should handle argument parsing, stdout/stderr, and exit codes. Protocol loading, validation, normalization, inspection, provider interfaces, and local run behavior should live in the Go SDK package.
 
 This can split into deeper packages later if necessary.
 
@@ -119,7 +117,7 @@ go build -o ./bin/orc ./cmd/orc
 
 ## Provider interface
 
-The initial runtime has a minimal provider interface in `internal/orc/provider.go`.
+The initial runtime has a minimal provider interface in `orc/provider.go`.
 
 Current built-in provider:
 

@@ -537,6 +537,28 @@ Future language ports and SDKs are expected. Possible SDKs include Go, TypeScrip
 - Protocol correctness can remain anchored in JSON Schema and docs while the implementation evolves.
 - Keeping the protocol language-neutral leaves room for multiple SDKs and independent implementations.
 
+## D020 — The Go CLI is a thin wrapper around the Go SDK
+
+Status: Accepted
+
+The Go implementation should be structured as a reusable Go SDK plus a thin CLI wrapper.
+
+```text
+orc/             public Go SDK package
+cmd/orc/         command-line wrapper
+```
+
+The CLI should handle argument parsing, stdout/stderr, and exit codes. Protocol loading, validation, normalization, inspection, provider interfaces, and local run behavior should live in the Go SDK package.
+
+Local factory running remains supported as a convenience, but the reusable SDK is the primary Go implementation surface.
+
+### Rationale
+
+- Makes local runner functionality embeddable in Go systems.
+- Keeps the CLI small and replaceable.
+- Aligns with the broader SDK-first direction.
+- Provides a reference SDK without making Go the protocol source of truth.
+
 ## D019 — `orc` is not a production workflow engine
 
 Status: Accepted
