@@ -64,6 +64,18 @@ cmd/orc/main.go       CLI wrapper around the SDK
 
 The CLI should handle argument parsing, stdout/stderr, and exit codes. Protocol loading, validation, normalization, inspection, provider interfaces, and local run behavior should live in the Go SDK package.
 
+The initial local execution API is:
+
+```go
+runner := orc.NewLocalRunner()
+runner.RegisterProvider(myProvider)
+result, err := runner.RunFile("factory.orc.json", orc.RunOptions{
+    InputJSON: `{"repository":"OWNER/REPO"}`,
+})
+```
+
+`CreateRun` remains available as a convenience wrapper around the default local runner, but embedders should prefer `NewLocalRunner().RunFile(...)` when they need custom providers.
+
 This can split into deeper packages later if necessary.
 
 ## Scope boundary

@@ -27,7 +27,7 @@ type RunResult struct {
 }
 
 func RunCommand(blueprintPath string, options RunOptions) error {
-	result, err := CreateRun(blueprintPath, options)
+	result, err := NewLocalRunner().RunFile(blueprintPath, options)
 	if err != nil {
 		return err
 	}
@@ -35,7 +35,14 @@ func RunCommand(blueprintPath string, options RunOptions) error {
 	return nil
 }
 
+// CreateRun creates and executes a local run using the default local runner.
+// Prefer NewLocalRunner().RunFile when embedding orc so custom providers can be
+// registered on the runner.
 func CreateRun(artifactPath string, options RunOptions) (RunResult, error) {
+	return NewLocalRunner().RunFile(artifactPath, options)
+}
+
+func createRunWithRegistry(artifactPath string, options RunOptions, registry ProviderRegistry) (RunResult, error) {
 	blueprint, factory, blueprintPath, err := loadRunnableArtifact(artifactPath)
 	if err != nil {
 		return RunResult{}, err
@@ -137,7 +144,6 @@ func CreateRun(artifactPath string, options RunOptions) (RunResult, error) {
 		return result, nil
 	}
 	bindings := providerBindings(factory)
-	registry := NewDefaultProviderRegistry()
 	factoryVars := extractFactoryVars(factory)
 	if err := executeRun(blueprint, run, runDir, runPath, eventsPath, bindings, registry, factoryVars); err != nil {
 		return result, err
