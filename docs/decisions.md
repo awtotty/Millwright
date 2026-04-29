@@ -1,0 +1,538 @@
+# Design decisions
+
+This document records accepted design decisions for `orc`. Decisions are lightweight and may be revisited, but this file should represent the current working direction.
+
+## D001 — Separate blueprint, factory, and run concepts
+
+Status: Accepted
+
+`orc` has three primary user-facing concepts:
+
+```text
+Blueprint   = portable workflow specification
+Factory     = configured/deployable component that executes a blueprint
+Run         = one concrete execution instance of a factory/blueprint
+```
+
+The protocol should keep these concepts distinct.
+
+### Rationale
+
+- Keeps reusable workflow logic separate from environment-specific bindings.
+- Allows one blueprint to power many factories.
+- Allows execution state, logs, and artifacts to be modeled independently.
+- Makes `orc` feel like a protocol layer rather than a single workflow runner.
+
+### Expected files
+
+```text
+orc.blueprint.json   canonical reusable workflow definition
+orc.factory.json     canonical environment/deployment binding
+orc.blueprint.yaml   optional human-friendly blueprint projection
+orc.factory.yaml     optional human-friendly factory projection
+.orc/runs/...        execution state, logs, artifacts
+```
+
+## D002 — `orc run` supports both blueprints and factories
+
+Status: Accepted
+
+`orc run` should accept either a blueprint file or a factory file.
+
+```bash
+orc run ./orc.blueprint.json --input issue_url=...
+orc run ./orc.factory.json --input issue_url=...
+```
+
+Running a blueprint directly creates an implicit ephemeral local factory using default or auto-detected provider bindings.
+
+Running a factory uses the explicit provider bindings, secrets, runtime target, triggers, policy, and operational configuration defined by that factory.
+
+### Rationale
+
+- Low-friction local demos and experimentation.
+- Clean production path through explicit factory files.
+- Users can start with only a blueprint, then graduate to a factory as operational needs grow.
+
+## D003 — Blueprints and factories are separate `kind`s in a shared format
+
+Status: Accepted
+
+Blueprints and factories use the same top-level protocol envelope:
+
+```yaml
+orc: 0.1
+kind: Blueprint
+```
+
+```yaml
+orc: 0.1
+kind: Factory
+```
+
+Future protocol objects may use the same pattern, for example:
+
+```yaml
+kind: Provider
+kind: Capability
+kind: Policy
+kind: RunTemplate
+```
+
+### Rationale
+
+- One recognizable file format.
+- Clear validation and dispatch based on `kind`.
+- Extensible protocol without inventing unrelated formats.
+
+## D004 — Data-model-first protocol with canonical JSON representation
+
+Status: Accepted
+
+For v0.1, `orc` defines a JSON-compatible canonical protocol model. JSON is the canonical interchange and agent-authored representation. YAML may be supported as a human-friendly authoring projection that normalizes into the same canonical model.
+
+```text
+YAML / SDK / generator / agent
+        ↓
+canonical JSON-compatible model
+        ↓
+schema validation
+        ↓
+runtime
+```
+
+A future TypeScript/Python/etc. SDK may generate or compile to canonical blueprint/factory data, but the runtime should consume the canonical data representation rather than import arbitrary code as the protocol primitive.
+
+### Rationale
+
+- `orc` is intended for autonomous agent software factories, where artifacts will often be written by agents.
+- JSON-compatible data is easier to generate, validate, repair, diff, normalize, sign, and exchange between systems.
+- Reinforces `orc` as a protocol rather than a configuration-language preference.
+- Enables validation, portability, inspection, signing, and policy checks.
+- Avoids coupling the protocol to one implementation language.
+- Keeps early runtime simpler.
+
+## D005 — Agent usability is a first-class design target
+
+Status: Accepted
+
+`orc` should be designed so agents can read, understand, author, validate, repair, and execute protocol artifacts effectively.
+
+This applies not only to blueprint/factory artifacts, but also to repository structure, docs, schemas, examples, CLI output, runtime errors, and implementation naming.
+
+### Practices
+
+- Include `AGENTS.md` files to provide local guidance for coding agents.
+- Prefer flatter repository structures until deeper structure is necessary.
+- Use clear, descriptive names rather than clever abbreviations.
+- Keep schemas machine-readable and validation errors actionable.
+- Provide canonical examples that agents can copy and adapt.
+- Make CLI output available in machine-readable formats such as JSON.
+- Maintain durable design decisions in this file.
+
+### Rationale
+
+- `orc` is a protocol for autonomous agent software factories; agents are expected to be major users and authors of protocol artifacts.
+- Agent effectiveness improves when context is explicit and local.
+- Clear structure and naming reduce hidden assumptions and repair loops.
+
+## D006 — Protocol artifacts use a shared envelope
+
+Status: Accepted
+
+`orc` protocol artifacts use a shared top-level envelope with a small set of fields:
+
+```json
+{
+  "$schema": "https://orc.dev/schemas/v0.1/blueprint.schema.json",
+  "orc": "0.1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "issue-to-pr",
+    "version": "0.1.0",
+    "description": "Turn a GitHub issue into a pull request.",
+    "labels": {},
+    "annotations": {}
+  },
+  "spec": {}
+}
+```
+
+### Top-level fields
+
+- `$schema`: optional but recommended schema URI for editors, agents, and validators
+- `orc`: required protocol version
+- `kind`: required object kind, e.g. `Blueprint`, `Factory`, `Provider`, `Capability`, `Policy`, `Run`
+- `metadata`: required object identity and descriptive metadata
+- `spec`: required kind-specific desired configuration
+
+### Rationale
+
+- Keeps protocol artifacts predictable and easy to inspect.
+- Gives agents a consistent object shape across all artifact kinds.
+- Separates envelope/identity fields from kind-specific configuration.
+- Enables straightforward schema dispatch by `kind` and `orc` version.
+- Preserves room for future object kinds without changing the basic format.
+
+### Non-decisions
+
+- Runtime-generated status should not be part of authored `Blueprint` or `Factory` artifacts in v0.1.
+- Signatures/provenance may be modeled later, likely as sidecars or metadata annotations rather than required top-level fields.
+
+## D007 — Blueprint-specific fields live under `spec`
+
+Status: Accepted
+
+A `Blueprint` artifact uses the shared protocol envelope. Blueprint-specific configuration lives under `spec`.
+
+Initial `Blueprint.spec` fields:
+
+```json
+{
+  "input": {},
+  "requires": {
+    "capabilities": []
+  },
+  "permissions": {},
+  "workflow": [],
+  "output": {},
+  "artifacts": {},
+  "success": {}
+}
+```
+
+### Required fields
+
+- `workflow`
+
+### Optional fields
+
+- `input`
+- `requires`
+- `permissions`
+- `output`
+- `artifacts`
+- `success`
+
+### Rationale
+
+- Keeps the shared protocol envelope consistent.
+- Makes blueprint contents predictable for agents and validators.
+- Separates workflow intent from factory/runtime/provider bindings.
+- Treats run input as a normalized invocation payload, regardless of whether the invocation came from CLI, schedule, webhook, queue, or another factory.
+- Treats run output as a structured payload that can be transformed into another factory's input.
+- Separates durable artifacts from the run output object.
+- Leaves room for future fields without changing the top-level protocol shape.
+
+## D008 — Runs start from invocations, not a built-in messaging system
+
+Status: Accepted
+
+Every factory run starts from an invocation. An invocation supplies an input payload and records why/how the run started.
+
+Invocations may be created manually, by schedules, by webhooks, by queues, or by other factories. These sources normalize to the same runtime shape:
+
+```json
+{
+  "trigger": {
+    "type": "manual",
+    "source": "cli"
+  },
+  "input": {}
+}
+```
+
+A blueprint declares the schema for the run input payload under `spec.input.schema`. Queueing, routing, and prioritization are factory/runtime concerns and should not be required protocol machinery in v0.1.
+
+### Rationale
+
+- Unifies self-fetching factories and downstream factories without introducing a message broker abstraction.
+- Keeps blueprints focused on workflow intent.
+- Avoids prematurely building a messaging system.
+- Allows future factories to use queues or priority scheduling without making all factories queue-based.
+
+## D009 — Blueprints have singular input and output payload contracts
+
+Status: Accepted
+
+Blueprints use singular `input` and `output` fields under `spec`.
+
+- `spec.input.schema` describes the structured payload supplied to a run invocation.
+- `spec.output.schema` describes the structured payload returned by a successful run.
+- `spec.output.values` maps step outputs and expressions into the final run output object.
+
+Durable files, blobs, reports, patches, traces, and external resources are modeled separately as `spec.artifacts`.
+
+If `spec.input` is omitted, it defaults to an empty object input. If `spec.output` is omitted, it defaults to an empty object output. Empty-input and empty-output factories are first-class.
+
+Factory composition should be explicit: one factory may use a capability such as `orc.invocation.create` to start another factory run, passing an input object derived from its own step outputs or run output.
+
+### Rationale
+
+- Singular input/output contracts make factory composition easier to reason about.
+- The output schema of one factory can be compared with or transformed into the input schema of another.
+- Avoids ambiguity between run output, step outputs, explicit downstream invocations, and artifacts.
+- Keeps messaging/routing out of the core blueprint model.
+
+## D010 — `orc` is not a distributed actor system
+
+Status: Accepted
+
+`orc` may use queues, workers, and distributed execution in some runtimes, but the protocol should not expose actors, mailboxes, subscriptions, or message routing as core abstractions.
+
+The core execution model is:
+
+```text
+invocation + input payload -> factory run -> output payload + artifacts
+```
+
+Factory-to-factory composition should happen through explicit invocation creation, not implicit message passing or hidden output subscriptions.
+
+### Rationale
+
+- Keeps `orc` focused on autonomous software-production workflows rather than general distributed systems.
+- Preserves bounded, auditable runs as the main execution unit.
+- Avoids re-creating a message broker or actor runtime in the protocol.
+- Allows queue-backed implementations later without requiring every factory to be queue-based.
+
+## D011 — Factory-specific fields live under `spec`
+
+Status: Accepted
+
+A `Factory` artifact uses the shared protocol envelope. Factory-specific configuration lives under `spec`.
+
+Initial `Factory.spec` fields:
+
+```json
+{
+  "blueprint": {
+    "ref": "./orc.blueprint.json"
+  },
+  "runtime": {
+    "target": "local"
+  },
+  "providers": {},
+  "secrets": {},
+  "triggers": [],
+  "policy": {},
+  "observability": {}
+}
+```
+
+### Required fields
+
+- `blueprint`
+- `runtime`
+- `providers`
+
+### Optional fields
+
+- `secrets`
+- `triggers`
+- `policy`
+- `observability`
+
+### Rationale
+
+- Keeps the shared protocol envelope consistent.
+- Separates portable workflow intent from operational bindings.
+- Makes provider resolution, secret references, runtime target, and policy explicit.
+- Gives agents a predictable place to inspect how a blueprint is deployed.
+
+## D012 — Factory triggers create invocations
+
+Status: Accepted
+
+Factory triggers create invocations. They do not send messages to actors and do not implicitly route blueprint outputs.
+
+A trigger may map external event data into the blueprint's run input payload:
+
+```json
+{
+  "type": "github.issue.labeled",
+  "with": {
+    "label": "orc-fix"
+  },
+  "input": {
+    "issue_url": "${event.issue.url}"
+  }
+}
+```
+
+A factory may omit `triggers` and still be invoked manually by CLI/API.
+
+Priority may be included as an optional scheduling hint, but this does not require every runtime to implement a priority queue.
+
+### Rationale
+
+- Preserves invocation as the common run-starting abstraction.
+- Keeps factories composable without introducing a messaging system.
+- Makes event-to-input mapping explicit and inspectable.
+- Allows schedule, webhook, manual, queue-backed, and factory-created invocations to normalize into the same runtime model.
+
+## D013 — Workpools are runtime/deployment concerns
+
+Status: Accepted
+
+Workpools are operational groupings of workers/factories used for scheduling, capacity, scaling, isolation, and execution. They are not part of the `Blueprint` protocol.
+
+A blueprint should not know about workpools.
+
+```text
+Blueprint = workflow contract
+Factory   = configured executor
+Workpool  = operational execution/scheduling infrastructure
+```
+
+For v0.1, workpools are SDK/CLI/runtime/bootstrapper concerns. They may later appear as optional `Factory.spec.runtime` hints or as a separate protocol object such as `kind: Workpool`, but they should not complicate the initial blueprint/factory model.
+
+### Rationale
+
+- Keeps blueprints portable and focused on workflow intent.
+- Avoids prematurely designing a distributed scheduler.
+- Leaves room for local, CI, container, and cloud runtimes to manage capacity differently.
+- Allows future workpool support without changing the core run model.
+
+## D014 — Capabilities are abstract operation contracts; providers are concrete implementations
+
+Status: Accepted
+
+A capability describes an abstract operation a blueprint can use. A provider is a concrete implementation of one or more capabilities.
+
+```text
+Blueprint requires capabilities
+Factory binds capabilities to providers
+Runtime invokes providers during steps
+```
+
+Capability contracts should eventually define input schema, output schema, permissions, side effects, artifacts, mode, and normalized errors.
+
+Provider declarations should eventually define implemented capabilities, configuration schema, required secrets, runtime requirements, and provider metadata.
+
+For v0.1, standalone `Capability` and `Provider` artifacts are optional/future. The protocol will rely on documented capability names and factory-level provider bindings.
+
+### Rationale
+
+- Keeps blueprints portable across tools, models, CLIs, clouds, and agent harnesses.
+- Makes runtime/provider substitution possible.
+- Gives agents a clear vocabulary for selecting tools without hardcoding implementations.
+- Allows capability and provider registries to emerge later without blocking the core blueprint/factory model.
+
+## D015 — Provider bindings live in `Factory.spec.providers`
+
+Status: Accepted
+
+A factory binds blueprint-required capabilities to concrete providers under `Factory.spec.providers`.
+
+```json
+{
+  "providers": {
+    "agent.code": {
+      "provider": "pi",
+      "config": {
+        "model": "claude-sonnet-4"
+      }
+    },
+    "shell.exec": {
+      "provider": "local-shell"
+    }
+  }
+}
+```
+
+A workflow step invokes a capability through `uses`; the runtime resolves that capability using the factory's provider binding.
+
+### Rationale
+
+- Keeps provider/tool choices out of portable blueprints.
+- Makes operational bindings explicit and inspectable.
+- Supports different factories using different providers for the same blueprint.
+
+## D016 — JSON Schema validates canonical protocol artifacts
+
+Status: Accepted
+
+`orc` uses JSON Schema to validate canonical protocol artifacts.
+
+Initial schemas:
+
+```text
+schemas/shared.schema.json
+schemas/blueprint.schema.json
+schemas/factory.schema.json
+```
+
+The v0.1 schemas should be strict about the shared envelope and core blueprint/factory shape, but permissive for provider-specific config, permissions, policy, observability, artifacts, and capability-specific step inputs.
+
+Semantic defaults such as omitted empty `input`/`output` contracts are documented and should be materialized by runtime normalization rather than relying only on JSON Schema.
+
+### Rationale
+
+- Reinforces canonical JSON as the protocol representation.
+- Gives agents concrete validation targets.
+- Enables actionable validation errors and repair workflows.
+- Surfaces design inconsistencies early.
+
+## D017 — Runs are runtime-generated protocol objects with `spec` and `status`
+
+Status: Accepted
+
+`Run` artifacts are runtime-generated protocol objects. Unlike authored `Blueprint` and `Factory` artifacts, a `Run` may include both `spec` and `status`.
+
+```text
+Blueprint: authored, spec only
+Factory:   authored, spec only
+Run:       runtime-generated, spec + status
+```
+
+A run records the factory/blueprint references, invocation, trigger, input payload, phase, step state, output payload, artifacts, errors, timing, and links to logs/events/traces.
+
+The run record is current/final state. The event log is append-only history.
+
+Initial run phases:
+
+```text
+pending
+running
+waiting
+succeeded
+failed
+cancelled
+```
+
+Initial step phases:
+
+```text
+pending
+running
+waiting
+succeeded
+failed
+skipped
+cancelled
+```
+
+### Rationale
+
+- Gives humans and agents a stable artifact for inspecting what happened.
+- Supports auditability, debugging, repair loops, and future resumability.
+- Separates authored desired configuration from observed runtime state.
+- Preserves `events.jsonl` as append-only history while `run.json` stores current/final state.
+
+## D018 — Initial CLI/runtime prototype is implemented in Go, protocol remains language-neutral
+
+Status: Accepted
+
+The initial `orc` CLI/runtime prototype will be implemented in Go.
+
+The protocol remains language-neutral and schema-first. JSON Schema and protocol documentation define the canonical behavior, not Go-specific types or implementation details.
+
+Future language ports and SDKs are expected. Possible SDKs include Go, TypeScript, Python, Rust, and others. SDKs should generate, validate, normalize, or execute canonical protocol artifacts rather than redefining the protocol independently.
+
+### Rationale
+
+- Go is well-suited for portable CLI tools, runtimes, workers, bootstrappers, and operational services.
+- Go produces easy-to-distribute static binaries for local, CI, and cloud environments.
+- Go code tends to be straightforward for humans and agents to read, modify, and repair.
+- Protocol correctness can remain anchored in JSON Schema and docs while the implementation evolves.
+- Keeping the protocol language-neutral leaves room for multiple SDKs and independent implementations.

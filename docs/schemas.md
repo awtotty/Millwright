@@ -1,0 +1,126 @@
+# Schemas
+
+`orc` uses JSON Schema to validate canonical protocol artifacts.
+
+Schemas are part of the agent interface: agents should be able to generate artifacts, validate them, inspect validation failures, and repair invalid documents.
+
+## Current schemas
+
+```text
+schemas/shared.schema.json
+schemas/blueprint.schema.json
+schemas/factory.schema.json
+schemas/run.schema.json
+```
+
+## Scope
+
+The v0.1 schemas are intentionally useful but not overly strict. They validate the core protocol shape while leaving room for provider-specific config, policy, permissions, observability, and future extension fields where appropriate.
+
+Validated strongly:
+
+- shared envelope fields: `orc`, `kind`, `metadata`, `spec`
+- `kind: Blueprint` vs `kind: Factory`
+- `metadata.name`
+- `Blueprint.spec.workflow`
+- workflow step `id` and `uses`
+- singular `Blueprint.spec.input`
+- singular `Blueprint.spec.output`
+- `Factory.spec.blueprint`
+- `Factory.spec.runtime`
+- `Factory.spec.providers`
+- `Run.spec.invocation`
+- `Run.status.phase`
+- run/step phases and error shape
+
+Kept permissive initially:
+
+- permissions
+- provider config
+- policy
+- observability
+- capability-specific `with` objects
+- step output hints
+- artifact declarations
+
+## Canonical file references
+
+Blueprint:
+
+```json
+{
+  "$schema": "https://orc.dev/schemas/v0.1/blueprint.schema.json",
+  "orc": "0.1",
+  "kind": "Blueprint"
+}
+```
+
+Factory:
+
+```json
+{
+  "$schema": "https://orc.dev/schemas/v0.1/factory.schema.json",
+  "orc": "0.1",
+  "kind": "Factory"
+}
+```
+
+## Validation expectations
+
+Eventually the CLI should support:
+
+```bash
+orc validate ./orc.blueprint.json
+orc validate ./orc.factory.json
+orc validate ./orc.blueprint.yaml
+orc schema Blueprint
+orc schema Factory
+```
+
+For agent usability, validation errors should include:
+
+- stable error code
+- human-readable message
+- JSON pointer path
+- expected schema fragment when useful
+- repair suggestion when possible
+
+Example:
+
+```json
+{
+  "error": {
+    "code": "BLUEPRINT_STEP_MISSING_USES",
+    "message": "Workflow step 'test' is missing required field 'uses'.",
+    "path": "/spec/workflow/2/uses",
+    "suggestion": "Add a capability name such as 'shell.exec' or 'agent.code'."
+  }
+}
+```
+
+## Defaults not fully expressed in schema
+
+Some semantic defaults are documented but not fully represented in JSON Schema yet:
+
+- omitted `Blueprint.spec.input` defaults to empty object input
+- omitted `Blueprint.spec.output` defaults to empty object output
+- omitted step `needs` depends on the previous step in list order
+- `needs: []` means no dependencies
+
+The runtime or normalization command should materialize these defaults.
+
+## Normalization
+
+Future CLI:
+
+```bash
+orc normalize ./orc.blueprint.yaml > ./orc.blueprint.json
+```
+
+Normalization should:
+
+- parse JSON/YAML projections
+- reject non-JSON-compatible YAML constructs
+- materialize defaults
+- produce canonical JSON formatting
+- preserve protocol semantics

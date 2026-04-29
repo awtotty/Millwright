@@ -1,0 +1,38 @@
+{
+  "$schema": "https://orc.dev/schemas/v0.1/blueprint.schema.json",
+  "orc": "0.1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "dependencies",
+    "version": "0.1.0",
+    "description": "Blueprint demonstrating explicit dependency ordering."
+  },
+  "spec": {
+    "workflow": [
+      {
+        "id": "third",
+        "uses": "shell.exec",
+        "needs": ["second"],
+        "with": {
+          "command": "echo third"
+        }
+      },
+      {
+        "id": "first",
+        "uses": "shell.exec",
+        "needs": [],
+        "with": {
+          "command": "echo first"
+        }
+      },
+      {
+        "id": "second",
+        "uses": "shell.exec",
+        "needs": ["first"],
+        "with": {
+          "command": "echo second"
+        }
+      }
+    ]
+  }
+}

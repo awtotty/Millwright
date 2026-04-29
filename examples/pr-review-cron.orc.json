@@ -1,0 +1,146 @@
+{
+  "$schema": "https://orc.dev/schemas/v0.1/blueprint.schema.json",
+  "orc": "0.1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "pr-review-cron",
+    "version": "0.1.0",
+    "description": "On a schedule, find open GitHub PRs without reviews, ask an agent to review them, and post reviews back to GitHub.",
+    "labels": {
+      "example": "future",
+      "executable_by_current_runtime": "false"
+    }
+  },
+  "spec": {
+    "input": {
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "requires": {
+      "capabilities": [
+        "github.pr.list",
+        "github.pr.reviews.list",
+        "data.filter",
+        "agent.review",
+        "github.pr.review.create"
+      ]
+    },
+    "permissions": {
+      "network": {
+        "allow": ["api.github.com"]
+      },
+      "secrets": ["GITHUB_TOKEN"],
+      "github": {
+        "pull_requests": {
+          "read": true,
+          "review": true
+        }
+      }
+    },
+    "workflow": [
+      {
+        "id": "list_open_prs",
+        "name": "List open pull requests",
+        "uses": "github.pr.list",
+        "with": {
+          "repository": "${factory.vars.repository}",
+          "state": "open"
+        },
+        "outputs": {
+          "pull_requests": "array"
+        }
+      },
+      {
+        "id": "list_existing_reviews",
+        "name": "List existing PR reviews",
+        "uses": "github.pr.reviews.list",
+        "needs": ["list_open_prs"],
+        "with": {
+          "repository": "${factory.vars.repository}",
+          "pull_requests": "${steps.list_open_prs.outputs.pull_requests}"
+        },
+        "outputs": {
+          "reviews_by_pr": "object"
+        }
+      },
+      {
+        "id": "find_unreviewed_prs",
+        "name": "Find PRs without reviews",
+        "uses": "data.filter",
+        "needs": ["list_open_prs", "list_existing_reviews"],
+        "with": {
+          "items": "${steps.list_open_prs.outputs.pull_requests}",
+          "predicate": {
+            "kind": "missing_key_or_empty",
+            "keyed_by": "number",
+            "lookup": "${steps.list_existing_reviews.outputs.reviews_by_pr}"
+          }
+        },
+        "outputs": {
+          "pull_requests": "array"
+        }
+      },
+      {
+        "id": "review_each_unreviewed_pr",
+        "name": "Review each unreviewed PR",
+        "for_each": "${steps.find_unreviewed_prs.outputs.pull_requests}",
+        "as": "pr",
+        "do": [
+          {
+            "id": "write_review",
+            "uses": "agent.review",
+            "with": {
+              "goal": "Review this pull request for correctness, bugs, maintainability, and test coverage.",
+              "pull_request_url": "${pr.url}",
+              "repository": "${factory.vars.repository}",
+              "constraints": [
+                "Be specific and actionable.",
+                "Do not approve changes automatically.",
+                "If there are no issues, summarize what was checked."
+              ],
+              "expected_outputs": {
+                "body": "string",
+                "summary": "string",
+                "risk": "string"
+              }
+            }
+          },
+          {
+            "id": "post_review",
+            "uses": "github.pr.review.create",
+            "needs": ["write_review"],
+            "with": {
+              "repository": "${factory.vars.repository}",
+              "pull_request_number": "${pr.number}",
+              "body": "${steps.write_review.outputs.body}",
+              "event": "COMMENT"
+            }
+          }
+        ]
+      }
+    ],
+    "output": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "reviewed_count": { "type": "integer" },
+          "skipped_count": { "type": "integer" }
+        },
+        "required": ["reviewed_count", "skipped_count"]
+      },
+      "values": {
+        "reviewed_count": "${steps.review_each_unreviewed_pr.outputs.count}",
+        "skipped_count": "${steps.find_unreviewed_prs.outputs.skipped_count}"
+      }
+    },
+    "success": {
+      "criteria": [
+        "Open PRs were checked for existing reviews.",
+        "Each unreviewed PR received an agent-written review comment."
+      ]
+    }
+  }
+}

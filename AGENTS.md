@@ -1,0 +1,49 @@
+# AGENTS.md
+
+This repository is intentionally designed to be easy for coding agents to read, understand, modify, and extend.
+
+## Project purpose
+
+`orc` is a protocol and bootstrapper for autonomous agent software factories.
+
+A software factory executes a portable blueprint using real providers, tools, secrets, policies, and runtime targets. Factories combine deterministic automation with bounded agent subtasks.
+
+## Core concepts
+
+- **Blueprint**: portable workflow specification
+- **Factory**: configured/deployable component that executes a blueprint
+- **Run**: one concrete execution instance
+- **Capability**: abstract operation requested by a blueprint
+- **Provider**: concrete implementation of a capability
+- **Artifact**: typed input/output of a step or run
+- **Runtime**: executor that validates, schedules, runs, observes, and persists state
+- **Bootstrapper**: generates deployable factory assets for a target environment
+
+## Repository orientation
+
+Start with these files:
+
+1. `README.md`
+2. `docs/vision.md`
+3. `docs/glossary.md`
+4. `docs/decisions.md`
+5. `docs/blueprints.md`
+6. `docs/factories.md`
+7. `examples/issue-to-pr.orc.yaml`
+
+## Design tone
+
+The protocol should be understandable to both humans and agents. Favor:
+
+- clear names over clever abstractions
+- flatter structure over deeply nested indirection
+- explicit protocol objects over implicit magic
+- canonical JSON-compatible data models
+- schemas and validation errors that agents can act on
+- examples close to the docs they illustrate
+- small files with focused responsibilities
+- durable decision records
+
+## Current status
+
+This is a design workspace. No production runtime exists yet. Do not assume current schemas are final.

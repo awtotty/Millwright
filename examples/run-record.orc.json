@@ -1,0 +1,79 @@
+{
+  "$schema": "https://orc.dev/schemas/v0.1/run.schema.json",
+  "orc": "0.1",
+  "kind": "Run",
+  "metadata": {
+    "name": "run_20260428_193000_issue_to_pr"
+  },
+  "spec": {
+    "factory": {
+      "name": "issue-fixer-local"
+    },
+    "blueprint": {
+      "ref": "./issue-to-pr.orc.json",
+      "name": "issue-to-pr",
+      "version": "0.1.0"
+    },
+    "invocation": {
+      "id": "inv_123",
+      "trigger": {
+        "type": "manual",
+        "source": "cli"
+      },
+      "input": {
+        "issue_url": "https://github.com/acme/web/issues/42"
+      }
+    }
+  },
+  "status": {
+    "phase": "succeeded",
+    "started_at": "2026-04-28T19:30:00Z",
+    "completed_at": "2026-04-28T19:42:00Z",
+    "steps": {
+      "fetch_issue": {
+        "phase": "succeeded",
+        "started_at": "2026-04-28T19:30:00Z",
+        "completed_at": "2026-04-28T19:30:03Z",
+        "provider": "github-cli",
+        "outputs": {
+          "issue": {
+            "number": 42,
+            "title": "Checkout validation bug"
+          }
+        },
+        "artifacts": {},
+        "error": null
+      },
+      "test": {
+        "phase": "succeeded",
+        "started_at": "2026-04-28T19:38:00Z",
+        "completed_at": "2026-04-28T19:39:00Z",
+        "provider": "local-shell",
+        "outputs": {},
+        "artifacts": {},
+        "error": null
+      },
+      "open_pr": {
+        "phase": "succeeded",
+        "started_at": "2026-04-28T19:41:00Z",
+        "completed_at": "2026-04-28T19:42:00Z",
+        "provider": "github-cli",
+        "outputs": {
+          "url": "https://github.com/acme/web/pull/123"
+        },
+        "artifacts": {},
+        "error": null
+      }
+    },
+    "output": {
+      "pull_request_url": "https://github.com/acme/web/pull/123"
+    },
+    "artifacts": {
+      "patch": {
+        "type": "git.patch",
+        "path": "artifacts/patch.diff"
+      }
+    },
+    "error": null
+  }
+}

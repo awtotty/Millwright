@@ -1,0 +1,120 @@
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/orc-protocol/orc-protocol/internal/orc"
+)
+
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string) error {
+	if len(args) == 0 {
+		printUsage()
+		return nil
+	}
+
+	switch args[0] {
+	case "validate":
+		jsonOutput := false
+		validateArgs := args[1:]
+		if len(validateArgs) > 0 && validateArgs[0] == "--json" {
+			jsonOutput = true
+			validateArgs = validateArgs[1:]
+		}
+		if len(validateArgs) != 1 {
+			return fmt.Errorf("usage: orc validate [--json] <artifact>")
+		}
+		return orc.ValidateCommandWithOptions(validateArgs[0], orc.ValidateOptions{JSON: jsonOutput})
+	case "normalize":
+		normalizeArgs := args[1:]
+		options := orc.NormalizeOptions{}
+		for len(normalizeArgs) > 0 && len(normalizeArgs[0]) > 0 && normalizeArgs[0][0] == '-' {
+			switch normalizeArgs[0] {
+			case "--check":
+				options.Check = true
+			case "--write":
+				options.Write = true
+			case "--json":
+				options.JSON = true
+			default:
+				return fmt.Errorf("unknown normalize flag %q", normalizeArgs[0])
+			}
+			normalizeArgs = normalizeArgs[1:]
+		}
+		if len(normalizeArgs) != 1 {
+			return fmt.Errorf("usage: orc normalize [--check|--write] [--json] <artifact>")
+		}
+		return orc.NormalizeCommandWithOptions(normalizeArgs[0], options)
+	case "inspect":
+		inspectArgs := args[1:]
+		options := orc.InspectOptions{}
+		if len(inspectArgs) > 0 && inspectArgs[0] == "--json" {
+			options.JSON = true
+			inspectArgs = inspectArgs[1:]
+		}
+		if len(inspectArgs) != 1 {
+			return fmt.Errorf("usage: orc inspect [--json] <artifact>")
+		}
+		return orc.InspectCommand(inspectArgs[0], options)
+	case "run":
+		runArgs := args[1:]
+		options := orc.RunOptions{}
+		for len(runArgs) > 0 && len(runArgs[0]) > 0 && runArgs[0][0] == '-' {
+			switch runArgs[0] {
+			case "--input":
+				if len(runArgs) < 2 {
+					return fmt.Errorf("usage: orc run [--input '<json>'] <blueprint>")
+				}
+				options.InputJSON = runArgs[1]
+				runArgs = runArgs[2:]
+				continue
+			default:
+				return fmt.Errorf("unknown run flag %q", runArgs[0])
+			}
+		}
+		if len(runArgs) != 1 {
+			return fmt.Errorf("usage: orc run [--input '<json>'] <blueprint>")
+		}
+		return orc.RunCommand(runArgs[0], options)
+	case "schema":
+		if len(args) != 2 {
+			return fmt.Errorf("usage: orc schema <Blueprint|Factory|Run|shared>")
+		}
+		return orc.SchemaCommand(args[1])
+	case "help", "--help", "-h":
+		printUsage()
+		return nil
+	default:
+		return fmt.Errorf("unknown command %q", args[0])
+	}
+}
+
+func printUsage() {
+	fmt.Println(`orc protocol CLI
+
+Usage:
+  orc validate [--json] <artifact>
+  orc normalize [--check|--write] [--json] <artifact>
+  orc inspect [--json] <artifact>
+  orc run [--input '<json>'] <blueprint-or-factory>
+  orc schema <Blueprint|Factory|Run|shared>
+
+Examples:
+  orc validate examples/issue-to-pr.orc.json
+  orc validate --json examples/issue-to-pr.orc.json
+  orc normalize examples/issue-to-pr.orc.yaml
+  orc normalize --check --json examples/issue-to-pr.orc.json
+  orc normalize --write examples/issue-to-pr.orc.json
+  orc inspect examples/hello-shell.factory.orc.json
+  orc inspect --json examples/hello-output.orc.json
+  orc run examples/empty-input-output.orc.json
+  orc run --input '{"issue_url":"https://github.com/acme/web/issues/42"}' examples/issue-to-pr.orc.json
+  orc schema Blueprint`)
+}

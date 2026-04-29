@@ -1,0 +1,544 @@
+package orc
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/santhosh-tekuri/jsonschema/v5"
+)
+
+type RunOptions struct {
+	InputJSON string
+	RunsRoot  string
+	Now       time.Time
+	NoExecute bool
+}
+
+type RunResult struct {
+	RunID   string
+	RunDir  string
+	RunPath string
+}
+
+func RunCommand(blueprintPath string, options RunOptions) error {
+	result, err := CreateRun(blueprintPath, options)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("created run: %s\n", result.RunDir)
+	return nil
+}
+
+func CreateRun(artifactPath string, options RunOptions) (RunResult, error) {
+	blueprint, factory, blueprintPath, err := loadRunnableArtifact(artifactPath)
+	if err != nil {
+		return RunResult{}, err
+	}
+
+	input, err := parseRunInput(options.InputJSON)
+	if err != nil {
+		return RunResult{}, err
+	}
+	if err := validateRunInput(blueprint, input); err != nil {
+		return RunResult{}, err
+	}
+
+	now := options.Now
+	if now.IsZero() {
+		now = time.Now().UTC()
+	} else {
+		now = now.UTC()
+	}
+
+	blueprintName := metadataString(blueprint, "name", "blueprint")
+	blueprintVersion := metadataString(blueprint, "version", "")
+	runID := makeRunID(now, blueprintName)
+	invocationID := "inv_" + runID
+
+	runsRoot := options.RunsRoot
+	if runsRoot == "" {
+		runsRoot = filepath.Join(".orc", "runs")
+	}
+	runDir := filepath.Join(runsRoot, runID)
+	if err := os.MkdirAll(filepath.Join(runDir, "steps"), 0755); err != nil {
+		return RunResult{}, err
+	}
+	if err := os.MkdirAll(filepath.Join(runDir, "artifacts"), 0755); err != nil {
+		return RunResult{}, err
+	}
+
+	invocation := map[string]interface{}{
+		"id": invocationID,
+		"trigger": map[string]interface{}{
+			"type":   "manual",
+			"source": "cli",
+		},
+		"input": input,
+	}
+	run := map[string]interface{}{
+		"$schema": "https://orc.dev/schemas/v0.1/run.schema.json",
+		"orc":     "0.1",
+		"kind":    "Run",
+		"metadata": map[string]interface{}{
+			"name": runID,
+		},
+		"spec": map[string]interface{}{
+			"blueprint": map[string]interface{}{
+				"ref":     blueprintPath,
+				"name":    blueprintName,
+				"version": blueprintVersion,
+			},
+			"invocation": invocation,
+		},
+		"status": map[string]interface{}{
+			"phase":     "pending",
+			"steps":     map[string]interface{}{},
+			"output":    map[string]interface{}{},
+			"artifacts": map[string]interface{}{},
+			"error":     nil,
+		},
+	}
+	if factory != nil {
+		run["spec"].(map[string]interface{})["factory"] = map[string]interface{}{
+			"ref":  artifactPath,
+			"name": metadataString(factory, "name", "factory"),
+		}
+	}
+	if blueprintVersion == "" {
+		delete(run["spec"].(map[string]interface{})["blueprint"].(map[string]interface{}), "version")
+	}
+	if err := ValidateArtifact(run); err != nil {
+		return RunResult{}, fmt.Errorf("generated run failed validation: %w", err)
+	}
+
+	if err := writeJSONFile(filepath.Join(runDir, "invocation.json"), invocation); err != nil {
+		return RunResult{}, err
+	}
+	runPath := filepath.Join(runDir, "run.json")
+	if err := writeJSONFile(runPath, run); err != nil {
+		return RunResult{}, err
+	}
+	if err := writeJSONFile(filepath.Join(runDir, "output.json"), map[string]interface{}{}); err != nil {
+		return RunResult{}, err
+	}
+	eventsPath := filepath.Join(runDir, "events.jsonl")
+	if err := writeInitialEvents(eventsPath, now, invocationID, runID); err != nil {
+		return RunResult{}, err
+	}
+
+	result := RunResult{RunID: runID, RunDir: runDir, RunPath: runPath}
+	if options.NoExecute {
+		return result, nil
+	}
+	bindings := providerBindings(factory)
+	registry := NewDefaultProviderRegistry()
+	if err := executeRun(blueprint, run, runDir, runPath, eventsPath, bindings, registry); err != nil {
+		return result, err
+	}
+	return result, nil
+}
+
+func loadRunnableArtifact(artifactPath string) (blueprint map[string]interface{}, factory map[string]interface{}, blueprintPath string, err error) {
+	artifact, err := LoadArtifact(artifactPath)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	artifact = NormalizeArtifact(artifact)
+	kind, err := Kind(artifact)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	if err := ValidateArtifact(artifact); err != nil {
+		return nil, nil, "", err
+	}
+
+	switch kind {
+	case "Blueprint":
+		return artifact, nil, artifactPath, nil
+	case "Factory":
+		blueprintPath, err := resolveFactoryBlueprintRef(artifactPath, artifact)
+		if err != nil {
+			return nil, nil, "", err
+		}
+		blueprint, err := LoadArtifact(blueprintPath)
+		if err != nil {
+			return nil, nil, "", err
+		}
+		blueprint = NormalizeArtifact(blueprint)
+		blueprintKind, err := Kind(blueprint)
+		if err != nil {
+			return nil, nil, "", err
+		}
+		if blueprintKind != "Blueprint" {
+			return nil, nil, "", fmt.Errorf("factory blueprint ref must point to a Blueprint, got %s", blueprintKind)
+		}
+		if err := ValidateArtifact(blueprint); err != nil {
+			return nil, nil, "", err
+		}
+		return blueprint, artifact, blueprintPath, nil
+	default:
+		return nil, nil, "", fmt.Errorf("orc run expects a Blueprint or Factory artifact, got %s", kind)
+	}
+}
+
+func resolveFactoryBlueprintRef(factoryPath string, factory map[string]interface{}) (string, error) {
+	spec, _ := factory["spec"].(map[string]interface{})
+	blueprint, _ := spec["blueprint"].(map[string]interface{})
+	ref, _ := blueprint["ref"].(string)
+	if ref == "" {
+		return "", fmt.Errorf("factory blueprint.ref is required for local runs")
+	}
+	if filepath.IsAbs(ref) {
+		return ref, nil
+	}
+	return filepath.Clean(filepath.Join(filepath.Dir(factoryPath), ref)), nil
+}
+
+func parseRunInput(inputJSON string) (map[string]interface{}, error) {
+	if strings.TrimSpace(inputJSON) == "" {
+		return map[string]interface{}{}, nil
+	}
+	var input interface{}
+	if err := json.Unmarshal([]byte(inputJSON), &input); err != nil {
+		return nil, fmt.Errorf("parse --input JSON: %w", err)
+	}
+	obj, ok := input.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("--input must be a JSON object")
+	}
+	return obj, nil
+}
+
+func validateRunInput(blueprint map[string]interface{}, input map[string]interface{}) error {
+	spec, _ := blueprint["spec"].(map[string]interface{})
+	inputContract, _ := spec["input"].(map[string]interface{})
+	schemaObject, _ := inputContract["schema"].(map[string]interface{})
+	if schemaObject == nil {
+		schemaObject = emptyObjectSchema()
+	}
+	schemaBytes, err := json.Marshal(schemaObject)
+	if err != nil {
+		return err
+	}
+	compiler := jsonschema.NewCompiler()
+	if err := compiler.AddResource("memory://orc/input.schema.json", bytes.NewReader(schemaBytes)); err != nil {
+		return err
+	}
+	schema, err := compiler.Compile("memory://orc/input.schema.json")
+	if err != nil {
+		return fmt.Errorf("compile input schema: %w", err)
+	}
+	if err := schema.Validate(input); err != nil {
+		return fmt.Errorf("input validation failed: %w", err)
+	}
+	return nil
+}
+
+func metadataString(artifact map[string]interface{}, key, fallback string) string {
+	metadata, _ := artifact["metadata"].(map[string]interface{})
+	value, _ := metadata[key].(string)
+	if value == "" {
+		return fallback
+	}
+	return value
+}
+
+func makeRunID(now time.Time, blueprintName string) string {
+	return "run_" + now.Format("20060102_150405") + "_" + sanitizeRunPart(blueprintName)
+}
+
+var runPartPattern = regexp.MustCompile(`[^a-zA-Z0-9._-]+`)
+
+func sanitizeRunPart(value string) string {
+	value = strings.Trim(runPartPattern.ReplaceAllString(value, "_"), "_")
+	if value == "" {
+		return "blueprint"
+	}
+	return value
+}
+
+func writeJSONFile(path string, value interface{}) error {
+	data, err := MarshalCanonical(value)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, append(data, '\n'), 0644)
+}
+
+func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPath string, bindings map[string]string, registry ProviderRegistry) error {
+	status := run["status"].(map[string]interface{})
+	status["phase"] = "running"
+	status["started_at"] = time.Now().UTC().Format(time.RFC3339)
+	_ = writeJSONFile(runPath, run)
+
+	workflow, _ := blueprint["spec"].(map[string]interface{})["workflow"].([]interface{})
+	scheduled, err := ScheduleWorkflow(workflow)
+	if err != nil {
+		status["phase"] = "failed"
+		status["completed_at"] = time.Now().UTC().Format(time.RFC3339)
+		status["error"] = map[string]interface{}{"code": "WORKFLOW_SCHEDULE_FAILED", "message": err.Error(), "retryable": false}
+		_ = writeJSONFile(runPath, run)
+		return err
+	}
+	for _, scheduledStep := range scheduled {
+		step := scheduledStep.Step
+		if err := executeStep(step, run, runDir, eventsPath, bindings, registry); err != nil {
+			status["phase"] = "failed"
+			status["completed_at"] = time.Now().UTC().Format(time.RFC3339)
+			status["error"] = map[string]interface{}{
+				"code":      "STEP_FAILED",
+				"message":   err.Error(),
+				"step_id":   stepString(step, "id"),
+				"retryable": false,
+			}
+			_ = writeJSONFile(runPath, run)
+			return err
+		}
+		if err := writeJSONFile(runPath, run); err != nil {
+			return err
+		}
+	}
+
+	output, err := materializeRunOutput(blueprint, run)
+	if err != nil {
+		status["phase"] = "failed"
+		status["completed_at"] = time.Now().UTC().Format(time.RFC3339)
+		status["error"] = map[string]interface{}{"code": "OUTPUT_MATERIALIZATION_FAILED", "message": err.Error(), "retryable": false}
+		_ = writeJSONFile(runPath, run)
+		return err
+	}
+	status["output"] = output
+	status["phase"] = "succeeded"
+	status["completed_at"] = time.Now().UTC().Format(time.RFC3339)
+	status["error"] = nil
+	if err := writeJSONFile(filepath.Join(runDir, "output.json"), status["output"]); err != nil {
+		return err
+	}
+	if err := appendEvent(eventsPath, map[string]interface{}{
+		"type":   "run.completed",
+		"status": "succeeded",
+		"time":   time.Now().UTC().Format(time.RFC3339),
+	}); err != nil {
+		return err
+	}
+	return writeJSONFile(runPath, run)
+}
+
+func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]string, registry ProviderRegistry) error {
+	interpolatedStep, err := interpolateStep(step, run)
+	if err != nil {
+		return err
+	}
+	step = interpolatedStep
+	stepID := stepString(step, "id")
+	uses := stepString(step, "uses")
+	stepDir := filepath.Join(runDir, "steps", stepID)
+	if err := os.MkdirAll(stepDir, 0755); err != nil {
+		return err
+	}
+	steps := run["status"].(map[string]interface{})["steps"].(map[string]interface{})
+	stepStatus := map[string]interface{}{
+		"phase":      "running",
+		"started_at": time.Now().UTC().Format(time.RFC3339),
+		"outputs":    map[string]interface{}{},
+		"artifacts":  map[string]interface{}{},
+		"error":      nil,
+	}
+	steps[stepID] = stepStatus
+	_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.started", "step_id": stepID, "time": time.Now().UTC().Format(time.RFC3339)})
+
+	provider, err := registry.Resolve(uses, bindings)
+	if err != nil {
+		stepStatus["phase"] = "failed"
+		stepStatus["completed_at"] = time.Now().UTC().Format(time.RFC3339)
+		stepStatus["error"] = providerError(err)
+		_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.failed", "step_id": stepID, "error": stepStatus["error"], "time": time.Now().UTC().Format(time.RFC3339)})
+		return err
+	}
+
+	with, _ := step["with"].(map[string]interface{})
+	result, err := provider.Invoke(ProviderContext{Capability: uses, StepID: stepID, RunDir: runDir, StepDir: stepDir}, with)
+	if result.Outputs == nil {
+		result.Outputs = map[string]interface{}{}
+	}
+	if result.Artifacts == nil {
+		result.Artifacts = map[string]interface{}{}
+	}
+	_ = os.WriteFile(filepath.Join(stepDir, "logs.txt"), []byte(result.Logs), 0644)
+	_ = writeJSONFile(filepath.Join(stepDir, "output.json"), result.Outputs)
+	stepStatus["provider"] = provider.Name()
+	stepStatus["outputs"] = result.Outputs
+	stepStatus["artifacts"] = result.Artifacts
+	stepStatus["completed_at"] = time.Now().UTC().Format(time.RFC3339)
+	if err != nil {
+		stepStatus["phase"] = "failed"
+		stepStatus["error"] = providerInvokeError(uses, err, result.Outputs)
+		_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.failed", "step_id": stepID, "error": stepStatus["error"], "time": time.Now().UTC().Format(time.RFC3339)})
+		return err
+	}
+	stepStatus["phase"] = "succeeded"
+	stepStatus["error"] = nil
+	return appendEvent(eventsPath, map[string]interface{}{"type": "step.completed", "step_id": stepID, "outputs": result.Outputs, "time": time.Now().UTC().Format(time.RFC3339)})
+}
+
+func providerBindings(factory map[string]interface{}) map[string]string {
+	if factory == nil {
+		return nil
+	}
+	spec, _ := factory["spec"].(map[string]interface{})
+	providers, _ := spec["providers"].(map[string]interface{})
+	bindings := map[string]string{}
+	for capability, raw := range providers {
+		binding, ok := raw.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		provider, _ := binding["provider"].(string)
+		if provider != "" {
+			bindings[capability] = provider
+		}
+	}
+	return bindings
+}
+
+type ProviderResolutionError struct {
+	Code    string
+	Message string
+}
+
+func (e *ProviderResolutionError) Error() string {
+	return e.Message
+}
+
+func providerError(err error) map[string]interface{} {
+	code := "PROVIDER_RESOLUTION_FAILED"
+	if providerErr, ok := err.(*ProviderResolutionError); ok {
+		code = providerErr.Code
+	}
+	return map[string]interface{}{"code": code, "message": err.Error(), "retryable": false}
+}
+
+func providerInvokeError(capability string, err error, outputs map[string]interface{}) map[string]interface{} {
+	code := "PROVIDER_INVOCATION_FAILED"
+	if capability == "shell.exec" {
+		code = "SHELL_COMMAND_FAILED"
+	}
+	details := map[string]interface{}{}
+	if exitCode, ok := outputs["exit_code"]; ok {
+		details["exit_code"] = exitCode
+	}
+	return map[string]interface{}{"code": code, "message": err.Error(), "details": details, "retryable": false}
+}
+
+func materializeRunOutput(blueprint, run map[string]interface{}) (map[string]interface{}, error) {
+	spec, _ := blueprint["spec"].(map[string]interface{})
+	outputContract, _ := spec["output"].(map[string]interface{})
+	values, _ := outputContract["values"].(map[string]interface{})
+	if values == nil {
+		values = map[string]interface{}{}
+	}
+	interpolated, err := InterpolateValue(values, expressionContext(run))
+	if err != nil {
+		return nil, err
+	}
+	output, ok := interpolated.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("output values must materialize to an object")
+	}
+	if err := validateRunOutput(blueprint, output); err != nil {
+		return nil, err
+	}
+	return output, nil
+}
+
+func validateRunOutput(blueprint map[string]interface{}, output map[string]interface{}) error {
+	spec, _ := blueprint["spec"].(map[string]interface{})
+	outputContract, _ := spec["output"].(map[string]interface{})
+	schemaObject, _ := outputContract["schema"].(map[string]interface{})
+	if schemaObject == nil {
+		schemaObject = emptyObjectSchema()
+	}
+	schemaBytes, err := json.Marshal(schemaObject)
+	if err != nil {
+		return err
+	}
+	compiler := jsonschema.NewCompiler()
+	if err := compiler.AddResource("memory://orc/output.schema.json", bytes.NewReader(schemaBytes)); err != nil {
+		return err
+	}
+	schema, err := compiler.Compile("memory://orc/output.schema.json")
+	if err != nil {
+		return fmt.Errorf("compile output schema: %w", err)
+	}
+	if err := schema.Validate(output); err != nil {
+		return fmt.Errorf("output validation failed: %w", err)
+	}
+	return nil
+}
+
+func interpolateStep(step, run map[string]interface{}) (map[string]interface{}, error) {
+	out := make(map[string]interface{}, len(step))
+	for key, value := range step {
+		out[key] = value
+	}
+	if with, ok := step["with"]; ok {
+		interpolated, err := InterpolateValue(with, expressionContext(run))
+		if err != nil {
+			return nil, err
+		}
+		out["with"] = interpolated
+	}
+	return out, nil
+}
+
+func stepString(step map[string]interface{}, key string) string {
+	value, _ := step[key].(string)
+	return value
+}
+
+func writeInitialEvents(path string, now time.Time, invocationID, runID string) error {
+	events := []map[string]interface{}{
+		{
+			"type":          "invocation.created",
+			"invocation_id": invocationID,
+			"trigger": map[string]interface{}{
+				"type":   "manual",
+				"source": "cli",
+			},
+			"time": now.Format(time.RFC3339),
+		},
+		{
+			"type":   "run.created",
+			"run_id": runID,
+			"time":   now.Format(time.RFC3339),
+		},
+	}
+	for _, event := range events {
+		if err := appendEvent(path, event); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func appendEvent(path string, event map[string]interface{}) error {
+	data, err := json.Marshal(event)
+	if err != nil {
+		return err
+	}
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	if _, err := file.Write(append(data, '\n')); err != nil {
+		return err
+	}
+	return nil
+}

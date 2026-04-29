@@ -1,0 +1,114 @@
+# Implementation
+
+The initial `orc` CLI/runtime prototype is implemented in Go.
+
+The protocol remains language-neutral and schema-first. JSON Schema and protocol documentation define canonical behavior; the Go implementation is a reference implementation, not the protocol itself.
+
+## Why Go initially
+
+Go is a good fit for `orc` because it supports:
+
+- portable single-binary distribution
+- straightforward CLI implementation
+- local runtimes and worker processes
+- future daemon/workpool services
+- process execution and filesystem operations
+- CI/cloud deployment
+- readable code that humans and agents can modify effectively
+
+## Language-neutral protocol
+
+The protocol is defined by:
+
+```text
+docs/
+schemas/
+examples/
+```
+
+Not by Go structs alone.
+
+Future SDKs/ports may include:
+
+```text
+Go
+TypeScript
+Python
+Rust
+```
+
+SDKs should operate on canonical artifacts:
+
+```text
+Blueprint
+Factory
+Invocation
+Run
+Capability
+Provider
+```
+
+They should generate, validate, normalize, or execute the shared protocol model rather than redefining incompatible variants.
+
+## Initial Go layout
+
+Prefer a relatively flat layout while the project is small:
+
+```text
+go.mod
+cmd/orc/main.go
+internal/orc/artifact.go
+internal/orc/defaults.go
+internal/orc/schema.go
+internal/orc/normalize.go
+internal/orc/validate.go
+```
+
+This can split into deeper packages later if necessary.
+
+## Initial CLI commands
+
+```bash
+go run ./cmd/orc validate ./examples/issue-to-pr.orc.json
+go run ./cmd/orc normalize ./examples/issue-to-pr.orc.yaml
+go run ./cmd/orc run ./examples/hello-shell.orc.json
+go run ./cmd/orc run --input '{"name":"orc"}' ./examples/hello-input.orc.json
+go run ./cmd/orc run ./examples/empty-input-output.orc.json
+go run ./cmd/orc schema Blueprint
+go run ./cmd/orc schema Factory
+go run ./cmd/orc schema Run
+```
+
+Build a local binary:
+
+```bash
+go build -o ./bin/orc ./cmd/orc
+./bin/orc validate ./examples/issue-to-pr.orc.json
+```
+
+## Implementation principles
+
+- Keep JSON Schema as the validation source of truth.
+- Use canonical JSON-compatible data internally at first.
+- Avoid prematurely freezing protocol structs while the protocol is still evolving.
+- Produce machine-readable errors where practical.
+- Keep CLI output useful to both humans and agents.
+- Preserve language-neutral terminology in code and docs.
+
+## Provider interface
+
+The initial runtime has a minimal provider interface in `internal/orc/provider.go`.
+
+Current built-in provider:
+
+```text
+local-shell -> shell.exec
+```
+
+Provider resolution behavior:
+
+- direct blueprint runs may use implicit local defaults such as `shell.exec -> local-shell`
+- factory runs must bind capabilities explicitly in `Factory.spec.providers`
+- unsupported providers/capabilities fail with machine-readable error codes in run status
+
+This is the seam for local dogfooding with providers for tools such as `gh`, `pi`, `claude`, and other harnesses.

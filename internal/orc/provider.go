@@ -1,0 +1,99 @@
+package orc
+
+import (
+	"bytes"
+	"fmt"
+	"os/exec"
+	"strings"
+)
+
+type Provider interface {
+	Name() string
+	Supports(capability string) bool
+	Invoke(ctx ProviderContext, input map[string]interface{}) (ProviderResult, error)
+}
+
+type ProviderContext struct {
+	Capability string
+	StepID     string
+	RunDir     string
+	StepDir    string
+}
+
+type ProviderResult struct {
+	Outputs   map[string]interface{}
+	Artifacts map[string]interface{}
+	Logs      string
+}
+
+type ProviderRegistry struct {
+	providers map[string]Provider
+}
+
+func NewDefaultProviderRegistry() ProviderRegistry {
+	registry := ProviderRegistry{providers: map[string]Provider{}}
+	registry.Register(LocalShellProvider{})
+	return registry
+}
+
+func (r ProviderRegistry) Register(provider Provider) {
+	r.providers[provider.Name()] = provider
+}
+
+func (r ProviderRegistry) Resolve(capability string, bindings map[string]string) (Provider, error) {
+	providerName := ""
+	if bindings != nil {
+		providerName = bindings[capability]
+		if providerName == "" {
+			return nil, &ProviderResolutionError{Code: "MISSING_PROVIDER_BINDING", Message: fmt.Sprintf("missing provider binding for capability %s", capability)}
+		}
+	} else if capability == "shell.exec" {
+		providerName = "local-shell"
+	}
+
+	if providerName == "" {
+		return nil, &ProviderResolutionError{Code: "UNSUPPORTED_CAPABILITY", Message: fmt.Sprintf("unsupported capability %s", capability)}
+	}
+	provider := r.providers[providerName]
+	if provider == nil {
+		return nil, &ProviderResolutionError{Code: "UNSUPPORTED_PROVIDER", Message: fmt.Sprintf("unsupported provider %s for capability %s", providerName, capability)}
+	}
+	if !provider.Supports(capability) {
+		return nil, &ProviderResolutionError{Code: "UNSUPPORTED_PROVIDER", Message: fmt.Sprintf("provider %s does not support capability %s", providerName, capability)}
+	}
+	return provider, nil
+}
+
+type LocalShellProvider struct{}
+
+func (LocalShellProvider) Name() string {
+	return "local-shell"
+}
+
+func (LocalShellProvider) Supports(capability string) bool {
+	return capability == "shell.exec"
+}
+
+func (LocalShellProvider) Invoke(ctx ProviderContext, input map[string]interface{}) (ProviderResult, error) {
+	command, _ := input["command"].(string)
+	if strings.TrimSpace(command) == "" {
+		return ProviderResult{
+			Outputs: map[string]interface{}{"exit_code": 1, "stdout": "", "stderr": ""},
+			Logs:    "",
+		}, fmt.Errorf("shell.exec requires with.command")
+	}
+	cmd := exec.Command("sh", "-c", command)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	err := cmd.Run()
+	exitCode := 0
+	if err != nil {
+		exitCode = 1
+		if exitErr, ok := err.(*exec.ExitError); ok {
+			exitCode = exitErr.ExitCode()
+		}
+	}
+	outputs := map[string]interface{}{"stdout": stdout.String(), "stderr": stderr.String(), "exit_code": exitCode}
+	return ProviderResult{Outputs: outputs, Artifacts: map[string]interface{}{}, Logs: stdout.String() + stderr.String()}, err
+}

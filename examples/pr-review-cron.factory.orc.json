@@ -1,0 +1,72 @@
+{
+  "$schema": "https://orc.dev/schemas/v0.1/factory.schema.json",
+  "orc": "0.1",
+  "kind": "Factory",
+  "metadata": {
+    "name": "pr-review-cron-local",
+    "version": "0.1.0",
+    "description": "Scheduled local factory for agent-written GitHub PR reviews.",
+    "labels": {
+      "example": "future",
+      "executable_by_current_runtime": "false"
+    }
+  },
+  "spec": {
+    "blueprint": {
+      "ref": "./pr-review-cron.orc.json"
+    },
+    "runtime": {
+      "target": "local"
+    },
+    "vars": {
+      "repository": "OWNER/REPO"
+    },
+    "providers": {
+      "github.pr.list": {
+        "provider": "gh-cli"
+      },
+      "github.pr.reviews.list": {
+        "provider": "gh-cli"
+      },
+      "data.filter": {
+        "provider": "builtin-data"
+      },
+      "agent.review": {
+        "provider": "pi",
+        "config": {
+          "model": "claude-sonnet-4"
+        }
+      },
+      "github.pr.review.create": {
+        "provider": "gh-cli"
+      }
+    },
+    "secrets": {
+      "GITHUB_TOKEN": "env.GITHUB_TOKEN"
+    },
+    "triggers": [
+      {
+        "type": "schedule",
+        "with": {
+          "cron": "*/15 * * * *"
+        },
+        "input": {},
+        "priority": 50
+      },
+      {
+        "type": "manual",
+        "input": {},
+        "priority": 50
+      }
+    ],
+    "policy": {
+      "concurrency": 1,
+      "timeout_minutes": 30,
+      "approval_required": []
+    },
+    "observability": {
+      "events": "local-jsonl",
+      "logs": "local-files"
+    }
+  }
+}
