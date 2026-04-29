@@ -1,0 +1,55 @@
+{
+  "$schema": "https://orc.dev/schemas/v0.1/factory.schema.json",
+  "orc": "0.1",
+  "kind": "Factory",
+  "metadata": {
+    "name": "pr-review-latest-gh-cli-local",
+    "version": "0.1.0",
+    "description": "Local dogfood factory for reviewing the latest open GitHub PR using gh-cli reads, shell, gh, and an optional agent command."
+  },
+  "spec": {
+    "blueprint": {
+      "ref": "./pr-review-latest-gh-cli.orc.json"
+    },
+    "runtime": {
+      "target": "local"
+    },
+    "providers": {
+      "github.pr.list": {
+        "provider": "gh-cli"
+      },
+      "github.pr.reviews.list": {
+        "provider": "gh-cli"
+      },
+      "github.pr.diff": {
+        "provider": "gh-cli"
+      },
+      "shell.exec": {
+        "provider": "local-shell"
+      }
+    },
+    "vars": {
+      "post_review": "false",
+      "review_skill_file": "./examples/skills/pr-review-draft.md",
+      "review_command": "claude -p \"$(cat \\\"$ORC_VAR_REVIEW_SKILL_FILE\\\")\\n\\nRepository: $REPOSITORY\\nPR: $PR_URL\\nTitle: $PR_TITLE\\nAuthor: $PR_AUTHOR\\n\\nDiff:\\n$(cat \\\"$PR_DIFF_FILE\\\")\""
+    },
+    "secrets": {
+      "GITHUB_TOKEN": "env.GITHUB_TOKEN"
+    },
+    "triggers": [
+      {
+        "type": "manual",
+        "input": {},
+        "priority": 50
+      }
+    ],
+    "policy": {
+      "concurrency": 1,
+      "timeout_minutes": 20
+    },
+    "observability": {
+      "events": "local-jsonl",
+      "logs": "local-files"
+    }
+  }
+}

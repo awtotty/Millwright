@@ -66,7 +66,10 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`examples/run-record.orc.json`](examples/run-record.orc.json) — example runtime-generated run record
 - [`examples/pr-review-latest-shell.orc.json`](examples/pr-review-latest-shell.orc.json) — executable local shell dogfood PR review blueprint
 - [`examples/pr-review-latest-shell.factory.orc.json`](examples/pr-review-latest-shell.factory.orc.json) — executable local shell dogfood PR review factory
-- [`examples/pr-review-latest-shell.md`](examples/pr-review-latest-shell.md) — dogfood setup instructions
+- [`examples/pr-review-latest-shell.md`](examples/pr-review-latest-shell.md) — shell-only dogfood setup instructions
+- [`examples/pr-review-latest-gh-cli.orc.json`](examples/pr-review-latest-gh-cli.orc.json) — executable PR review blueprint using `gh-cli` provider reads plus shell review/posting
+- [`examples/pr-review-latest-gh-cli.factory.orc.json`](examples/pr-review-latest-gh-cli.factory.orc.json) — local factory for provider-based PR review dogfood
+- [`examples/pr-review-latest-gh-cli.md`](examples/pr-review-latest-gh-cli.md) — provider-based PR review setup instructions and limitations
 - [`examples/skills/pr-review-draft.md`](examples/skills/pr-review-draft.md) — local markdown skill used by the dogfood PR review factory
 - [`examples/pr-review-cron.orc.json`](examples/pr-review-cron.orc.json) — future protocol-native PR review factory blueprint
 - [`examples/pr-review-cron.factory.orc.json`](examples/pr-review-cron.factory.orc.json) — future protocol-native PR review factory binding
