@@ -28,6 +28,16 @@ func TestDefaultProviderRegistryResolvesClaudeCLI(t *testing.T) {
 	}
 }
 
+func TestClaudeCLIProviderSkipsWhenDisabled(t *testing.T) {
+	result, err := ClaudeCLIProvider{}.Invoke(ProviderContext{Capability: "agent.review"}, map[string]interface{}{"enabled": false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Outputs["summary"] != "skipped" {
+		t.Fatalf("expected skipped summary, got %#v", result.Outputs["summary"])
+	}
+}
+
 func TestBuildAgentReviewPromptIncludesSkillFileAndContext(t *testing.T) {
 	dir := t.TempDir()
 	skillPath := filepath.Join(dir, "review.md")

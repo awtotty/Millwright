@@ -157,6 +157,76 @@ Output sketch:
 }
 ```
 
+### `github.pr.review_candidate`
+
+Find the latest pull request that should be reviewed by this factory and return a stable candidate shape.
+
+This is a domain-specific convenience capability that keeps common PR-review branching out of generic workflow control flow.
+
+Side effects: none.
+
+Input sketch:
+
+```json
+{
+  "repository": "OWNER/REPO",
+  "state": "open"
+}
+```
+
+Output when no review should be drafted:
+
+```json
+{
+  "found": false,
+  "status": "no_open_prs",
+  "skip_reason": "no open PRs",
+  "repository": "OWNER/REPO",
+  "reviews_count": 0,
+  "diff": ""
+}
+```
+
+or:
+
+```json
+{
+  "found": false,
+  "status": "already_reviewed",
+  "skip_reason": "PR already has 1 review(s)",
+  "repository": "OWNER/REPO",
+  "pr_number": 123,
+  "pr_url": "https://github.com/OWNER/REPO/pull/123",
+  "pr_title": "Add feature",
+  "pr_author": "octocat",
+  "reviews_count": 1,
+  "diff": ""
+}
+```
+
+Output when a review should be drafted:
+
+```json
+{
+  "found": true,
+  "status": "review_candidate_found",
+  "skip_reason": "",
+  "repository": "OWNER/REPO",
+  "pr_number": 123,
+  "pr_url": "https://github.com/OWNER/REPO/pull/123",
+  "pr_title": "Add feature",
+  "pr_author": "octocat",
+  "reviews_count": 0,
+  "diff": "diff --git ..."
+}
+```
+
+Provider candidates:
+
+- `gh-cli`
+- GitHub REST API provider
+- GitHub GraphQL API provider
+
 ### `github.pr.review.create`
 
 Create a pull request review.

@@ -19,7 +19,7 @@ func (GHCLIProvider) Name() string {
 
 func (GHCLIProvider) Supports(capability string) bool {
 	switch capability {
-	case "github.pr.list", "github.pr.diff", "github.pr.reviews.list":
+	case "github.pr.list", "github.pr.diff", "github.pr.reviews.list", "github.pr.review_candidate":
 		return true
 	default:
 		return false
@@ -34,6 +34,8 @@ func (p GHCLIProvider) Invoke(ctx ProviderContext, input map[string]interface{})
 		return p.pullRequestDiff(input)
 	case "github.pr.reviews.list":
 		return p.listPullRequestReviews(input)
+	case "github.pr.review_candidate":
+		return p.reviewCandidate(input)
 	default:
 		return ProviderResult{}, fmt.Errorf("gh-cli does not support capability %s", ctx.Capability)
 	}
@@ -94,6 +96,78 @@ func (GHCLIProvider) pullRequestDiff(input map[string]interface{}) (ProviderResu
 	}
 	outputs["diff"] = stdout
 	return ProviderResult{Outputs: outputs, Logs: stdout + stderr}, nil
+}
+
+func (p GHCLIProvider) reviewCandidate(input map[string]interface{}) (ProviderResult, error) {
+	repository, err := requiredStringInput(input, "repository")
+	if err != nil {
+		return ProviderResult{}, err
+	}
+	state := optionalStringInput(input, "state", "open")
+	listResult, err := p.listPullRequests(map[string]interface{}{"repository": repository, "state": state, "limit": 1})
+	outputs := map[string]interface{}{
+		"repository":    repository,
+		"found":         false,
+		"status":        "no_open_prs",
+		"skip_reason":   "no open PRs",
+		"pr_number":     nil,
+		"pr_url":        nil,
+		"pr_title":      nil,
+		"pr_author":     nil,
+		"reviews":       []interface{}{},
+		"reviews_count": float64(0),
+		"diff":          "",
+	}
+	if err != nil {
+		return mergeProviderOutputs(listResult, outputs), err
+	}
+	prs, _ := listResult.Outputs["pull_requests"].([]interface{})
+	if len(prs) == 0 {
+		outputs["pull_requests"] = []interface{}{}
+		return mergeProviderOutputs(listResult, outputs), nil
+	}
+	pr, _ := prs[0].(map[string]interface{})
+	number, err := requiredIntInput(pr, "number")
+	if err != nil {
+		return mergeProviderOutputs(listResult, outputs), err
+	}
+	outputs["pr_number"] = pr["number"]
+	outputs["pr_url"] = pr["url"]
+	outputs["pr_title"] = pr["title"]
+	outputs["pr_author"] = pr["author"]
+	reviewsResult, err := p.listPullRequestReviews(map[string]interface{}{"repository": repository, "number": number})
+	if err != nil {
+		return mergeProviderOutputs(reviewsResult, outputs), err
+	}
+	reviewsCount, _ := reviewsResult.Outputs["count"].(float64)
+	outputs["reviews"] = reviewsResult.Outputs["reviews"]
+	outputs["reviews_count"] = reviewsCount
+	if reviewsCount > 0 {
+		outputs["found"] = false
+		outputs["status"] = "already_reviewed"
+		outputs["skip_reason"] = fmt.Sprintf("PR already has %.0f review(s)", reviewsCount)
+		outputs["diff"] = ""
+		return ProviderResult{Outputs: outputs, Logs: listResult.Logs + reviewsResult.Logs}, nil
+	}
+	diffResult, err := p.pullRequestDiff(map[string]interface{}{"repository": repository, "number": number})
+	if err != nil {
+		return mergeProviderOutputs(diffResult, outputs), err
+	}
+	outputs["found"] = true
+	outputs["status"] = "review_candidate_found"
+	outputs["skip_reason"] = ""
+	outputs["diff"] = diffResult.Outputs["diff"]
+	return ProviderResult{Outputs: outputs, Logs: listResult.Logs + reviewsResult.Logs + diffResult.Logs}, nil
+}
+
+func mergeProviderOutputs(result ProviderResult, outputs map[string]interface{}) ProviderResult {
+	if result.Outputs == nil {
+		result.Outputs = map[string]interface{}{}
+	}
+	for key, value := range outputs {
+		result.Outputs[key] = value
+	}
+	return result
 }
 
 func (GHCLIProvider) listPullRequestReviews(input map[string]interface{}) (ProviderResult, error) {

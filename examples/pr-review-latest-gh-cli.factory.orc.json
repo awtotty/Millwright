@@ -15,20 +15,14 @@
       "target": "local"
     },
     "providers": {
-      "github.pr.list": {
+      "github.pr.review_candidate": {
         "provider": "gh-cli"
-      },
-      "github.pr.reviews.list": {
-        "provider": "gh-cli"
-      },
-      "github.pr.diff": {
-        "provider": "gh-cli"
-      },
-      "shell.exec": {
-        "provider": "local-shell"
       },
       "agent.review": {
         "provider": "claude-cli"
+      },
+      "shell.exec": {
+        "provider": "local-shell"
       }
     },
     "vars": {

@@ -2,16 +2,15 @@
 
 This is a provider-based variant of the local PR review dogfood factory.
 
-It uses providers for GitHub reads and review drafting:
+It uses providers for candidate selection and review drafting:
 
 ```text
-github.pr.list          -> gh-cli
-github.pr.reviews.list  -> gh-cli
-github.pr.diff          -> gh-cli
-agent.review            -> claude-cli
+github.pr.review_candidate -> gh-cli
+agent.review               -> claude-cli
+shell.exec                 -> final structured output + optional posting
 ```
 
-Then it uses one small `shell.exec` step to summarize structured output and optionally post the review while `github.pr.review.create` is not implemented yet.
+The domain-specific `github.pr.review_candidate` capability keeps common GitHub branching out of generic workflow control flow. It returns a stable shape whether a review candidate is found or not.
 
 ## Files
 
@@ -21,19 +20,15 @@ examples/pr-review-latest-gh-cli.factory.orc.json
 examples/skills/pr-review-draft.md
 ```
 
-## Current limitation
+## Behavior
 
-This example intentionally avoids adding workflow conditionals for now.
+- if there are no open PRs, `candidate.found` is false and the run output reports `status: "no_open_prs"`
+- if the latest PR already has reviews, `candidate.found` is false and the run output reports `status: "already_reviewed"`
+- if the latest PR has no reviews, `candidate.found` is true, `agent.review` drafts a review, and the final shell step optionally posts it
 
-It expects the repository to have at least one open PR. If there are no open PRs, the expression below cannot resolve because `pull_requests.0` does not exist:
+The `agent.review` step receives `enabled: ${steps.candidate.outputs.found}`. When disabled, the `claude-cli` provider returns a skipped result without invoking Claude. This keeps the workflow simple without encoding all PR-review branching in generic control flow.
 
-```text
-${steps.latest_pr.outputs.pull_requests.0.number}
-```
-
-The older all-shell example handles the no-open-PR case inside shell. This provider-based example demonstrates the direction for declarative provider steps while documenting the missing conditional/skip primitive.
-
-Existing reviews are handled by the final shell step: if the latest PR already has reviews, it writes structured output with `status: "already_reviewed"` and exits successfully. Because there are no conditionals yet, `agent.review` still runs before that final skip decision.
+The final shell step remains because `github.pr.review.create` is not implemented yet.
 
 ## Requirements
 
@@ -72,12 +67,13 @@ Inspect structured output and logs:
 ```bash
 run=$(find .orc/runs -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
 cat "$run/output.json"
-cat "$run/steps/latest_pr/output.json"
-cat "$run/steps/reviews/output.json"
+cat "$run/steps/candidate/output.json"
 cat "$run/steps/draft_review/output.json"
 cat "$run/steps/review_latest_pr/output.json"
 cat "$run/steps/review_latest_pr/logs.txt"
 ```
+
+If `candidate.found` is false, `draft_review` will complete with a skipped provider result and Claude will not be invoked.
 
 ## Skill file
 

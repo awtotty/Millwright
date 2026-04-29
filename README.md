@@ -44,6 +44,7 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`docs/workpools.md`](docs/workpools.md) — workpools as runtime/deployment concerns
 - [`docs/capabilities.md`](docs/capabilities.md) — capabilities/providers model
 - [`docs/capability-catalog.md`](docs/capability-catalog.md) — candidate GitHub and agent capability contracts
+- [`docs/conditionals.md`](docs/conditionals.md) — minimal step-level conditional execution
 - [`docs/providers.md`](docs/providers.md) — provider contracts, naming, safety boundaries, and implementation guidance
 - [`docs/skills.md`](docs/skills.md) — skill references for agent capabilities and future skill artifacts
 - [`docs/runtime.md`](docs/runtime.md) — reference local runner model and scope boundary
@@ -62,6 +63,7 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`examples/hello-output.orc.json`](examples/hello-output.orc.json) — executable shell blueprint with run output materialization
 - [`examples/empty-input-output.orc.json`](examples/empty-input-output.orc.json) — empty input/output blueprint example
 - [`examples/dependencies.orc.json`](examples/dependencies.orc.json) — explicit step dependency ordering example
+- [`examples/conditionals.orc.json`](examples/conditionals.orc.json) — executable shell blueprint with step-level `if` conditionals
 - [`examples/shell-output-file.orc.json`](examples/shell-output-file.orc.json) — executable shell blueprint with structured `output_file` step output
 - [`examples/run-record.orc.json`](examples/run-record.orc.json) — example runtime-generated run record
 - [`examples/pr-review-latest-shell.orc.json`](examples/pr-review-latest-shell.orc.json) — executable local shell dogfood PR review blueprint
@@ -93,6 +95,7 @@ go run ./cmd/orc run --input '{"repository":"OWNER/REPO"}' ./examples/github-pr-
 go run ./cmd/orc run --input '{"name":"orc"}' ./examples/hello-input.orc.json
 go run ./cmd/orc run ./examples/hello-output.orc.json
 go run ./cmd/orc run ./examples/dependencies.orc.json
+go run ./cmd/orc run --input '{"run_extra":false}' ./examples/conditionals.orc.json
 go run ./cmd/orc run ./examples/shell-output-file.orc.json
 go run ./cmd/orc run ./examples/empty-input-output.orc.json
 go run ./cmd/orc schema Blueprint

@@ -5,7 +5,7 @@
   "metadata": {
     "name": "pr-review-latest-gh-cli",
     "version": "0.1.0",
-    "description": "Dogfood blueprint: review the latest open GitHub PR using gh-cli provider reads plus a shell agent/posting step. Requires at least one open PR."
+    "description": "Dogfood blueprint: review the latest GitHub PR candidate using gh-cli, claude-cli, and a shell posting step."
   },
   "spec": {
     "input": {
@@ -25,46 +25,19 @@
     },
     "requires": {
       "capabilities": [
-        "github.pr.list",
-        "github.pr.reviews.list",
-        "github.pr.diff",
-        "shell.exec",
-        "agent.review"
+        "github.pr.review_candidate",
+        "agent.review",
+        "shell.exec"
       ]
     },
     "workflow": [
       {
-        "id": "latest_pr",
-        "name": "Fetch latest open PR",
-        "uses": "github.pr.list",
+        "id": "candidate",
+        "name": "Find latest PR review candidate",
+        "uses": "github.pr.review_candidate",
         "with": {
           "repository": "${input.repository}",
-          "state": "open",
-          "limit": 1
-        }
-      },
-      {
-        "id": "reviews",
-        "name": "Fetch PR reviews",
-        "uses": "github.pr.reviews.list",
-        "needs": [
-          "latest_pr"
-        ],
-        "with": {
-          "repository": "${input.repository}",
-          "number": "${steps.latest_pr.outputs.pull_requests.0.number}"
-        }
-      },
-      {
-        "id": "diff",
-        "name": "Fetch PR diff",
-        "uses": "github.pr.diff",
-        "needs": [
-          "latest_pr"
-        ],
-        "with": {
-          "repository": "${input.repository}",
-          "number": "${steps.latest_pr.outputs.pull_requests.0.number}"
+          "state": "open"
         }
       },
       {
@@ -72,25 +45,24 @@
         "name": "Draft PR review",
         "uses": "agent.review",
         "needs": [
-          "reviews",
-          "diff"
+          "candidate"
         ],
         "with": {
-          "goal": "Draft a GitHub PR review body for the latest open PR. Do not post it.",
+          "goal": "Draft a GitHub PR review body for the latest review candidate. Do not post it.",
           "skills": [
             {
               "file": "./examples/skills/pr-review-draft.md"
             }
           ],
           "context": {
-            "repository": "${input.repository}",
-            "pr_number": "${steps.latest_pr.outputs.pull_requests.0.number}",
-            "pr_url": "${steps.latest_pr.outputs.pull_requests.0.url}",
-            "pr_title": "${steps.latest_pr.outputs.pull_requests.0.title}",
-            "pr_author": "${steps.latest_pr.outputs.pull_requests.0.author}",
-            "reviews_count": "${steps.reviews.outputs.count}",
-            "diff": "${steps.diff.outputs.diff}"
-          }
+            "repository": "${steps.candidate.outputs.repository}",
+            "pr_number": "${steps.candidate.outputs.pr_number}",
+            "pr_url": "${steps.candidate.outputs.pr_url}",
+            "pr_title": "${steps.candidate.outputs.pr_title}",
+            "pr_author": "${steps.candidate.outputs.pr_author}",
+            "diff": "${steps.candidate.outputs.diff}"
+          },
+          "enabled": "${steps.candidate.outputs.found}"
         }
       },
       {
@@ -101,7 +73,7 @@
           "draft_review"
         ],
         "with": {
-          "command": "set -eu\nrepo='${input.repository}'\nnumber='${steps.latest_pr.outputs.pull_requests.0.number}'\nurl='${steps.latest_pr.outputs.pull_requests.0.url}'\ntitle='${steps.latest_pr.outputs.pull_requests.0.title}'\nauthor='${steps.latest_pr.outputs.pull_requests.0.author}'\nreviews_count='${steps.reviews.outputs.count}'\nreview_body='${steps.draft_review.outputs.body}'\n\nif [ \"$reviews_count\" != \"0\" ]; then\n  echo \"orc: PR #$number already has $reviews_count review(s); skipping post\"\n  jq -n --arg repository \"$repo\" --argjson pr_number \"$number\" --arg pr_url \"$url\" --arg pr_title \"$title\" --arg pr_author \"$author\" --arg reviews_count \"$reviews_count\" '{repository: $repository, pr_number: $pr_number, pr_url: $pr_url, pr_title: $pr_title, pr_author: $pr_author, status: \"already_reviewed\", skipped: true, skip_reason: (\"PR already has \" + $reviews_count + \" review(s)\"), posted: false, review_body: null}' > \"$ORC_STEP_DIR/output.json\"\n  exit 0\nfi\n\necho \"orc: review body follows\"\nprintf '%s\\n' \"$review_body\"\nposted=false\nif [ \"${ORC_VAR_POST_REVIEW:-false}\" = \"true\" ]; then\n  echo \"orc: posting review comment to PR #$number\"\n  gh pr review \"$number\" --repo \"$repo\" --comment --body \"$review_body\"\n  echo \"orc: posted review comment\"\n  posted=true\nelse\n  echo \"orc: dry run; set factory vars.post_review=true to post the review comment\"\nfi\njq -n --arg repository \"$repo\" --argjson pr_number \"$number\" --arg pr_url \"$url\" --arg pr_title \"$title\" --arg pr_author \"$author\" --arg review_body \"$review_body\" --argjson posted \"$posted\" '{repository: $repository, pr_number: $pr_number, pr_url: $pr_url, pr_title: $pr_title, pr_author: $pr_author, status: \"review_generated\", skipped: false, skip_reason: \"\", posted: $posted, review_body: $review_body}' > \"$ORC_STEP_DIR/output.json\"\n",
+          "command": "set -eu\ncandidate_file=\"$ORC_RUN_DIR/steps/candidate/output.json\"\ndraft_file=\"$ORC_RUN_DIR/steps/draft_review/output.json\"\nfound=$(jq -r '.found' \"$candidate_file\")\nrepo=$(jq -r '.repository' \"$candidate_file\")\nstatus=$(jq -r '.status' \"$candidate_file\")\nskip_reason=$(jq -r '.skip_reason' \"$candidate_file\")\nreviews_count=$(jq -r '.reviews_count' \"$candidate_file\")\n\nif [ \"$found\" != \"true\" ]; then\n  echo \"orc: skipping review: $skip_reason\"\n  jq -n --arg repository \"$repo\" --arg status \"$status\" --arg skip_reason \"$skip_reason\" --argjson reviews_count \"$reviews_count\" '{repository: $repository, pr_number: null, pr_url: null, pr_title: null, pr_author: null, reviews_count: $reviews_count, status: $status, skipped: true, skip_reason: $skip_reason, posted: false, review_body: null}' > \"$ORC_STEP_DIR/output.json\"\n  exit 0\nfi\n\nnumber=$(jq -r '.pr_number' \"$candidate_file\")\nurl=$(jq -r '.pr_url' \"$candidate_file\")\ntitle=$(jq -r '.pr_title' \"$candidate_file\")\nauthor=$(jq -r '.pr_author' \"$candidate_file\")\nreview_body=$(jq -r '.body // \"\"' \"$draft_file\")\n\necho \"orc: review body follows\"\nprintf '%s\\n' \"$review_body\"\nposted=false\nif [ \"${ORC_VAR_POST_REVIEW:-false}\" = \"true\" ]; then\n  echo \"orc: posting review comment to PR #$number\"\n  gh pr review \"$number\" --repo \"$repo\" --comment --body \"$review_body\"\n  echo \"orc: posted review comment\"\n  posted=true\nelse\n  echo \"orc: dry run; set factory vars.post_review=true to post the review comment\"\nfi\njq -n --arg repository \"$repo\" --argjson pr_number \"$number\" --arg pr_url \"$url\" --arg pr_title \"$title\" --arg pr_author \"$author\" --argjson reviews_count \"$reviews_count\" --arg review_body \"$review_body\" --argjson posted \"$posted\" '{repository: $repository, pr_number: $pr_number, pr_url: $pr_url, pr_title: $pr_title, pr_author: $pr_author, reviews_count: $reviews_count, status: \"review_generated\", skipped: false, skip_reason: \"\", posted: $posted, review_body: $review_body}' > \"$ORC_STEP_DIR/output.json\"\n",
           "output_file": "output.json"
         }
       }
@@ -114,16 +86,28 @@
             "type": "string"
           },
           "pr_number": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "pr_url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "pr_title": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "pr_author": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
             "type": "string"
@@ -145,6 +129,9 @@
           },
           "summary": {
             "type": "string"
+          },
+          "reviews_count": {
+            "type": "number"
           }
         },
         "required": [
@@ -153,6 +140,7 @@
           "pr_url",
           "pr_title",
           "pr_author",
+          "reviews_count",
           "status",
           "skipped",
           "posted",
@@ -165,6 +153,7 @@
         "pr_url": "${steps.review_latest_pr.outputs.pr_url}",
         "pr_title": "${steps.review_latest_pr.outputs.pr_title}",
         "pr_author": "${steps.review_latest_pr.outputs.pr_author}",
+        "reviews_count": "${steps.review_latest_pr.outputs.reviews_count}",
         "status": "${steps.review_latest_pr.outputs.status}",
         "skipped": "${steps.review_latest_pr.outputs.skipped}",
         "skip_reason": "${steps.review_latest_pr.outputs.skip_reason}",
@@ -175,9 +164,9 @@
     },
     "success": {
       "criteria": [
-        "The latest open PR was fetched using gh-cli provider capabilities.",
-        "If it had existing reviews, the review step skipped with structured output.",
-        "If it had no reviews, a review body was generated locally.",
+        "The latest review candidate was fetched using gh-cli provider capabilities.",
+        "If no review is needed, agent.review is disabled and structured output explains why.",
+        "If a review is needed, a review body was drafted using agent.review.",
         "If factory vars.post_review=true, the review was posted to GitHub."
       ]
     }

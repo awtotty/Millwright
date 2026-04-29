@@ -338,18 +338,37 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 }
 
 func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]string, registry ProviderRegistry, factoryVars map[string]interface{}) error {
-	interpolatedStep, err := interpolateStep(step, run)
-	if err != nil {
-		return err
-	}
-	step = interpolatedStep
 	stepID := stepString(step, "id")
-	uses := stepString(step, "uses")
 	stepDir := filepath.Join(runDir, "steps", stepID)
 	if err := os.MkdirAll(stepDir, 0755); err != nil {
 		return err
 	}
 	steps := run["status"].(map[string]interface{})["steps"].(map[string]interface{})
+	if condition, _ := step["if"].(string); strings.TrimSpace(condition) != "" {
+		shouldRun, err := EvaluatePredicate(condition, expressionContextWithVars(run, factoryVars))
+		if err != nil {
+			return err
+		}
+		if !shouldRun {
+			stepStatus := map[string]interface{}{
+				"phase":        "skipped",
+				"reason":       "condition_false",
+				"condition":    condition,
+				"completed_at": time.Now().UTC().Format(time.RFC3339),
+				"outputs":      map[string]interface{}{},
+				"artifacts":    map[string]interface{}{},
+				"error":        nil,
+			}
+			steps[stepID] = stepStatus
+			return appendEvent(eventsPath, map[string]interface{}{"type": "step.skipped", "step_id": stepID, "condition": condition, "time": time.Now().UTC().Format(time.RFC3339)})
+		}
+	}
+	interpolatedStep, err := interpolateStep(step, run)
+	if err != nil {
+		return err
+	}
+	step = interpolatedStep
+	uses := stepString(step, "uses")
 	stepStatus := map[string]interface{}{
 		"phase":      "running",
 		"started_at": time.Now().UTC().Format(time.RFC3339),

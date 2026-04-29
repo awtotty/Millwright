@@ -110,7 +110,7 @@ The reference local runner currently includes these built-in providers:
 
 ```text
 local-shell -> shell.exec
-gh-cli      -> github.pr.list, github.pr.diff, github.pr.reviews.list
+gh-cli      -> github.pr.list, github.pr.diff, github.pr.reviews.list, github.pr.review_candidate
 claude-cli  -> agent.review
 ```
 
@@ -145,6 +145,6 @@ Example:
 
 `gh-cli` invokes the local `gh` command and uses the caller's normal GitHub CLI authentication. The initial implementation is read-only and does not support posting reviews or comments.
 
-`claude-cli` invokes `claude -p` for `agent.review`. It accepts a goal, context object, and skills. Skill entries may include `{ "file": "..." }` to include a local markdown skill file. It returns the review body as `outputs.body`.
+`claude-cli` invokes `claude -p` for `agent.review`. It accepts a goal, context object, optional `enabled` boolean, and skills. If `enabled` is false, it returns a skipped result without invoking Claude. Skill entries may include `{ "file": "..." }` to include a local markdown skill file. It returns the review body as `outputs.body`.
 
 Additional providers should be added only when they clarify protocol boundaries or significantly improve dogfooding.

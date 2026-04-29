@@ -1,0 +1,65 @@
+{
+  "$schema": "https://orc.dev/schemas/v0.1/blueprint.schema.json",
+  "orc": "0.1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "conditionals",
+    "version": "0.1.0",
+    "description": "Minimal executable example of step-level if conditionals."
+  },
+  "spec": {
+    "input": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "run_extra": {
+            "type": "boolean",
+            "description": "Whether to run the optional extra step."
+          }
+        },
+        "required": ["run_extra"],
+        "additionalProperties": false
+      }
+    },
+    "requires": {
+      "capabilities": ["shell.exec"]
+    },
+    "workflow": [
+      {
+        "id": "always",
+        "uses": "shell.exec",
+        "with": {
+          "command": "printf always"
+        }
+      },
+      {
+        "id": "extra",
+        "if": "${input.run_extra == true}",
+        "uses": "shell.exec",
+        "needs": ["always"],
+        "with": {
+          "command": "printf extra"
+        }
+      }
+    ],
+    "output": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "always": { "type": "string" }
+        },
+        "required": ["always"]
+      },
+      "values": {
+        "always": "${steps.always.outputs.stdout}"
+      }
+    },
+    "success": {
+      "criteria": [
+        "The always step runs.",
+        "The extra step runs only when input.run_extra is true.",
+        "When false, the extra step is recorded with phase skipped."
+      ]
+    }
+  }
+}

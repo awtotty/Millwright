@@ -45,6 +45,29 @@ func TestInterpolateStringLeavesShellParameterExpansion(t *testing.T) {
 	}
 }
 
+func TestEvaluatePredicateComparisons(t *testing.T) {
+	context := map[string]interface{}{
+		"steps": map[string]interface{}{"reviews": map[string]interface{}{"outputs": map[string]interface{}{"count": float64(0)}}},
+		"vars":  map[string]interface{}{"post_review": "true"},
+	}
+	for _, predicate := range []string{"${steps.reviews.outputs.count == 0}", "${steps.reviews.outputs.count < 1}", "${vars.post_review == 'true'}"} {
+		got, err := EvaluatePredicate(predicate, context)
+		if err != nil {
+			t.Fatalf("%s failed: %v", predicate, err)
+		}
+		if !got {
+			t.Fatalf("expected %s to evaluate true", predicate)
+		}
+	}
+	got, err := EvaluatePredicate("${steps.reviews.outputs.count > 0}", context)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got {
+		t.Fatal("expected predicate to evaluate false")
+	}
+}
+
 func TestResolveExpressionArrayIndex(t *testing.T) {
 	context := map[string]interface{}{
 		"steps": map[string]interface{}{

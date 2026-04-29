@@ -4,7 +4,7 @@ import "testing"
 
 func TestGHCLIProviderSupportsReadOnlyPRCapabilities(t *testing.T) {
 	provider := GHCLIProvider{}
-	for _, capability := range []string{"github.pr.list", "github.pr.diff", "github.pr.reviews.list"} {
+	for _, capability := range []string{"github.pr.list", "github.pr.diff", "github.pr.reviews.list", "github.pr.review_candidate"} {
 		if !provider.Supports(capability) {
 			t.Fatalf("expected gh-cli to support %s", capability)
 		}

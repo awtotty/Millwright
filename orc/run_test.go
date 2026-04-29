@@ -251,6 +251,77 @@ func TestCreateRunExecutesDependencyOrder(t *testing.T) {
 	}
 }
 
+func TestCreateRunSkipsFalseCondition(t *testing.T) {
+	path := writeTempBlueprint(t, map[string]interface{}{
+		"orc":      "0.1",
+		"kind":     "Blueprint",
+		"metadata": map[string]interface{}{"name": "conditional-skip"},
+		"spec": map[string]interface{}{
+			"input": map[string]interface{}{"schema": map[string]interface{}{
+				"type":       "object",
+				"properties": map[string]interface{}{"run_step": map[string]interface{}{"type": "boolean"}},
+				"required":   []interface{}{"run_step"},
+			}},
+			"workflow": []interface{}{
+				map[string]interface{}{"id": "skip", "if": "${input.run_step == true}", "uses": "shell.exec", "with": map[string]interface{}{"command": "exit 1"}},
+				map[string]interface{}{"id": "after", "needs": []interface{}{"skip"}, "uses": "shell.exec", "with": map[string]interface{}{"command": "printf after"}},
+			},
+		},
+	})
+	result, err := CreateRun(path, RunOptions{RunsRoot: filepath.Join(t.TempDir(), ".orc", "runs"), InputJSON: `{"run_step":false}`, Now: fixedRunTime()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := loadTestArtifact(t, result.RunPath)
+	steps := run["status"].(map[string]interface{})["steps"].(map[string]interface{})
+	if got := steps["skip"].(map[string]interface{})["phase"]; got != "skipped" {
+		t.Fatalf("expected skipped phase, got %#v", got)
+	}
+	if got := steps["after"].(map[string]interface{})["phase"]; got != "succeeded" {
+		t.Fatalf("expected dependent step to run, got %#v", got)
+	}
+}
+
+func TestCreateRunConditionCanReadFactoryVars(t *testing.T) {
+	dir := t.TempDir()
+	blueprintPath := filepath.Join(dir, "blueprint.orc.json")
+	if err := writeJSONFile(blueprintPath, map[string]interface{}{
+		"orc":      "0.1",
+		"kind":     "Blueprint",
+		"metadata": map[string]interface{}{"name": "conditional-vars"},
+		"spec": map[string]interface{}{"workflow": []interface{}{
+			map[string]interface{}{"id": "run", "if": "${vars.enabled == 'true'}", "uses": "shell.exec", "with": map[string]interface{}{"command": "printf yes"}},
+		}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	factoryPath := filepath.Join(dir, "factory.orc.json")
+	if err := writeJSONFile(factoryPath, map[string]interface{}{
+		"orc":      "0.1",
+		"kind":     "Factory",
+		"metadata": map[string]interface{}{"name": "conditional-vars"},
+		"spec": map[string]interface{}{
+			"blueprint": map[string]interface{}{"ref": "./blueprint.orc.json"},
+			"runtime":   map[string]interface{}{"target": "local"},
+			"providers": map[string]interface{}{"shell.exec": map[string]interface{}{"provider": "local-shell"}},
+			"vars":      map[string]interface{}{"enabled": "true"},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	result, err := CreateRun(factoryPath, RunOptions{RunsRoot: filepath.Join(t.TempDir(), ".orc", "runs"), Now: fixedRunTime()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	logs, err := os.ReadFile(filepath.Join(result.RunDir, "steps", "run", "logs.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(logs) != "yes" {
+		t.Fatalf("unexpected logs: %q", string(logs))
+	}
+}
+
 func TestCreateRunScheduleFailure(t *testing.T) {
 	path := writeTempBlueprint(t, map[string]interface{}{
 		"orc":      "0.1",
