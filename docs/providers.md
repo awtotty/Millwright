@@ -112,4 +112,33 @@ The reference local runner currently includes one built-in provider:
 local-shell -> shell.exec
 ```
 
+`local-shell` invokes `sh -c` with the step `with.command` string. It captures built-in outputs:
+
+```json
+{
+  "stdout": "...",
+  "stderr": "...",
+  "exit_code": 0
+}
+```
+
+It also exposes these environment variables:
+
+```text
+ORC_RUN_DIR
+ORC_STEP_DIR
+ORC_VAR_<FACTORY_VAR_KEY>
+```
+
+For structured outputs, a shell step may set `with.output_file` to a JSON file path. Relative paths are resolved from `ORC_STEP_DIR`. The file must contain a JSON object, and its fields are merged into the step outputs alongside `stdout`, `stderr`, and `exit_code`.
+
+Example:
+
+```json
+"with": {
+  "command": "jq -n '{message: \"hello\"}' > \"$ORC_STEP_DIR/output.json\"",
+  "output_file": "output.json"
+}
+```
+
 Additional providers should be added only when they clarify protocol boundaries or significantly improve dogfooding.

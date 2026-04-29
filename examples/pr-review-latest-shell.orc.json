@@ -53,7 +53,8 @@
         "name": "Review latest unreviewed PR using local shell tools",
         "uses": "shell.exec",
         "with": {
-          "command": "set -eu\nrepo='${input.repository}'\necho \"orc: checking latest open PR in $repo\"\npr_json=$(gh pr list --repo \"$repo\" --state open --limit 1 --json number,url,title,author --jq '.[0] // empty')\nif [ -z \"$pr_json\" ]; then\n  echo \"orc: no open PRs found\"\n  exit 0\nfi\nnumber=$(printf '%s' \"$pr_json\" | jq -r '.number')\nurl=$(printf '%s' \"$pr_json\" | jq -r '.url')\ntitle=$(printf '%s' \"$pr_json\" | jq -r '.title')\nauthor=$(printf '%s' \"$pr_json\" | jq -r '.author.login')\necho \"orc: latest open PR #$number: $title ($url) by $author\"\nreviews_count=$(gh api \"repos/$repo/pulls/$number/reviews\" --jq 'length')\nif [ \"$reviews_count\" != \"0\" ]; then\n  echo \"orc: PR #$number already has $reviews_count review(s); skipping\"\n  exit 0\nfi\necho \"orc: PR #$number has no reviews\"\ndiff_file=$(mktemp)\ngh pr diff \"$number\" --repo \"$repo\" > \"$diff_file\"\nif [ -n \"${ORC_VAR_REVIEW_COMMAND:-}\" ]; then\n  echo \"orc: running factory var review_command\"\n  review_body=$(REPOSITORY=\"$repo\" PR_NUMBER=\"$number\" PR_URL=\"$url\" PR_TITLE=\"$title\" PR_AUTHOR=\"$author\" PR_DIFF_FILE=\"$diff_file\" sh -c \"$ORC_VAR_REVIEW_COMMAND\")\nelse\n  echo \"orc: factory var review_command is not set; generating placeholder review\"\n  review_body=\"Automated orc review placeholder for $url. Set factory vars.review_command to generate a real agent review from PR_DIFF_FILE.\"\nfi\necho \"orc: review body follows\"\nprintf '%s\\n' \"$review_body\"\nif [ \"${ORC_VAR_POST_REVIEW:-false}\" = \"true\" ]; then\n  echo \"orc: posting review comment to PR #$number\"\n  gh pr review \"$number\" --repo \"$repo\" --comment --body \"$review_body\"\n  echo \"orc: posted review comment\"\nelse\n  echo \"orc: dry run; set factory vars.post_review=true to post the review comment\"\nfi\n"
+          "command": "set -eu\nrepo='${input.repository}'\necho \"orc: checking latest open PR in $repo\"\npr_json=$(gh pr list --repo \"$repo\" --state open --limit 1 --json number,url,title,author --jq '.[0] // empty')\nif [ -z \"$pr_json\" ]; then\n  echo \"orc: no open PRs found\"\n  jq -n --arg repository \"$repo\" '{repository: $repository, status: \"no_open_prs\", skipped: true, skip_reason: \"no open PRs\", posted: false}' > \"$ORC_STEP_DIR/output.json\"\n  exit 0\nfi\nnumber=$(printf '%s' \"$pr_json\" | jq -r '.number')\nurl=$(printf '%s' \"$pr_json\" | jq -r '.url')\ntitle=$(printf '%s' \"$pr_json\" | jq -r '.title')\nauthor=$(printf '%s' \"$pr_json\" | jq -r '.author.login')\necho \"orc: latest open PR #$number: $title ($url) by $author\"\nreviews_count=$(gh api \"repos/$repo/pulls/$number/reviews\" --jq 'length')\nif [ \"$reviews_count\" != \"0\" ]; then\n  echo \"orc: PR #$number already has $reviews_count review(s); skipping\"\n  jq -n --arg repository \"$repo\" --argjson pr_number \"$number\" --arg pr_url \"$url\" --arg pr_title \"$title\" --arg pr_author \"$author\" --arg reviews_count \"$reviews_count\" '{repository: $repository, pr_number: $pr_number, pr_url: $pr_url, pr_title: $pr_title, pr_author: $pr_author, status: \"already_reviewed\", skipped: true, skip_reason: (\"PR already has \" + $reviews_count + \" review(s)\"), posted: false}' > \"$ORC_STEP_DIR/output.json\"\n  exit 0\nfi\necho \"orc: PR #$number has no reviews\"\ndiff_file=$(mktemp)\ngh pr diff \"$number\" --repo \"$repo\" > \"$diff_file\"\nif [ -n \"${ORC_VAR_REVIEW_COMMAND:-}\" ]; then\n  echo \"orc: running factory var review_command\"\n  review_body=$(REPOSITORY=\"$repo\" PR_NUMBER=\"$number\" PR_URL=\"$url\" PR_TITLE=\"$title\" PR_AUTHOR=\"$author\" PR_DIFF_FILE=\"$diff_file\" sh -c \"$ORC_VAR_REVIEW_COMMAND\")\nelse\n  echo \"orc: factory var review_command is not set; generating placeholder review\"\n  review_body=\"Automated orc review placeholder for $url. Set factory vars.review_command to generate a real agent review from PR_DIFF_FILE.\"\nfi\necho \"orc: review body follows\"\nprintf '%s\\n' \"$review_body\"\nposted=false\nif [ \"${ORC_VAR_POST_REVIEW:-false}\" = \"true\" ]; then\n  echo \"orc: posting review comment to PR #$number\"\n  gh pr review \"$number\" --repo \"$repo\" --comment --body \"$review_body\"\n  echo \"orc: posted review comment\"\n  posted=true\nelse\n  echo \"orc: dry run; set factory vars.post_review=true to post the review comment\"\nfi\njq -n --arg repository \"$repo\" --argjson pr_number \"$number\" --arg pr_url \"$url\" --arg pr_title \"$title\" --arg pr_author \"$author\" --arg review_body \"$review_body\" --argjson posted \"$posted\" '{repository: $repository, pr_number: $pr_number, pr_url: $pr_url, pr_title: $pr_title, pr_author: $pr_author, status: \"review_generated\", skipped: false, skip_reason: \"\", posted: $posted, review_body: $review_body}' > \"$ORC_STEP_DIR/output.json\"\n",
+          "output_file": "output.json"
         }
       }
     ],
@@ -61,15 +62,77 @@
       "schema": {
         "type": "object",
         "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "pr_number": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pr_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pr_title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pr_author": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "skipped": {
+            "type": "boolean"
+          },
+          "skip_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "posted": {
+            "type": "boolean"
+          },
+          "review_body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "summary": {
             "type": "string"
           }
         },
         "required": [
+          "repository",
+          "status",
+          "skipped",
+          "posted",
           "summary"
         ]
       },
       "values": {
+        "repository": "${steps.review_latest_pr.outputs.repository}",
+        "pr_number": "${steps.review_latest_pr.outputs.pr_number}",
+        "pr_url": "${steps.review_latest_pr.outputs.pr_url}",
+        "pr_title": "${steps.review_latest_pr.outputs.pr_title}",
+        "pr_author": "${steps.review_latest_pr.outputs.pr_author}",
+        "status": "${steps.review_latest_pr.outputs.status}",
+        "skipped": "${steps.review_latest_pr.outputs.skipped}",
+        "skip_reason": "${steps.review_latest_pr.outputs.skip_reason}",
+        "posted": "${steps.review_latest_pr.outputs.posted}",
+        "review_body": "${steps.review_latest_pr.outputs.review_body}",
         "summary": "${steps.review_latest_pr.outputs.stdout}"
       }
     },

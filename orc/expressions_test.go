@@ -17,6 +17,24 @@ func TestInterpolateString(t *testing.T) {
 	}
 }
 
+func TestInterpolateValuePreservesFullExpressionType(t *testing.T) {
+	context := map[string]interface{}{"steps": map[string]interface{}{"one": map[string]interface{}{"outputs": map[string]interface{}{"count": float64(2), "ok": true}}}}
+	got, err := InterpolateValue(map[string]interface{}{"count": "${steps.one.outputs.count}", "ok": "${steps.one.outputs.ok}", "message": "count=${steps.one.outputs.count}"}, context)
+	if err != nil {
+		t.Fatal(err)
+	}
+	obj := got.(map[string]interface{})
+	if obj["count"] != float64(2) {
+		t.Fatalf("expected numeric count to be preserved, got %#v", obj["count"])
+	}
+	if obj["ok"] != true {
+		t.Fatalf("expected bool ok to be preserved, got %#v", obj["ok"])
+	}
+	if obj["message"] != "count=2" {
+		t.Fatalf("expected embedded expression to stringify, got %#v", obj["message"])
+	}
+}
+
 func TestInterpolateStringLeavesShellParameterExpansion(t *testing.T) {
 	got, err := InterpolateString("echo ${ORC_PR_REVIEW_COMMAND:-}", map[string]interface{}{"input": map[string]interface{}{}})
 	if err != nil {

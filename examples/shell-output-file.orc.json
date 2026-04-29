@@ -1,0 +1,51 @@
+{
+  "$schema": "https://orc.dev/schemas/v0.1/blueprint.schema.json",
+  "orc": "0.1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "shell-output-file",
+    "version": "0.1.0",
+    "description": "Minimal shell.exec example that writes structured step output through with.output_file."
+  },
+  "spec": {
+    "requires": {
+      "capabilities": ["shell.exec"]
+    },
+    "workflow": [
+      {
+        "id": "write_output",
+        "name": "Write structured output",
+        "uses": "shell.exec",
+        "with": {
+          "command": "jq -n '{message: \"hello from output_file\", count: 2, step_dir: env.ORC_STEP_DIR}' > \"$ORC_STEP_DIR/output.json\"\nprintf 'wrote structured output to %s\\n' \"$ORC_STEP_DIR/output.json\"\n",
+          "output_file": "output.json"
+        }
+      }
+    ],
+    "output": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" },
+          "count": { "type": "number" },
+          "step_dir": { "type": "string" },
+          "summary": { "type": "string" }
+        },
+        "required": ["message", "count", "step_dir", "summary"]
+      },
+      "values": {
+        "message": "${steps.write_output.outputs.message}",
+        "count": "${steps.write_output.outputs.count}",
+        "step_dir": "${steps.write_output.outputs.step_dir}",
+        "summary": "${steps.write_output.outputs.stdout}"
+      }
+    },
+    "success": {
+      "criteria": [
+        "The shell step wrote a JSON object to ORC_STEP_DIR/output.json.",
+        "The local-shell provider merged that object into step outputs.",
+        "The run output materialized structured values from the step outputs."
+      ]
+    }
+  }
+}

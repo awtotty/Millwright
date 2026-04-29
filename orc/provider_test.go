@@ -1,6 +1,9 @@
 package orc
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
 
 func TestDefaultProviderRegistryResolvesImplicitLocalShell(t *testing.T) {
 	registry := NewDefaultProviderRegistry()
@@ -36,6 +39,51 @@ func TestLocalShellProviderReceivesFactoryVars(t *testing.T) {
 	}
 	if result.Outputs["stdout"] != "hello" {
 		t.Fatalf("expected factory var in env, got %#v", result.Outputs["stdout"])
+	}
+}
+
+func TestLocalShellProviderExposesRunAndStepDirs(t *testing.T) {
+	stepDir := t.TempDir()
+	provider := LocalShellProvider{}
+	result, err := provider.Invoke(ProviderContext{RunDir: "/tmp/orc-run", StepDir: stepDir}, map[string]interface{}{"command": "printf '%s|%s' \"$ORC_RUN_DIR\" \"$ORC_STEP_DIR\""})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Outputs["stdout"] != "/tmp/orc-run|"+stepDir {
+		t.Fatalf("expected run and step dirs in env, got %#v", result.Outputs["stdout"])
+	}
+}
+
+func TestLocalShellProviderReadsOutputFile(t *testing.T) {
+	stepDir := t.TempDir()
+	provider := LocalShellProvider{}
+	result, err := provider.Invoke(ProviderContext{StepDir: stepDir}, map[string]interface{}{
+		"command":     "printf '{\"message\":\"hello\",\"count\":2}' > \"$ORC_STEP_DIR/output.json\"",
+		"output_file": "output.json",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Outputs["message"] != "hello" {
+		t.Fatalf("expected output file message, got %#v", result.Outputs["message"])
+	}
+	if result.Outputs["count"] != float64(2) {
+		t.Fatalf("expected output file count, got %#v", result.Outputs["count"])
+	}
+	if result.Outputs["exit_code"] != 0 {
+		t.Fatalf("expected exit_code 0, got %#v", result.Outputs["exit_code"])
+	}
+}
+
+func TestLocalShellProviderRejectsNonObjectOutputFile(t *testing.T) {
+	stepDir := t.TempDir()
+	provider := LocalShellProvider{}
+	_, err := provider.Invoke(ProviderContext{StepDir: stepDir}, map[string]interface{}{
+		"command":     "printf '[]' > \"$ORC_STEP_DIR/output.json\"",
+		"output_file": filepath.Join(stepDir, "output.json"),
+	})
+	if err == nil {
+		t.Fatal("expected non-object output_file to fail")
 	}
 }
 

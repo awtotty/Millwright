@@ -2,9 +2,11 @@ package orc
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 )
 
@@ -85,7 +87,7 @@ func (LocalShellProvider) Invoke(ctx ProviderContext, input map[string]interface
 		}, fmt.Errorf("shell.exec requires with.command")
 	}
 	cmd := exec.Command("sh", "-c", command)
-	cmd.Env = append(os.Environ(), factoryVarsEnv(ctx.FactoryVars)...)
+	cmd.Env = append(os.Environ(), localShellEnv(ctx)...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -98,7 +100,42 @@ func (LocalShellProvider) Invoke(ctx ProviderContext, input map[string]interface
 		}
 	}
 	outputs := map[string]interface{}{"stdout": stdout.String(), "stderr": stderr.String(), "exit_code": exitCode}
+	if outputFile, _ := input["output_file"].(string); strings.TrimSpace(outputFile) != "" {
+		fileOutputs, outputErr := readShellOutputFile(ctx, outputFile)
+		if outputErr != nil && err == nil {
+			err = outputErr
+		}
+		for key, value := range fileOutputs {
+			outputs[key] = value
+		}
+	}
 	return ProviderResult{Outputs: outputs, Artifacts: map[string]interface{}{}, Logs: stdout.String() + stderr.String()}, err
+}
+
+func localShellEnv(ctx ProviderContext) []string {
+	env := []string{"ORC_RUN_DIR=" + ctx.RunDir, "ORC_STEP_DIR=" + ctx.StepDir}
+	env = append(env, factoryVarsEnv(ctx.FactoryVars)...)
+	return env
+}
+
+func readShellOutputFile(ctx ProviderContext, outputFile string) (map[string]interface{}, error) {
+	path := outputFile
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(ctx.StepDir, path)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read shell output_file %s: %w", outputFile, err)
+	}
+	var output interface{}
+	if err := json.Unmarshal(data, &output); err != nil {
+		return nil, fmt.Errorf("parse shell output_file %s: %w", outputFile, err)
+	}
+	obj, ok := output.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("shell output_file %s must contain a JSON object", outputFile)
+	}
+	return obj, nil
 }
 
 func factoryVarsEnv(vars map[string]interface{}) []string {

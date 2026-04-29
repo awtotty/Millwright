@@ -7,10 +7,17 @@ import (
 )
 
 var interpolationPattern = regexp.MustCompile(`\$\{([^}]+)\}`)
+var fullInterpolationPattern = regexp.MustCompile(`^\$\{([^}]+)\}$`)
 
 func InterpolateValue(value interface{}, context map[string]interface{}) (interface{}, error) {
 	switch v := value.(type) {
 	case string:
+		if match := fullInterpolationPattern.FindStringSubmatch(v); match != nil {
+			expr := strings.TrimSpace(match[1])
+			if IsOrcExpression(expr, context) {
+				return ResolveExpression(expr, context)
+			}
+		}
 		return InterpolateString(v, context)
 	case map[string]interface{}:
 		out := make(map[string]interface{}, len(v))

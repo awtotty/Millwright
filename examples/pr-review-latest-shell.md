@@ -36,13 +36,16 @@ go run ./cmd/orc run \
   examples/pr-review-latest-shell.factory.orc.json
 ```
 
-Inspect logs:
+Inspect structured output and logs:
 
 ```bash
 run=$(find .orc/runs -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
-cat "$run/steps/review_latest_pr/logs.txt"
 cat "$run/output.json"
+cat "$run/steps/review_latest_pr/output.json"
+cat "$run/steps/review_latest_pr/logs.txt"
 ```
+
+The shell step writes structured fields through `with.output_file: "output.json"`, while stdout/stderr remain available for logs and summaries.
 
 ## Use a local agent command
 
@@ -53,6 +56,8 @@ Important: the review command must only draft text. It must not post to GitHub i
 Factory vars are exposed to `shell.exec` as environment variables with an `ORC_VAR_` prefix, so `review_command` becomes `ORC_VAR_REVIEW_COMMAND`.
 
 The review command receives these environment variables. For this prototype, the agent command runs in your normal local environment so it can inspect what it needs. The prompt should clearly instruct the agent to write the review body to stdout only and not post/comment/approve/request changes itself.
+
+The outer `shell.exec` step also receives `ORC_RUN_DIR` and `ORC_STEP_DIR`. The blueprint uses `ORC_STEP_DIR/output.json` to pass structured output back to the runner.
 
 ```text
 REPOSITORY
