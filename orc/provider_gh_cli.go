@@ -175,12 +175,14 @@ func mergeProviderOutputs(result ProviderResult, outputs map[string]interface{})
 func (GHCLIProvider) createPullRequestReview(input map[string]interface{}) (ProviderResult, error) {
 	enabled := optionalBoolInput(input, "enabled", true)
 	candidateFound := optionalBoolInput(input, "candidate_found", true)
-	outputs := map[string]interface{}{"posted": false, "skipped": true, "stdout": "", "stderr": "", "exit_code": 0}
+	outputs := map[string]interface{}{"status": "review_post_skipped", "posted": false, "skipped": true, "stdout": "", "stderr": "", "exit_code": 0}
 	if !candidateFound {
+		outputs["status"] = "no_review_candidate"
 		outputs["skip_reason"] = "no review candidate"
 		return ProviderResult{Outputs: outputs}, nil
 	}
 	if !enabled {
+		outputs["status"] = "review_generated"
 		outputs["skip_reason"] = "posting disabled"
 		return ProviderResult{Outputs: outputs}, nil
 	}
@@ -216,6 +218,7 @@ func (GHCLIProvider) createPullRequestReview(input map[string]interface{}) (Prov
 	if err != nil {
 		return ProviderResult{Outputs: outputs, Logs: stdout + stderr}, err
 	}
+	outputs["status"] = "review_posted"
 	outputs["posted"] = true
 	outputs["skipped"] = false
 	outputs["skip_reason"] = ""

@@ -27,7 +27,6 @@
       "capabilities": [
         "github.pr.review_candidate",
         "agent.review",
-        "shell.exec",
         "github.pr.review.create"
       ]
     },
@@ -80,18 +79,6 @@
           "number": "${steps.candidate.outputs.pr_number}",
           "event": "COMMENT",
           "body": "${steps.draft_review.outputs.body}"
-        }
-      },
-      {
-        "id": "finalize_output",
-        "name": "Materialize structured run output",
-        "uses": "shell.exec",
-        "needs": [
-          "post_review"
-        ],
-        "with": {
-          "command": "set -eu\ncandidate_file=\"$ORC_RUN_DIR/steps/candidate/output.json\"\ndraft_file=\"$ORC_RUN_DIR/steps/draft_review/output.json\"\nfound=$(jq -r '.found' \"$candidate_file\")\nrepo=$(jq -r '.repository' \"$candidate_file\")\nstatus=$(jq -r '.status' \"$candidate_file\")\nskip_reason=$(jq -r '.skip_reason' \"$candidate_file\")\nreviews_count=$(jq -r '.reviews_count' \"$candidate_file\")\n\nif [ \"$found\" != \"true\" ]; then\n  echo \"orc: skipping review: $skip_reason\"\n  jq -n --arg repository \"$repo\" --arg status \"$status\" --arg skip_reason \"$skip_reason\" --argjson reviews_count \"$reviews_count\" '{repository: $repository, pr_number: null, pr_url: null, pr_title: null, pr_author: null, reviews_count: $reviews_count, status: $status, skipped: true, skip_reason: $skip_reason, posted: false, review_body: null}' > \"$ORC_STEP_DIR/output.json\"\n  exit 0\nfi\n\nnumber=$(jq -r '.pr_number' \"$candidate_file\")\nurl=$(jq -r '.pr_url' \"$candidate_file\")\ntitle=$(jq -r '.pr_title' \"$candidate_file\")\nauthor=$(jq -r '.pr_author' \"$candidate_file\")\nreview_body=$(jq -r '.body // \"\"' \"$draft_file\")\n\necho \"orc: review body follows\"\nprintf '%s\\n' \"$review_body\"\nposted=$(jq -r '.posted' \"$ORC_RUN_DIR/steps/post_review/output.json\")\nif [ \"$posted\" = \"true\" ]; then\n  echo \"orc: posted review comment\"\nelse\n  echo \"orc: dry run; set factory vars.post_review=true to post the review comment\"\nfi\njq -n --arg repository \"$repo\" --argjson pr_number \"$number\" --arg pr_url \"$url\" --arg pr_title \"$title\" --arg pr_author \"$author\" --argjson reviews_count \"$reviews_count\" --arg review_body \"$review_body\" --argjson posted \"$posted\" '{repository: $repository, pr_number: $pr_number, pr_url: $pr_url, pr_title: $pr_title, pr_author: $pr_author, reviews_count: $reviews_count, status: \"review_generated\", skipped: false, skip_reason: \"\", posted: $posted, review_body: $review_body}' > \"$ORC_STEP_DIR/output.json\"\n",
-          "output_file": "output.json"
         }
       }
     ],
@@ -165,18 +152,18 @@
         ]
       },
       "values": {
-        "repository": "${steps.finalize_output.outputs.repository}",
-        "pr_number": "${steps.finalize_output.outputs.pr_number}",
-        "pr_url": "${steps.finalize_output.outputs.pr_url}",
-        "pr_title": "${steps.finalize_output.outputs.pr_title}",
-        "pr_author": "${steps.finalize_output.outputs.pr_author}",
-        "reviews_count": "${steps.finalize_output.outputs.reviews_count}",
-        "status": "${steps.finalize_output.outputs.status}",
-        "skipped": "${steps.finalize_output.outputs.skipped}",
-        "skip_reason": "${steps.finalize_output.outputs.skip_reason}",
-        "posted": "${steps.finalize_output.outputs.posted}",
-        "review_body": "${steps.finalize_output.outputs.review_body}",
-        "summary": "${steps.finalize_output.outputs.stdout}"
+        "repository": "${steps.candidate.outputs.repository}",
+        "pr_number": "${steps.candidate.outputs.pr_number}",
+        "pr_url": "${steps.candidate.outputs.pr_url}",
+        "pr_title": "${steps.candidate.outputs.pr_title}",
+        "pr_author": "${steps.candidate.outputs.pr_author}",
+        "reviews_count": "${steps.candidate.outputs.reviews_count}",
+        "status": "${steps.post_review.outputs.status}",
+        "skipped": "${steps.post_review.outputs.skipped}",
+        "skip_reason": "${steps.post_review.outputs.skip_reason}",
+        "posted": "${steps.post_review.outputs.posted}",
+        "review_body": "${steps.draft_review.outputs.body}",
+        "summary": "${steps.draft_review.outputs.summary}"
       }
     },
     "success": {

@@ -37,7 +37,7 @@ func TestGHCLIReviewCreateSkipsWhenDisabled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Outputs["posted"] != false || result.Outputs["skip_reason"] != "posting disabled" {
+	if result.Outputs["posted"] != false || result.Outputs["skip_reason"] != "posting disabled" || result.Outputs["status"] != "review_generated" {
 		t.Fatalf("unexpected outputs: %#v", result.Outputs)
 	}
 }

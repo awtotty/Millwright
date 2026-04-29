@@ -8,7 +8,6 @@ It uses providers for candidate selection and review drafting:
 github.pr.review_candidate -> gh-cli
 agent.review               -> claude-cli
 github.pr.review.create    -> gh-cli, gated by post_review
-shell.exec                 -> final structured output materialization
 ```
 
 The domain-specific `github.pr.review_candidate` capability keeps common GitHub branching out of generic workflow control flow. It returns a stable shape whether a review candidate is found or not.
@@ -29,7 +28,7 @@ examples/skills/pr-review-draft.md
 
 The `agent.review` step receives `enabled: ${steps.candidate.outputs.found}`. When disabled, the `claude-cli` provider returns a skipped result without invoking Claude. This keeps the workflow simple without encoding all PR-review branching in generic control flow.
 
-The final shell step is `finalize_output`; it only materializes consistent structured output from the candidate, draft, and post steps.
+Run output is materialized directly from the candidate, draft, and post provider steps; there is no final shell output step.
 
 ## Requirements
 
@@ -71,8 +70,6 @@ cat "$run/output.json"
 cat "$run/steps/candidate/output.json"
 cat "$run/steps/draft_review/output.json"
 cat "$run/steps/post_review/output.json"
-cat "$run/steps/finalize_output/output.json"
-cat "$run/steps/finalize_output/logs.txt"
 ```
 
 If `candidate.found` is false, `draft_review` will complete with a skipped provider result and Claude will not be invoked.
