@@ -44,6 +44,7 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`docs/workpools.md`](docs/workpools.md) — workpools as runtime/deployment concerns
 - [`docs/capabilities.md`](docs/capabilities.md) — capabilities/providers model
 - [`docs/providers.md`](docs/providers.md) — provider contracts, naming, safety boundaries, and implementation guidance
+- [`docs/skills.md`](docs/skills.md) — skill references for agent capabilities and future skill artifacts
 - [`docs/runtime.md`](docs/runtime.md) — reference local runner model and scope boundary
 - [`docs/bootstrap.md`](docs/bootstrap.md) — bootstrapping factories onto existing workflow systems
 - [`docs/implementation.md`](docs/implementation.md) — initial Go implementation direction while preserving language-neutral protocol
@@ -63,6 +64,7 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`examples/pr-review-latest-shell.orc.json`](examples/pr-review-latest-shell.orc.json) — executable local shell dogfood PR review blueprint
 - [`examples/pr-review-latest-shell.factory.orc.json`](examples/pr-review-latest-shell.factory.orc.json) — executable local shell dogfood PR review factory
 - [`examples/pr-review-latest-shell.md`](examples/pr-review-latest-shell.md) — dogfood setup instructions
+- [`examples/skills/pr-review-draft.md`](examples/skills/pr-review-draft.md) — local markdown skill used by the dogfood PR review factory
 - [`examples/pr-review-cron.orc.json`](examples/pr-review-cron.orc.json) — future protocol-native PR review factory blueprint
 - [`examples/pr-review-cron.factory.orc.json`](examples/pr-review-cron.factory.orc.json) — future protocol-native PR review factory binding
 - [`examples/issue-to-pr.orc.yaml`](examples/issue-to-pr.orc.yaml) — optional YAML projection example

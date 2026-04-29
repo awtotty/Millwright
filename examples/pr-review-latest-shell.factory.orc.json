@@ -21,7 +21,8 @@
     },
     "vars": {
       "post_review": "false",
-      "review_command": "claude -p \"You are drafting the text of a GitHub PR review. Do not post, submit, comment on, approve, request changes on, or otherwise modify the PR. Return ONLY the markdown body that orc may later post if factory vars.post_review is true.\n\nRepository: $REPOSITORY\nPR: $PR_URL\nTitle: $PR_TITLE\nAuthor: $PR_AUTHOR\n\nFocus on correctness bugs, edge cases, maintainability, test coverage, and security issues if relevant. If no issues are found, summarize what you checked.\n\nDiff:\n$(cat \"$PR_DIFF_FILE\")\""
+      "review_command": "claude -p \"$(cat \"$ORC_VAR_REVIEW_SKILL_FILE\")\n\nRepository: $REPOSITORY\nPR: $PR_URL\nTitle: $PR_TITLE\nAuthor: $PR_AUTHOR\n\nDiff:\n$(cat \"$PR_DIFF_FILE\")\"",
+      "review_skill_file": "./examples/skills/pr-review-draft.md"
     },
     "secrets": {
       "GITHUB_TOKEN": "env.GITHUB_TOKEN"

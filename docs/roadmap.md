@@ -90,6 +90,7 @@ Potential work:
 Possible future directions:
 
 - Capability artifact schemas.
+- Skill references, skill bindings, and possible `kind: Skill` artifacts.
 - Provider packages and registries.
 - More host adapters.
 - Package/distribution format for blueprints/factories.

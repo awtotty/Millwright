@@ -1,10 +1,11 @@
 # Capabilities and providers
 
-Capabilities are abstract operation contracts. Providers are concrete implementations of those contracts.
+Capabilities are abstract operation contracts. Providers are concrete implementations of those contracts. Agent capabilities may also reference skills: reusable procedures/context that help an agent perform a task well. See [`skills.md`](skills.md).
 
 ```text
 Blueprint requires capabilities
 Factory binds capabilities to providers
+Agent steps may request skills
 Runtime invokes providers during steps
 ```
 
@@ -37,6 +38,22 @@ Examples:
 - `github-cli` implements `github.issue.read`, `github.pr.create`
 - `pi` implements `agent.code`
 - `claude-code` implements `agent.code`
+
+### Skill
+
+A skill is task-specific operating knowledge for an agent: instructions, rubrics, context packs, tool-use patterns, or evaluation guidance.
+
+Examples:
+
+- `code-review`
+- `security-review`
+- `test-generation`
+- `react-performance-review`
+- `database-migration`
+
+Skills are not workflow steps by themselves. They are guidance used by providers implementing agent capabilities such as `agent.review` or `agent.code`.
+
+Blueprints should reference skills by portable intent/name. Factories and providers can resolve those references to provider-native skills, prompt templates, local files, GSD commands, pi skills, Claude Code skills, or internal agent profiles.
 
 ### Provider binding
 

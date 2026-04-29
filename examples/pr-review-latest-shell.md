@@ -51,9 +51,11 @@ The shell step writes structured fields through `with.output_file: "output.json"
 
 Set `spec.vars.review_command` in `examples/pr-review-latest-shell.factory.orc.json` to a command that writes the review body to stdout.
 
+The default factory command uses `examples/skills/pr-review-draft.md` as a local markdown skill file. This is a prototype skill-resolution convention for the shell example; future `agent.review` providers may resolve `with.skills` directly.
+
 Important: the review command must only draft text. It must not post to GitHub itself. Posting is controlled separately by `spec.vars.post_review`.
 
-Factory vars are exposed to `shell.exec` as environment variables with an `ORC_VAR_` prefix, so `review_command` becomes `ORC_VAR_REVIEW_COMMAND`.
+Factory vars are exposed to `shell.exec` as environment variables with an `ORC_VAR_` prefix, so `review_command` becomes `ORC_VAR_REVIEW_COMMAND` and `review_skill_file` becomes `ORC_VAR_REVIEW_SKILL_FILE`.
 
 The review command receives these environment variables. For this prototype, the agent command runs in your normal local environment so it can inspect what it needs. The prompt should clearly instruct the agent to write the review body to stdout only and not post/comment/approve/request changes itself.
 
@@ -73,6 +75,7 @@ Simple test command in the factory:
 ```json
 "vars": {
   "post_review": "false",
+  "review_skill_file": "./examples/skills/pr-review-draft.md",
   "review_command": "printf 'Automated review for %s\\n\\n' \"$PR_URL\"; head -40 \"$PR_DIFF_FILE\""
 }
 ```
@@ -101,7 +104,7 @@ Then run the factory again.
 
 ## pi/claude integration
 
-Once you know the local command shape for your setup, put it in `spec.vars.review_command`.
+Once you know the local command shape for your setup, put it in `spec.vars.review_command`. To reuse the local skill file, read `$ORC_VAR_REVIEW_SKILL_FILE` from the command.
 
 Example placeholders:
 
@@ -113,7 +116,8 @@ Example placeholders:
 
 ```json
 {
-  "review_command": "claude -p \"Review PR $PR_URL. Diff:\\n$(cat \\\"$PR_DIFF_FILE\\\")\""
+  "review_skill_file": "./examples/skills/pr-review-draft.md",
+  "review_command": "claude -p \"$(cat \\\"$ORC_VAR_REVIEW_SKILL_FILE\\\")\\n\\nRepository: $REPOSITORY\\nPR: $PR_URL\\nDiff:\\n$(cat \\\"$PR_DIFF_FILE\\\")\""
 }
 ```
 
