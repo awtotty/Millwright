@@ -38,6 +38,7 @@ func NewDefaultProviderRegistry() ProviderRegistry {
 	registry := ProviderRegistry{providers: map[string]Provider{}}
 	registry.Register(LocalShellProvider{})
 	registry.Register(GHCLIProvider{})
+	registry.Register(ClaudeCLIProvider{})
 	return registry
 }
 

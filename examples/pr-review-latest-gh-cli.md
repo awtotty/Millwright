@@ -2,15 +2,16 @@
 
 This is a provider-based variant of the local PR review dogfood factory.
 
-It uses `gh-cli` provider capabilities for GitHub read operations:
+It uses providers for GitHub reads and review drafting:
 
 ```text
-github.pr.list
-github.pr.reviews.list
-github.pr.diff
+github.pr.list          -> gh-cli
+github.pr.reviews.list  -> gh-cli
+github.pr.diff          -> gh-cli
+agent.review            -> claude-cli
 ```
 
-Then it uses one `shell.exec` step to run the local review command and optionally post the review.
+Then it uses one small `shell.exec` step to summarize structured output and optionally post the review while `github.pr.review.create` is not implemented yet.
 
 ## Files
 
@@ -30,9 +31,9 @@ It expects the repository to have at least one open PR. If there are no open PRs
 ${steps.latest_pr.outputs.pull_requests.0.number}
 ```
 
-The older all-shell example handles the no-open-PR case inside shell. This provider-based example demonstrates the direction for declarative GitHub reads while documenting the missing conditional/skip primitive.
+The older all-shell example handles the no-open-PR case inside shell. This provider-based example demonstrates the direction for declarative provider steps while documenting the missing conditional/skip primitive.
 
-Existing reviews are still handled by the final shell step: if the latest PR already has reviews, it writes structured output with `status: "already_reviewed"` and exits successfully.
+Existing reviews are handled by the final shell step: if the latest PR already has reviews, it writes structured output with `status: "already_reviewed"` and exits successfully. Because there are no conditionals yet, `agent.review` still runs before that final skip decision.
 
 ## Requirements
 
@@ -41,6 +42,7 @@ Installed locally:
 ```bash
 gh
 jq
+claude
 ```
 
 Authenticated GitHub CLI:
@@ -49,10 +51,10 @@ Authenticated GitHub CLI:
 gh auth status
 ```
 
-Optional local review agent:
+Authenticated/local Claude CLI configured for:
 
 ```bash
-claude
+claude -p "Say hello"
 ```
 
 ## Dry run
@@ -72,25 +74,22 @@ run=$(find .orc/runs -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
 cat "$run/output.json"
 cat "$run/steps/latest_pr/output.json"
 cat "$run/steps/reviews/output.json"
+cat "$run/steps/draft_review/output.json"
 cat "$run/steps/review_latest_pr/output.json"
 cat "$run/steps/review_latest_pr/logs.txt"
 ```
 
 ## Skill file
 
-The factory command reads the local skill file from:
+The `agent.review` step references the local skill file directly:
 
-```text
-examples/skills/pr-review-draft.md
+```json
+"skills": [
+  { "file": "./examples/skills/pr-review-draft.md" }
+]
 ```
 
-The factory exposes this path as:
-
-```text
-ORC_VAR_REVIEW_SKILL_FILE
-```
-
-This is a prototype skill-resolution convention for shell-based examples. Future `agent.review` providers may resolve `with.skills` directly.
+This is a prototype skill-resolution convention for the `claude-cli` provider. Future providers may resolve portable skill refs through factory skill bindings or provider-native skill systems.
 
 ## Post the review
 
@@ -102,4 +101,4 @@ Only the final shell step posts, and only when `post_review` is true.
 }
 ```
 
-The review command itself should only write the review body to stdout. It should not post/comment/approve/request changes directly.
+The `agent.review` provider should only write the review body to stdout/outputs. It should not post/comment/approve/request changes directly.

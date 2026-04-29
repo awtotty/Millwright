@@ -28,7 +28,8 @@
         "github.pr.list",
         "github.pr.reviews.list",
         "github.pr.diff",
-        "shell.exec"
+        "shell.exec",
+        "agent.review"
       ]
     },
     "workflow": [
@@ -67,15 +68,40 @@
         }
       },
       {
-        "id": "review_latest_pr",
-        "name": "Draft and optionally post review",
-        "uses": "shell.exec",
+        "id": "draft_review",
+        "name": "Draft PR review",
+        "uses": "agent.review",
         "needs": [
           "reviews",
           "diff"
         ],
         "with": {
-          "command": "set -eu\nrepo='${input.repository}'\nnumber='${steps.latest_pr.outputs.pull_requests.0.number}'\nurl='${steps.latest_pr.outputs.pull_requests.0.url}'\ntitle='${steps.latest_pr.outputs.pull_requests.0.title}'\nauthor='${steps.latest_pr.outputs.pull_requests.0.author}'\nreviews_count='${steps.reviews.outputs.count}'\n\necho \"orc: latest open PR #$number: $title ($url) by $author\"\nif [ \"$reviews_count\" != \"0\" ]; then\n  echo \"orc: PR #$number already has $reviews_count review(s); skipping\"\n  jq -n --arg repository \"$repo\" --argjson pr_number \"$number\" --arg pr_url \"$url\" --arg pr_title \"$title\" --arg pr_author \"$author\" --arg reviews_count \"$reviews_count\" '{repository: $repository, pr_number: $pr_number, pr_url: $pr_url, pr_title: $pr_title, pr_author: $pr_author, status: \"already_reviewed\", skipped: true, skip_reason: (\"PR already has \" + $reviews_count + \" review(s)\"), posted: false, review_body: null}' > \"$ORC_STEP_DIR/output.json\"\n  exit 0\nfi\n\necho \"orc: PR #$number has no reviews\"\ndiff_file=$(mktemp)\ncat > \"$diff_file\" <<'ORC_PR_DIFF'\n${steps.diff.outputs.diff}\nORC_PR_DIFF\n\nif [ -n \"${ORC_VAR_REVIEW_COMMAND:-}\" ]; then\n  echo \"orc: running factory var review_command\"\n  review_body=$(REPOSITORY=\"$repo\" PR_NUMBER=\"$number\" PR_URL=\"$url\" PR_TITLE=\"$title\" PR_AUTHOR=\"$author\" PR_DIFF_FILE=\"$diff_file\" sh -c \"$ORC_VAR_REVIEW_COMMAND\")\nelse\n  echo \"orc: factory var review_command is not set; generating placeholder review\"\n  review_body=\"Automated orc review placeholder for $url. Set factory vars.review_command to generate a real agent review from PR_DIFF_FILE.\"\nfi\n\necho \"orc: review body follows\"\nprintf '%s\\n' \"$review_body\"\nposted=false\nif [ \"${ORC_VAR_POST_REVIEW:-false}\" = \"true\" ]; then\n  echo \"orc: posting review comment to PR #$number\"\n  gh pr review \"$number\" --repo \"$repo\" --comment --body \"$review_body\"\n  echo \"orc: posted review comment\"\n  posted=true\nelse\n  echo \"orc: dry run; set factory vars.post_review=true to post the review comment\"\nfi\njq -n --arg repository \"$repo\" --argjson pr_number \"$number\" --arg pr_url \"$url\" --arg pr_title \"$title\" --arg pr_author \"$author\" --arg review_body \"$review_body\" --argjson posted \"$posted\" '{repository: $repository, pr_number: $pr_number, pr_url: $pr_url, pr_title: $pr_title, pr_author: $pr_author, status: \"review_generated\", skipped: false, skip_reason: \"\", posted: $posted, review_body: $review_body}' > \"$ORC_STEP_DIR/output.json\"\n",
+          "goal": "Draft a GitHub PR review body for the latest open PR. Do not post it.",
+          "skills": [
+            {
+              "file": "./examples/skills/pr-review-draft.md"
+            }
+          ],
+          "context": {
+            "repository": "${input.repository}",
+            "pr_number": "${steps.latest_pr.outputs.pull_requests.0.number}",
+            "pr_url": "${steps.latest_pr.outputs.pull_requests.0.url}",
+            "pr_title": "${steps.latest_pr.outputs.pull_requests.0.title}",
+            "pr_author": "${steps.latest_pr.outputs.pull_requests.0.author}",
+            "reviews_count": "${steps.reviews.outputs.count}",
+            "diff": "${steps.diff.outputs.diff}"
+          }
+        }
+      },
+      {
+        "id": "review_latest_pr",
+        "name": "Summarize and optionally post review",
+        "uses": "shell.exec",
+        "needs": [
+          "draft_review"
+        ],
+        "with": {
+          "command": "set -eu\nrepo='${input.repository}'\nnumber='${steps.latest_pr.outputs.pull_requests.0.number}'\nurl='${steps.latest_pr.outputs.pull_requests.0.url}'\ntitle='${steps.latest_pr.outputs.pull_requests.0.title}'\nauthor='${steps.latest_pr.outputs.pull_requests.0.author}'\nreviews_count='${steps.reviews.outputs.count}'\nreview_body='${steps.draft_review.outputs.body}'\n\nif [ \"$reviews_count\" != \"0\" ]; then\n  echo \"orc: PR #$number already has $reviews_count review(s); skipping post\"\n  jq -n --arg repository \"$repo\" --argjson pr_number \"$number\" --arg pr_url \"$url\" --arg pr_title \"$title\" --arg pr_author \"$author\" --arg reviews_count \"$reviews_count\" '{repository: $repository, pr_number: $pr_number, pr_url: $pr_url, pr_title: $pr_title, pr_author: $pr_author, status: \"already_reviewed\", skipped: true, skip_reason: (\"PR already has \" + $reviews_count + \" review(s)\"), posted: false, review_body: null}' > \"$ORC_STEP_DIR/output.json\"\n  exit 0\nfi\n\necho \"orc: review body follows\"\nprintf '%s\\n' \"$review_body\"\nposted=false\nif [ \"${ORC_VAR_POST_REVIEW:-false}\" = \"true\" ]; then\n  echo \"orc: posting review comment to PR #$number\"\n  gh pr review \"$number\" --repo \"$repo\" --comment --body \"$review_body\"\n  echo \"orc: posted review comment\"\n  posted=true\nelse\n  echo \"orc: dry run; set factory vars.post_review=true to post the review comment\"\nfi\njq -n --arg repository \"$repo\" --argjson pr_number \"$number\" --arg pr_url \"$url\" --arg pr_title \"$title\" --arg pr_author \"$author\" --arg review_body \"$review_body\" --argjson posted \"$posted\" '{repository: $repository, pr_number: $pr_number, pr_url: $pr_url, pr_title: $pr_title, pr_author: $pr_author, status: \"review_generated\", skipped: false, skip_reason: \"\", posted: $posted, review_body: $review_body}' > \"$ORC_STEP_DIR/output.json\"\n",
           "output_file": "output.json"
         }
       }

@@ -26,12 +26,13 @@
       },
       "shell.exec": {
         "provider": "local-shell"
+      },
+      "agent.review": {
+        "provider": "claude-cli"
       }
     },
     "vars": {
-      "post_review": "false",
-      "review_skill_file": "./examples/skills/pr-review-draft.md",
-      "review_command": "claude -p \"$(cat \\\"$ORC_VAR_REVIEW_SKILL_FILE\\\")\\n\\nRepository: $REPOSITORY\\nPR: $PR_URL\\nTitle: $PR_TITLE\\nAuthor: $PR_AUTHOR\\n\\nDiff:\\n$(cat \\\"$PR_DIFF_FILE\\\")\""
+      "post_review": "false"
     },
     "secrets": {
       "GITHUB_TOKEN": "env.GITHUB_TOKEN"
