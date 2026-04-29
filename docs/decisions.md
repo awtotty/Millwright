@@ -536,3 +536,39 @@ Future language ports and SDKs are expected. Possible SDKs include Go, TypeScrip
 - Go code tends to be straightforward for humans and agents to read, modify, and repair.
 - Protocol correctness can remain anchored in JSON Schema and docs while the implementation evolves.
 - Keeping the protocol language-neutral leaves room for multiple SDKs and independent implementations.
+
+## D019 — `orc` is not a production workflow engine
+
+Status: Accepted
+
+`orc` should not become a full production workflow engine. The reference Go runner exists for local development, testing, protocol validation, dogfooding, and simple factories.
+
+Production concerns should be delegated to host workflow systems where possible, such as Convex workflow components, GitHub Actions, Temporal, Dagster, Argo, cloud worker platforms, CI systems, or custom internal orchestrators.
+
+`orc` should focus on:
+
+- protocol artifacts
+- blueprint/factory contracts
+- validation and normalization
+- capability/provider vocabulary
+- agent task structure
+- artifact/run conventions
+- bootstrap/adapter generation
+- local simulation and lightweight execution
+
+`orc` should avoid owning, at least initially:
+
+- durable retries
+- production cron scheduling
+- distributed queues
+- long-running worker orchestration
+- production-grade workflow state machines
+- complex parallel execution semantics
+- full observability infrastructure
+
+### Rationale
+
+- Existing workflow systems already solve durable execution, retries, scheduling, queues, and observability.
+- The unique value of `orc` is the autonomous software factory protocol, not another workflow engine.
+- Keeping the reference runner minimal reduces scope creep and preserves portability.
+- Bootstrap/adapters can let factories run on the workflow systems teams already use.

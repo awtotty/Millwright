@@ -24,12 +24,15 @@ A software factory executes a portable blueprint using real providers, tools, se
 Start with these files:
 
 1. `README.md`
-2. `docs/vision.md`
-3. `docs/glossary.md`
-4. `docs/decisions.md`
-5. `docs/blueprints.md`
-6. `docs/factories.md`
-7. `examples/issue-to-pr.orc.yaml`
+2. `docs/quickstart.md`
+3. `docs/agent-playbook.md`
+4. `docs/vision.md`
+5. `docs/glossary.md`
+6. `docs/decisions.md`
+7. `docs/blueprints.md`
+8. `docs/factories.md`
+9. `examples/hello-shell.orc.json`
+10. `examples/pr-review-latest-shell.md`
 
 ## Design tone
 

@@ -4,6 +4,8 @@
 
 A **software factory** is a configured automation component that accepts work, uses connected tools and agents, produces artifacts, and reports auditable results. Factories are described by portable **blueprints** and instantiated against real environments through providers, secrets, permissions, triggers, and runtime policy.
 
+`orc` is not intended to be a full production workflow engine. It should describe autonomous software factories and help bootstrap them onto existing execution systems where possible.
+
 ## Problem
 
 AI coding systems are becoming powerful, but production use tends to be ad hoc:
@@ -44,9 +46,11 @@ It should let teams and agents define:
 ## Non-goals, initially
 
 - Not a hosted SaaS first
+- Not a production workflow engine
 - Not a general-purpose workflow engine clone
+- Not a distributed queue/actor system
 - Not a single agent harness
-- Not tied to one cloud, model, CI, VCS, or programming language
+- Not tied to one cloud, model, CI, VCS, workflow engine, or programming language
 
 ## North-star demo
 

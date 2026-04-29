@@ -44,6 +44,9 @@ func InterpolateString(value string, context map[string]interface{}) (string, er
 			return match
 		}
 		expr := strings.TrimSpace(match[2 : len(match)-1])
+		if !IsOrcExpression(expr, context) {
+			return match
+		}
 		resolved, err := ResolveExpression(expr, context)
 		if err != nil {
 			firstErr = err
@@ -55,6 +58,16 @@ func InterpolateString(value string, context map[string]interface{}) (string, er
 		return "", firstErr
 	}
 	return result, nil
+}
+
+func IsOrcExpression(expr string, context map[string]interface{}) bool {
+	root := expr
+	if idx := strings.Index(root, "."); idx >= 0 {
+		root = root[:idx]
+	}
+	root = strings.TrimSpace(root)
+	_, ok := context[root]
+	return ok
 }
 
 func ResolveExpression(expr string, context map[string]interface{}) (interface{}, error) {

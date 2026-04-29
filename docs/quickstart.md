@@ -1,0 +1,114 @@
+# Quickstart
+
+This guide helps humans and agents start using the current `orc` prototype.
+
+## 1. Validate artifacts
+
+```bash
+go run ./cmd/orc validate examples/hello-shell.orc.json
+go run ./cmd/orc validate examples/hello-shell.factory.orc.json
+```
+
+Machine-readable validation:
+
+```bash
+go run ./cmd/orc validate --json examples/hello-shell.orc.json
+```
+
+## 2. Inspect artifacts
+
+```bash
+go run ./cmd/orc inspect examples/hello-shell.factory.orc.json
+go run ./cmd/orc inspect --json examples/hello-output.orc.json
+```
+
+## 3. Normalize artifacts
+
+Print canonical JSON:
+
+```bash
+go run ./cmd/orc normalize examples/issue-to-pr.orc.yaml
+```
+
+Check canonical formatting:
+
+```bash
+go run ./cmd/orc normalize --check --json examples/hello-shell.orc.json
+```
+
+Rewrite a JSON artifact in place:
+
+```bash
+go run ./cmd/orc normalize --write examples/hello-shell.orc.json
+```
+
+`--write` only supports `.json` files because canonical artifacts are JSON.
+
+## 4. Run a minimal blueprint
+
+```bash
+go run ./cmd/orc run examples/hello-shell.orc.json
+```
+
+Inspect latest run:
+
+```bash
+run=$(find .orc/runs -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
+cat "$run/run.json"
+cat "$run/events.jsonl"
+cat "$run/steps/hello/logs.txt"
+```
+
+## 5. Run with input
+
+```bash
+go run ./cmd/orc run \
+  --input '{"name":"orc"}' \
+  examples/hello-input.orc.json
+```
+
+## 6. Run through a factory
+
+```bash
+go run ./cmd/orc run examples/hello-shell.factory.orc.json
+```
+
+Factories bind blueprint capabilities to concrete providers.
+
+## 7. Dogfood PR review example
+
+See [`../examples/pr-review-latest-shell.md`](../examples/pr-review-latest-shell.md).
+
+Dry run:
+
+```bash
+go run ./cmd/orc run \
+  --input '{"repository":"OWNER/REPO"}' \
+  examples/pr-review-latest-shell.factory.orc.json
+```
+
+## Current limitations
+
+The Go implementation is a reference local runner, not a production workflow engine.
+
+Currently implemented:
+
+- JSON/YAML loading
+- validation
+- normalization
+- inspection
+- local runs
+- `shell.exec` through `local-shell`
+- expression interpolation for known roots
+- sequential topological execution
+- run records/events/logs
+
+Not implemented yet:
+
+- production cron scheduling
+- retries/durable execution
+- parallel execution
+- `for_each`
+- GitHub provider
+- pi/Claude provider
+- Convex/GitHub Actions bootstrap targets

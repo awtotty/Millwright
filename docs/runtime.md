@@ -1,8 +1,10 @@
-# Runtime
+# Reference local runner
 
-The runtime executes blueprint runs using provider bindings from a factory.
+The reference local runner executes blueprint runs using provider bindings from a factory.
 
-## Runtime responsibilities
+It is intentionally not a production workflow engine. It exists for local development, testing, protocol validation, dogfooding, and simple factories. Production scheduling, retries, durable execution, queues, and observability should be delegated to host workflow systems where possible.
+
+## Local runner responsibilities
 
 - parse blueprint and factory config
 - validate schemas
@@ -19,8 +21,7 @@ The runtime executes blueprint runs using provider bindings from a factory.
 - handle retries/timeouts/failures
 - produce final summary
 
-## Local MVP runtime
-
+## Local MVP runner
 Start with:
 
 - single-process CLI runtime
@@ -66,9 +67,15 @@ Example run layout:
 {"type":"run.completed","status":"success","time":"..."}
 ```
 
+## Scope boundary
+
+The local runner should stay minimal. It should not grow into a full workflow engine with production-grade retries, cron scheduling, distributed queues, long-running orchestration, or rich observability.
+
+Those concerns should be handled by host systems such as Convex workflow components, GitHub Actions, Temporal, Dagster, Argo, cloud workers, CI systems, or internal orchestrators.
+
 ## Open questions
 
-- Should execution semantics mirror existing engines like GitHub Actions/DAGster/Temporal, or stay minimal?
-- How important is durable/resumable execution in v0.1?
-- How should long-running agent steps stream progress?
-- How should provider failures be normalized?
+- Which host workflow systems should `orc bootstrap` target first?
+- What subset of blueprint semantics should every bootstrap target support?
+- How should provider failures be normalized across host systems?
+- How should local runner behavior differ from generated production workflow behavior?

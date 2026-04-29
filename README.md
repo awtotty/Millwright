@@ -25,6 +25,9 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 ## Repository map
 
 - [`docs/vision.md`](docs/vision.md) — product/protocol vision
+- [`docs/quickstart.md`](docs/quickstart.md) — fastest path to validate, inspect, normalize, and run examples
+- [`docs/cli.md`](docs/cli.md) — current CLI command reference
+- [`docs/agent-playbook.md`](docs/agent-playbook.md) — practical guide for coding agents working here
 - [`docs/glossary.md`](docs/glossary.md) — core terms
 - [`docs/design-principles.md`](docs/design-principles.md) — design constraints and principles
 - [`docs/agent-usability.md`](docs/agent-usability.md) — designing the protocol/repo/runtime for agent use
@@ -39,7 +42,8 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`docs/not-an-actor-system.md`](docs/not-an-actor-system.md) — guardrails against becoming a distributed actor system
 - [`docs/workpools.md`](docs/workpools.md) — workpools as runtime/deployment concerns
 - [`docs/capabilities.md`](docs/capabilities.md) — capabilities/providers model
-- [`docs/runtime.md`](docs/runtime.md) — execution runtime model
+- [`docs/runtime.md`](docs/runtime.md) — reference local runner model and scope boundary
+- [`docs/bootstrap.md`](docs/bootstrap.md) — bootstrapping factories onto existing workflow systems
 - [`docs/implementation.md`](docs/implementation.md) — initial Go implementation direction while preserving language-neutral protocol
 - [`docs/runs.md`](docs/runs.md) — runtime-generated run records and state
 - [`docs/security.md`](docs/security.md) — permissions, isolation, trust
@@ -52,6 +56,9 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`examples/empty-input-output.orc.json`](examples/empty-input-output.orc.json) — empty input/output blueprint example
 - [`examples/dependencies.orc.json`](examples/dependencies.orc.json) — explicit step dependency ordering example
 - [`examples/run-record.orc.json`](examples/run-record.orc.json) — example runtime-generated run record
+- [`examples/pr-review-latest-shell.orc.json`](examples/pr-review-latest-shell.orc.json) — executable local shell dogfood PR review blueprint
+- [`examples/pr-review-latest-shell.factory.orc.json`](examples/pr-review-latest-shell.factory.orc.json) — executable local shell dogfood PR review factory
+- [`examples/pr-review-latest-shell.md`](examples/pr-review-latest-shell.md) — dogfood setup instructions
 - [`examples/pr-review-cron.orc.json`](examples/pr-review-cron.orc.json) — future protocol-native PR review factory blueprint
 - [`examples/pr-review-cron.factory.orc.json`](examples/pr-review-cron.factory.orc.json) — future protocol-native PR review factory binding
 - [`examples/issue-to-pr.orc.yaml`](examples/issue-to-pr.orc.yaml) — optional YAML projection example

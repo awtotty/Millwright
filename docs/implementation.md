@@ -1,8 +1,10 @@
 # Implementation
 
-The initial `orc` CLI/runtime prototype is implemented in Go.
+The initial `orc` CLI/reference local runner is implemented in Go.
 
 The protocol remains language-neutral and schema-first. JSON Schema and protocol documentation define canonical behavior; the Go implementation is a reference implementation, not the protocol itself.
+
+The local runner is intentionally not a production workflow engine. It exists for local development, testing, validation, protocol dogfooding, and simple factories. Production scheduling, retries, durable execution, queues, and observability should be delegated to host workflow systems where possible.
 
 ## Why Go initially
 
@@ -66,6 +68,26 @@ internal/orc/validate.go
 
 This can split into deeper packages later if necessary.
 
+## Scope boundary
+
+The Go implementation may provide:
+
+- validation
+- normalization
+- inspection
+- lightweight local runs
+- provider adapter experiments
+- bootstrap generation for host systems
+
+It should avoid becoming responsible for:
+
+- durable retries
+- production cron scheduling
+- distributed queues
+- long-running worker orchestration
+- complex production workflow semantics
+- full observability infrastructure
+
 ## Initial CLI commands
 
 ```bash
@@ -110,5 +132,7 @@ Provider resolution behavior:
 - direct blueprint runs may use implicit local defaults such as `shell.exec -> local-shell`
 - factory runs must bind capabilities explicitly in `Factory.spec.providers`
 - unsupported providers/capabilities fail with machine-readable error codes in run status
+
+Factory vars from `Factory.spec.vars` are passed to `shell.exec` providers as environment variables prefixed with `ORC_VAR_`, e.g. `review_command` becomes `ORC_VAR_REVIEW_COMMAND`.
 
 This is the seam for local dogfooding with providers for tools such as `gh`, `pi`, `claude`, and other harnesses.

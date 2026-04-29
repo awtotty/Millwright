@@ -138,7 +138,8 @@ func CreateRun(artifactPath string, options RunOptions) (RunResult, error) {
 	}
 	bindings := providerBindings(factory)
 	registry := NewDefaultProviderRegistry()
-	if err := executeRun(blueprint, run, runDir, runPath, eventsPath, bindings, registry); err != nil {
+	factoryVars := extractFactoryVars(factory)
+	if err := executeRun(blueprint, run, runDir, runPath, eventsPath, bindings, registry, factoryVars); err != nil {
 		return result, err
 	}
 	return result, nil
@@ -271,7 +272,7 @@ func writeJSONFile(path string, value interface{}) error {
 	return os.WriteFile(path, append(data, '\n'), 0644)
 }
 
-func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPath string, bindings map[string]string, registry ProviderRegistry) error {
+func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPath string, bindings map[string]string, registry ProviderRegistry, factoryVars map[string]interface{}) error {
 	status := run["status"].(map[string]interface{})
 	status["phase"] = "running"
 	status["started_at"] = time.Now().UTC().Format(time.RFC3339)
@@ -288,7 +289,7 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 	}
 	for _, scheduledStep := range scheduled {
 		step := scheduledStep.Step
-		if err := executeStep(step, run, runDir, eventsPath, bindings, registry); err != nil {
+		if err := executeStep(step, run, runDir, eventsPath, bindings, registry, factoryVars); err != nil {
 			status["phase"] = "failed"
 			status["completed_at"] = time.Now().UTC().Format(time.RFC3339)
 			status["error"] = map[string]interface{}{
@@ -330,7 +331,7 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 	return writeJSONFile(runPath, run)
 }
 
-func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]string, registry ProviderRegistry) error {
+func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]string, registry ProviderRegistry, factoryVars map[string]interface{}) error {
 	interpolatedStep, err := interpolateStep(step, run)
 	if err != nil {
 		return err
@@ -363,7 +364,7 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 	}
 
 	with, _ := step["with"].(map[string]interface{})
-	result, err := provider.Invoke(ProviderContext{Capability: uses, StepID: stepID, RunDir: runDir, StepDir: stepDir}, with)
+	result, err := provider.Invoke(ProviderContext{Capability: uses, StepID: stepID, RunDir: runDir, StepDir: stepDir, FactoryVars: factoryVars}, with)
 	if result.Outputs == nil {
 		result.Outputs = map[string]interface{}{}
 	}
@@ -385,6 +386,15 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 	stepStatus["phase"] = "succeeded"
 	stepStatus["error"] = nil
 	return appendEvent(eventsPath, map[string]interface{}{"type": "step.completed", "step_id": stepID, "outputs": result.Outputs, "time": time.Now().UTC().Format(time.RFC3339)})
+}
+
+func extractFactoryVars(factory map[string]interface{}) map[string]interface{} {
+	if factory == nil {
+		return nil
+	}
+	spec, _ := factory["spec"].(map[string]interface{})
+	vars, _ := spec["vars"].(map[string]interface{})
+	return vars
 }
 
 func providerBindings(factory map[string]interface{}) map[string]string {

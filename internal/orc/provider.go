@@ -3,6 +3,7 @@ package orc
 import (
 	"bytes"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 )
@@ -14,10 +15,11 @@ type Provider interface {
 }
 
 type ProviderContext struct {
-	Capability string
-	StepID     string
-	RunDir     string
-	StepDir    string
+	Capability  string
+	StepID      string
+	RunDir      string
+	StepDir     string
+	FactoryVars map[string]interface{}
 }
 
 type ProviderResult struct {
@@ -83,6 +85,7 @@ func (LocalShellProvider) Invoke(ctx ProviderContext, input map[string]interface
 		}, fmt.Errorf("shell.exec requires with.command")
 	}
 	cmd := exec.Command("sh", "-c", command)
+	cmd.Env = append(os.Environ(), factoryVarsEnv(ctx.FactoryVars)...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -96,4 +99,32 @@ func (LocalShellProvider) Invoke(ctx ProviderContext, input map[string]interface
 	}
 	outputs := map[string]interface{}{"stdout": stdout.String(), "stderr": stderr.String(), "exit_code": exitCode}
 	return ProviderResult{Outputs: outputs, Artifacts: map[string]interface{}{}, Logs: stdout.String() + stderr.String()}, err
+}
+
+func factoryVarsEnv(vars map[string]interface{}) []string {
+	if len(vars) == 0 {
+		return nil
+	}
+	env := make([]string, 0, len(vars))
+	for key, value := range vars {
+		env = append(env, "ORC_VAR_"+envKey(key)+"="+fmt.Sprint(value))
+	}
+	return env
+}
+
+func envKey(key string) string {
+	var b strings.Builder
+	for _, r := range key {
+		switch {
+		case r >= 'a' && r <= 'z':
+			b.WriteRune(r - 'a' + 'A')
+		case r >= 'A' && r <= 'Z':
+			b.WriteRune(r)
+		case r >= '0' && r <= '9':
+			b.WriteRune(r)
+		default:
+			b.WriteRune('_')
+		}
+	}
+	return b.String()
 }

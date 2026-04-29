@@ -28,6 +28,17 @@ func TestProviderRegistryRequiresFactoryBinding(t *testing.T) {
 	}
 }
 
+func TestLocalShellProviderReceivesFactoryVars(t *testing.T) {
+	provider := LocalShellProvider{}
+	result, err := provider.Invoke(ProviderContext{FactoryVars: map[string]interface{}{"review_command": "hello"}}, map[string]interface{}{"command": "printf '%s' \"$ORC_VAR_REVIEW_COMMAND\""})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Outputs["stdout"] != "hello" {
+		t.Fatalf("expected factory var in env, got %#v", result.Outputs["stdout"])
+	}
+}
+
 func TestProviderRegistryRejectsUnsupportedProvider(t *testing.T) {
 	registry := NewDefaultProviderRegistry()
 	_, err := registry.Resolve("shell.exec", map[string]string{"shell.exec": "bad-shell"})
