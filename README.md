@@ -43,6 +43,7 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`docs/not-an-actor-system.md`](docs/not-an-actor-system.md) — guardrails against becoming a distributed actor system
 - [`docs/workpools.md`](docs/workpools.md) — workpools as runtime/deployment concerns
 - [`docs/capabilities.md`](docs/capabilities.md) — capabilities/providers model
+- [`docs/capability-catalog.md`](docs/capability-catalog.md) — candidate GitHub and agent capability contracts
 - [`docs/providers.md`](docs/providers.md) — provider contracts, naming, safety boundaries, and implementation guidance
 - [`docs/skills.md`](docs/skills.md) — skill references for agent capabilities and future skill artifacts
 - [`docs/runtime.md`](docs/runtime.md) — reference local runner model and scope boundary
@@ -55,6 +56,8 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`examples/issue-fixer.factory.orc.json`](examples/issue-fixer.factory.orc.json) — canonical example factory
 - [`examples/hello-shell.factory.orc.json`](examples/hello-shell.factory.orc.json) — executable local shell factory
 - [`examples/hello-shell.orc.json`](examples/hello-shell.orc.json) — minimal executable shell blueprint
+- [`examples/github-pr-latest-gh-cli.orc.json`](examples/github-pr-latest-gh-cli.orc.json) — read-only GitHub PR blueprint using `gh-cli` provider capabilities
+- [`examples/github-pr-latest-gh-cli.factory.orc.json`](examples/github-pr-latest-gh-cli.factory.orc.json) — local factory binding GitHub PR capabilities to `gh-cli`
 - [`examples/hello-input.orc.json`](examples/hello-input.orc.json) — executable shell blueprint with input interpolation
 - [`examples/hello-output.orc.json`](examples/hello-output.orc.json) — executable shell blueprint with run output materialization
 - [`examples/empty-input-output.orc.json`](examples/empty-input-output.orc.json) — empty input/output blueprint example
@@ -83,6 +86,7 @@ go run ./cmd/orc inspect ./examples/hello-shell.factory.orc.json
 go run ./cmd/orc inspect --json ./examples/hello-output.orc.json
 go run ./cmd/orc run ./examples/hello-shell.orc.json
 go run ./cmd/orc run ./examples/hello-shell.factory.orc.json
+go run ./cmd/orc run --input '{"repository":"OWNER/REPO"}' ./examples/github-pr-latest-gh-cli.factory.orc.json
 go run ./cmd/orc run --input '{"name":"orc"}' ./examples/hello-input.orc.json
 go run ./cmd/orc run ./examples/hello-output.orc.json
 go run ./cmd/orc run ./examples/dependencies.orc.json

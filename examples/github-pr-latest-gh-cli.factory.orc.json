@@ -1,0 +1,47 @@
+{
+  "$schema": "https://orc.dev/schemas/v0.1/factory.schema.json",
+  "orc": "0.1",
+  "kind": "Factory",
+  "metadata": {
+    "name": "github-pr-latest-gh-cli-local",
+    "version": "0.1.0",
+    "description": "Local factory binding read-only GitHub PR capabilities to the gh-cli provider."
+  },
+  "spec": {
+    "blueprint": {
+      "ref": "./github-pr-latest-gh-cli.orc.json"
+    },
+    "runtime": {
+      "target": "local"
+    },
+    "providers": {
+      "github.pr.list": {
+        "provider": "gh-cli"
+      },
+      "github.pr.reviews.list": {
+        "provider": "gh-cli"
+      },
+      "github.pr.diff": {
+        "provider": "gh-cli"
+      }
+    },
+    "secrets": {
+      "GITHUB_TOKEN": "env.GITHUB_TOKEN"
+    },
+    "triggers": [
+      {
+        "type": "manual",
+        "input": {},
+        "priority": 50
+      }
+    ],
+    "policy": {
+      "concurrency": 1,
+      "timeout_minutes": 10
+    },
+    "observability": {
+      "events": "local-jsonl",
+      "logs": "local-files"
+    }
+  }
+}

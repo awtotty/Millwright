@@ -37,6 +37,7 @@ type ProviderRegistry struct {
 func NewDefaultProviderRegistry() ProviderRegistry {
 	registry := ProviderRegistry{providers: map[string]Provider{}}
 	registry.Register(LocalShellProvider{})
+	registry.Register(GHCLIProvider{})
 	return registry
 }
 

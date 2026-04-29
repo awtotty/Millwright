@@ -43,6 +43,7 @@ Potential work:
 
 - Harden Go provider API.
 - Document provider naming and capability conventions.
+- Draft initial capability catalog for GitHub and agent workflows.
 - Add better structured step outputs for CLI-backed providers.
 - Improve artifact handling from provider results.
 - Add first non-shell provider experiments, likely one of:

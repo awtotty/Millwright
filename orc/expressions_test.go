@@ -45,6 +45,27 @@ func TestInterpolateStringLeavesShellParameterExpansion(t *testing.T) {
 	}
 }
 
+func TestResolveExpressionArrayIndex(t *testing.T) {
+	context := map[string]interface{}{
+		"steps": map[string]interface{}{
+			"latest_pr": map[string]interface{}{
+				"outputs": map[string]interface{}{
+					"pull_requests": []interface{}{
+						map[string]interface{}{"number": float64(123)},
+					},
+				},
+			},
+		},
+	}
+	got, err := ResolveExpression("steps.latest_pr.outputs.pull_requests.0.number", context)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != float64(123) {
+		t.Fatalf("expected PR number, got %#v", got)
+	}
+}
+
 func TestInterpolateStringMissingValue(t *testing.T) {
 	_, err := InterpolateString("hello ${input.missing}", map[string]interface{}{"input": map[string]interface{}{}})
 	if err == nil {

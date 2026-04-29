@@ -106,10 +106,11 @@ For local prototypes, clear prompt contracts may be acceptable. For production, 
 
 ## Initial built-in provider
 
-The reference local runner currently includes one built-in provider:
+The reference local runner currently includes these built-in providers:
 
 ```text
 local-shell -> shell.exec
+gh-cli      -> github.pr.list, github.pr.diff, github.pr.reviews.list
 ```
 
 `local-shell` invokes `sh -c` with the step `with.command` string. It captures built-in outputs:
@@ -140,5 +141,7 @@ Example:
   "output_file": "output.json"
 }
 ```
+
+`gh-cli` invokes the local `gh` command and uses the caller's normal GitHub CLI authentication. The initial implementation is read-only and does not support posting reviews or comments.
 
 Additional providers should be added only when they clarify protocol boundaries or significantly improve dogfooding.

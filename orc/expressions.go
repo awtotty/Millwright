@@ -88,17 +88,38 @@ func ResolveExpression(expr string, context map[string]interface{}) (interface{}
 		if part == "" {
 			return nil, fmt.Errorf("invalid expression %q", expr)
 		}
-		object, ok := current.(map[string]interface{})
-		if !ok {
+		switch value := current.(type) {
+		case map[string]interface{}:
+			next, ok := value[part]
+			if !ok {
+				return nil, fmt.Errorf("EXPRESSION_VALUE_NOT_FOUND: %s", expr)
+			}
+			current = next
+		case []interface{}:
+			index, ok := parseExpressionIndex(part)
+			if !ok || index < 0 || index >= len(value) {
+				return nil, fmt.Errorf("EXPRESSION_VALUE_NOT_FOUND: %s", expr)
+			}
+			current = value[index]
+		default:
 			return nil, fmt.Errorf("EXPRESSION_VALUE_NOT_FOUND: %s", expr)
 		}
-		next, ok := object[part]
-		if !ok {
-			return nil, fmt.Errorf("EXPRESSION_VALUE_NOT_FOUND: %s", expr)
-		}
-		current = next
 	}
 	return current, nil
+}
+
+func parseExpressionIndex(part string) (int, bool) {
+	if part == "" {
+		return 0, false
+	}
+	index := 0
+	for _, r := range part {
+		if r < '0' || r > '9' {
+			return 0, false
+		}
+		index = index*10 + int(r-'0')
+	}
+	return index, true
 }
 
 func expressionContext(run map[string]interface{}) map[string]interface{} {
