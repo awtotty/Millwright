@@ -41,6 +41,6 @@ func emptyObjectSchema() map[string]interface{} {
 	return map[string]interface{}{
 		"type":                 "object",
 		"properties":           map[string]interface{}{},
-		"additionalProperties": false,
+		"additionalProperties": true,
 	}
 }

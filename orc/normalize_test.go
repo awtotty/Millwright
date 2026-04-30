@@ -131,8 +131,8 @@ func assertEmptyObjectSchema(t *testing.T, value interface{}) {
 		t.Fatalf("expected object schema, got %#v", schema["type"])
 	}
 	additional, ok := schema["additionalProperties"].(bool)
-	if !ok || additional {
-		t.Fatalf("expected additionalProperties false, got %#v", schema["additionalProperties"])
+	if !ok || !additional {
+		t.Fatalf("expected additionalProperties true, got %#v", schema["additionalProperties"])
 	}
 	properties, ok := schema["properties"].(map[string]interface{})
 	if !ok {
