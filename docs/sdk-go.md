@@ -37,6 +37,8 @@ runner.RegisterProvider(MyProvider{})
 result, err := runner.RunFile("factory.orc.json", orc.RunOptions{})
 ```
 
+Custom providers are expected to live outside the SDK: in application code, separate Go modules, generated adapter code, or internal packages. Defining a provider should not require changing `orc` itself.
+
 `CreateRun` remains available as a convenience wrapper around the default local runner, but embedders should prefer `NewLocalRunner().RunFile(...)` when they need provider registration or runner-specific configuration.
 
 ## Provider example
@@ -61,6 +63,14 @@ func (ReviewProvider) Invoke(ctx orc.ProviderContext, input map[string]interface
         Logs: body,
     }, nil
 }
+```
+
+Register the provider before running:
+
+```go
+runner := orc.NewLocalRunner()
+runner.RegisterProvider(ReviewProvider{})
+_, err := runner.RunFile("review.factory.orc.json", orc.RunOptions{})
 ```
 
 A factory can bind a required capability to that provider:

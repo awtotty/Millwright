@@ -69,7 +69,7 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`examples/pr-review-latest-shell.orc.json`](examples/pr-review-latest-shell.orc.json) — executable local shell dogfood PR review blueprint
 - [`examples/pr-review-latest-shell.factory.orc.json`](examples/pr-review-latest-shell.factory.orc.json) — executable local shell dogfood PR review factory
 - [`examples/pr-review-latest-shell.md`](examples/pr-review-latest-shell.md) — shell-only dogfood setup instructions
-- [`examples/pr-review-latest-gh-cli.orc.json`](examples/pr-review-latest-gh-cli.orc.json) — executable PR review blueprint using `gh-cli` candidate/posting, `claude-cli` review drafting, and shell output materialization
+- [`examples/pr-review-latest-gh-cli.orc.json`](examples/pr-review-latest-gh-cli.orc.json) — executable provider-based PR review blueprint using `gh-cli` and `claude-cli`
 - [`examples/pr-review-latest-gh-cli.factory.orc.json`](examples/pr-review-latest-gh-cli.factory.orc.json) — local factory for provider-based PR review dogfood
 - [`examples/pr-review-latest-gh-cli.md`](examples/pr-review-latest-gh-cli.md) — provider-based PR review setup instructions and limitations
 - [`examples/skills/pr-review-draft.md`](examples/skills/pr-review-draft.md) — local markdown skill used by the dogfood PR review factory
@@ -92,6 +92,7 @@ go run ./cmd/orc inspect --json ./examples/hello-output.orc.json
 go run ./cmd/orc run ./examples/hello-shell.orc.json
 go run ./cmd/orc run ./examples/hello-shell.factory.orc.json
 go run ./cmd/orc run --input '{"repository":"OWNER/REPO"}' ./examples/github-pr-latest-gh-cli.factory.orc.json
+go run ./cmd/orc run --input '{"repository":"OWNER/REPO"}' ./examples/pr-review-latest-gh-cli.factory.orc.json
 go run ./cmd/orc run --input '{"name":"orc"}' ./examples/hello-input.orc.json
 go run ./cmd/orc run ./examples/hello-output.orc.json
 go run ./cmd/orc run ./examples/dependencies.orc.json
@@ -127,4 +128,4 @@ go test ./...
 
 ## Status
 
-Design phase with a schema-first protocol, an initial Go SDK, and a thin CLI/reference local runner for validation, normalization, inspection, and local factory runs.
+Prototype phase with a schema-first protocol, an initial Go SDK, a thin CLI/local runner, and a working provider-based PR review dogfood factory.

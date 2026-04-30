@@ -25,6 +25,34 @@ A factory binds those capabilities to providers in a specific environment:
 
 This keeps blueprints portable while allowing factories to choose local CLIs, hosted APIs, SDK-backed implementations, or internal services.
 
+## User-defined providers
+
+Users and teams are expected to define their own providers.
+
+Built-in providers are reference/default implementations, not the boundary of the ecosystem. Serious factories will often need providers for internal tools and services:
+
+```text
+acme-review-agent
+acme-github-app
+acme-deploy-platform
+acme-code-search
+acme-policy-approval
+acme-artifact-store
+```
+
+SDKs should expose provider interfaces and registration APIs so users can implement providers outside the `orc` repository. Adding a provider should not require modifying the SDK.
+
+Provider implementations may live in:
+
+- application code
+- separate packages/modules
+- local CLI adapters
+- host runtime adapters
+- generated bootstrap code
+- internal services
+
+The protocol cares about the capability contract and factory binding, not the provider's implementation language or packaging.
+
 ## Provider contract
 
 In the Go SDK, a provider implements:
@@ -147,4 +175,4 @@ Example:
 
 `claude-cli` invokes `claude -p` for `agent.review`. It accepts a goal, context object, and skills. Skill entries may include `{ "file": "..." }` to include a local markdown skill file. It returns the review body as `outputs.body`.
 
-Additional providers should be added only when they clarify protocol boundaries or significantly improve dogfooding.
+Additional built-in providers should be added only when they clarify protocol boundaries or significantly improve dogfooding. Most provider growth should happen outside the core SDK through user-defined providers and provider packages.

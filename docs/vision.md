@@ -1,6 +1,6 @@
 # Vision
 
-`orc` defines a protocol and bootstrapper for software factories.
+`orc` defines a protocol and bootstrapper for software factories: portable, inspectable components that coordinate deterministic tools and bounded agent work.
 
 A **software factory** is a configured automation component that accepts work, uses connected tools and agents, produces artifacts, and reports auditable results. Factories are described by portable **blueprints** and instantiated against real environments through providers, secrets, permissions, triggers, and runtime policy.
 
@@ -40,6 +40,10 @@ Because agents will often author, inspect, repair, and execute `orc` artifacts, 
 
 `orc` should be the protocol layer for autonomous, repeatable, portable software factories.
 
+The core value is not replacing TypeScript, Python, CI systems, or agent harnesses. The core value is making the factory contract explicit: inputs, outputs, capabilities, providers, skills, side effects, run records, and artifacts are all visible to humans, agents, SDKs, and host systems.
+
+Providers are intentionally open-ended. `orc` may ship useful reference providers, but users and teams should be able to define their own providers for internal tools, hosted services, agent systems, deployment platforms, policy systems, and artifact stores without modifying the SDK.
+
 It should let teams and agents define:
 
 1. **What** a factory does: blueprint
@@ -61,6 +65,25 @@ It should be easy to install, easy to inspect, and useful without requiring a ho
 ### SDKs and adapters
 
 Most product, hosted, or deeply integrated uses will likely embed `orc` through SDKs and adapters. SDKs should let existing applications and workflow systems load artifacts, validate contracts, bind providers, start runs, and emit standard run records/artifacts without shelling out to the CLI.
+
+## Current proof point
+
+The provider-based PR review dogfood example shows the intended direction:
+
+```text
+candidate    -> github.pr.review_candidate
+review       -> agent.review
+post_review  -> github.pr.review.create
+```
+
+The same work started as a large shell script. Factoring it into capabilities made the factory easier to read, safer to inspect, and easier to maintain:
+
+- GitHub-specific branching lives in `github.pr.review_candidate`, which returns a stable candidate shape.
+- Review drafting is an `agent.review` capability using a reusable review skill.
+- Posting is an explicit write capability gated by step `if` and factory config.
+- Run output is materialized directly from provider outputs.
+
+This is the intended pattern: use shell as an escape hatch, but prefer capabilities/providers when they make factory intent clearer.
 
 ## Non-goals, initially
 
