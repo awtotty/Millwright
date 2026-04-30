@@ -15,10 +15,10 @@ A factory binds those capabilities to providers in a specific environment:
 ```json
 "providers": {
   "agent.review": {
-    "provider": "claude-cli"
+    "provider": "acme-review-agent"
   },
   "github.pr.diff": {
-    "provider": "gh-cli"
+    "provider": "acme-github-app"
   }
 }
 ```
@@ -29,7 +29,7 @@ This keeps blueprints portable while allowing factories to choose local CLIs, ho
 
 Users and teams are expected to define their own providers.
 
-Built-in providers are reference/default implementations, not the boundary of the ecosystem. Serious factories will often need providers for internal tools and services:
+Built-in providers are intentionally minimal and are not the boundary of the ecosystem. Serious factories will often need providers for internal tools and services:
 
 ```text
 acme-review-agent
@@ -73,8 +73,9 @@ Provider names should identify an implementation, not a capability:
 
 ```text
 local-shell
-claude-cli
-gh-cli
+acme-review-agent
+gh-cli-command
+claude-cli-command
 pi-cli
 gsd
 internal-review-service
@@ -89,16 +90,88 @@ github.pr.diff
 github.pr.review.create
 ```
 
-## CLI-backed providers
+## CLI-loadable command providers
 
-CLI-backed providers are useful for local dogfooding and developer machines. Examples:
+The CLI can load user-defined command providers from `kind: Provider` artifacts. By default, `orc run path/to/factory.orc.json` discovers Provider artifacts in `path/to/providers/` if that directory exists.
 
-- `local-shell` invokes `sh -c`.
-- `gh-cli` could invoke `gh` for GitHub operations.
-- `claude-cli` could invoke Claude Code/Claude CLI for agent work.
+```text
+factory-dir/
+  review.factory.orc.json
+  review.orc.json
+  providers/
+    acme-review.provider.orc.json
+    acme-review-agent
+```
+
+Then this works without extra provider flags:
+
+```bash
+orc run ./factory-dir/review.factory.orc.json
+```
+
+Provider files and directories can also be supplied explicitly:
+
+```bash
+orc run \
+  --provider ./providers/acme-review.provider.orc.json \
+  --providers-dir ./more-providers \
+  ./factory.orc.json
+```
+
+Factory-local providers are registered only when no provider with the same name was already registered. Explicit SDK/CLI provider registration can override them.
+
+A minimal provider artifact:
+
+```json
+{
+  "orc": "0.1",
+  "kind": "Provider",
+  "metadata": { "name": "acme-review-agent" },
+  "spec": {
+    "implements": ["agent.review"],
+    "command": {
+      "command": "./bin/acme-review-agent",
+      "args": []
+    }
+  }
+}
+```
+
+When invoked, the runner sends a JSON request to the provider command on stdin:
+
+```json
+{
+  "capability": "agent.review",
+  "step_id": "draft_review",
+  "run_dir": ".orc/runs/...",
+  "step_dir": ".orc/runs/.../steps/draft_review",
+  "provider_config": {},
+  "factory_vars": {},
+  "input": {}
+}
+```
+
+The command writes a JSON provider result to stdout:
+
+```json
+{
+  "outputs": {},
+  "artifacts": {},
+  "logs": ""
+}
+```
+
+This keeps CLI provider extension language-neutral. Providers can be shell scripts, Go binaries, Node/Python/Rust programs, or wrappers around internal services. Non-zero exit status marks the provider invocation as failed; stderr is captured into provider logs.
+
+## CLI-backed command providers
+
+CLI-backed command providers are useful for local dogfooding and developer machines. Examples:
+
+- `gh-cli-command` invokes `gh` for GitHub operations.
+- `claude-cli-command` invokes Claude Code/Claude CLI for agent work.
 - `pi-cli` could invoke pi for local coding-agent workflows.
 
-CLI-backed providers should be explicit about:
+CLI-backed command providers should be explicit about:
 
 - required local binaries
 - authentication source
@@ -152,15 +225,15 @@ github.pr.review.create write
 
 For local prototypes, clear prompt contracts may be acceptable. For production, use provider-level permissions, read-only credentials, containers, or host workflow controls.
 
-## Initial built-in provider
+## Built-in provider
 
-The reference local runner currently includes these built-in providers:
+The reference local runner currently includes one built-in provider:
 
 ```text
 local-shell -> shell.exec
-gh-cli      -> github.pr.list, github.pr.diff, github.pr.reviews.list, github.pr.review_candidate, github.pr.review.create
-claude-cli  -> agent.review
 ```
+
+GitHub and Claude providers live in `examples/providers/` as CLI-loadable command providers rather than SDK built-ins.
 
 `local-shell` invokes `sh -c` with the step `with.command` string. It captures built-in outputs:
 
@@ -191,21 +264,4 @@ Example:
 }
 ```
 
-`gh-cli` invokes the local `gh` command and uses the caller's normal GitHub CLI authentication. It supports read capabilities and `github.pr.review.create`. Use step-level `if` gates for dry-run/skip behavior.
-
-`claude-cli` invokes the local Claude CLI for `agent.review`. By default it runs `claude -p <prompt>`. Provider config may set `command`, `args`, and `model`:
-
-```json
-"agent.review": {
-  "provider": "claude-cli",
-  "config": {
-    "command": "claude",
-    "args": ["-p"],
-    "model": "claude-sonnet-4"
-  }
-}
-```
-
-If `args` contains `{prompt}`, that placeholder is replaced in place. Otherwise the generated prompt is appended to the configured args. It accepts a goal, context object, and skills. Skill entries may include `{ "file": "..." }` to include a local markdown skill file. It returns the review body as `outputs.body`.
-
-Additional built-in providers should be added only when they clarify protocol boundaries or significantly improve dogfooding. Most provider growth should happen outside the core SDK through user-defined providers and provider packages.
+Additional built-in providers should be added only when they clarify protocol boundaries or significantly improve dogfooding. Most provider growth should happen outside the core SDK through user-defined providers, command provider artifacts, and provider packages.

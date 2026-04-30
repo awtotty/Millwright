@@ -70,6 +70,7 @@ Print a schema.
 orc schema Blueprint
 orc schema Factory
 orc schema Run
+orc schema Provider
 orc schema shared
 ```
 
@@ -78,7 +79,7 @@ orc schema shared
 Create and execute a local run.
 
 ```bash
-orc run [--input '<json>'] <blueprint-or-factory>
+orc run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>
 ```
 
 Examples:
@@ -91,6 +92,10 @@ go run ./cmd/orc run \
   examples/hello-input.orc.json
 
 go run ./cmd/orc run examples/hello-shell.factory.orc.json
+
+go run ./cmd/orc run \
+  --provider examples/providers/echo.provider.orc.json \
+  examples/providers/echo.factory.orc.json
 ```
 
 Runs are written to:
@@ -111,6 +116,8 @@ Runs are written to:
 Supported:
 
 - `shell.exec` through `local-shell`
+- factory-local command provider discovery from `providers/` next to the artifact being run
+- CLI-loadable command providers through `--provider` and `--providers-dir`
 - factory provider binding enforcement
 - expression interpolation for known roots
 - sequential topological step execution
@@ -122,4 +129,4 @@ Not supported:
 - retries
 - parallelism
 - `for_each`
-- non-shell providers
+- long-running provider daemons or plugin registries

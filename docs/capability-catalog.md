@@ -68,7 +68,7 @@ Output sketch:
 
 Provider candidates:
 
-- `gh-cli`
+- `gh-cli-command`
 - GitHub REST API provider
 - GitHub GraphQL API provider
 
@@ -223,7 +223,7 @@ Output when a review should be drafted:
 
 Provider candidates:
 
-- `gh-cli`
+- `gh-cli-command`
 - GitHub REST API provider
 - GitHub GraphQL API provider
 
@@ -255,7 +255,7 @@ Output sketch:
 
 Provider candidates:
 
-- `gh-cli`
+- `gh-cli-command`
 - GitHub REST API provider
 
 Use step-level `if` gates for dry-run/skip behavior so review creation is not invoked unless posting is intended.
@@ -333,7 +333,7 @@ Output sketch:
 
 Provider candidates:
 
-- `claude-cli`
+- `claude-cli-command`
 - `pi-cli`
 - `gsd`
 - hosted internal review agent

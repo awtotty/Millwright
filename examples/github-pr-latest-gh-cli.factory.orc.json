@@ -5,7 +5,7 @@
   "metadata": {
     "name": "github-pr-latest-gh-cli-local",
     "version": "0.1.0",
-    "description": "Local factory binding read-only GitHub PR capabilities to the gh-cli provider."
+    "description": "Local factory binding read-only GitHub PR capabilities to an example gh CLI command provider."
   },
   "spec": {
     "blueprint": {
@@ -16,13 +16,13 @@
     },
     "providers": {
       "github.pr.list": {
-        "provider": "gh-cli"
+        "provider": "gh-cli-command"
       },
       "github.pr.reviews.list": {
-        "provider": "gh-cli"
+        "provider": "gh-cli-command"
       },
       "github.pr.diff": {
-        "provider": "gh-cli"
+        "provider": "gh-cli-command"
       }
     },
     "secrets": {

@@ -145,4 +145,4 @@ Provider resolution behavior:
 
 Factory vars from `Factory.spec.vars` are passed to `shell.exec` providers as environment variables prefixed with `ORC_VAR_`, e.g. `review_command` becomes `ORC_VAR_REVIEW_COMMAND`.
 
-This is the seam for local dogfooding with providers for tools such as `gh`, `pi`, `claude`, and other harnesses.
+This is the seam for local dogfooding with command providers or SDK providers for tools such as `gh`, `pi`, `claude`, and other harnesses.

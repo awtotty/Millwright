@@ -10,6 +10,7 @@ Schemas are part of the agent interface: agents should be able to generate artif
 schemas/shared.schema.json
 schemas/blueprint.schema.json
 schemas/factory.schema.json
+schemas/provider.schema.json
 schemas/run.schema.json
 ```
 
@@ -20,7 +21,7 @@ The v0.1 schemas are intentionally useful but not overly strict. They validate t
 Validated strongly:
 
 - shared envelope fields: `orc`, `kind`, `metadata`, `spec`
-- `kind: Blueprint` vs `kind: Factory`
+- `kind: Blueprint` vs `kind: Factory` vs `kind: Provider`
 - `metadata.name`
 - `Blueprint.spec.workflow`
 - workflow step `id` and `uses`
@@ -29,6 +30,8 @@ Validated strongly:
 - `Factory.spec.blueprint`
 - `Factory.spec.runtime`
 - `Factory.spec.providers`
+- `Provider.spec.implements`
+- `Provider.spec.command`
 - `Run.spec.invocation`
 - `Run.status.phase`
 - run/step phases and error shape
@@ -65,6 +68,16 @@ Factory:
 }
 ```
 
+Provider:
+
+```json
+{
+  "$schema": "https://orc.dev/schemas/v0.1/provider.schema.json",
+  "orc": "0.1",
+  "kind": "Provider"
+}
+```
+
 ## Validation expectations
 
 Eventually the CLI should support:
@@ -75,6 +88,7 @@ orc validate ./orc.factory.json
 orc validate ./orc.blueprint.yaml
 orc schema Blueprint
 orc schema Factory
+orc schema Provider
 ```
 
 For agent usability, validation errors should include:

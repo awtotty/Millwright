@@ -43,13 +43,21 @@ type ProviderRegistry struct {
 func NewDefaultProviderRegistry() ProviderRegistry {
 	registry := ProviderRegistry{providers: map[string]Provider{}}
 	registry.Register(LocalShellProvider{})
-	registry.Register(GHCLIProvider{})
-	registry.Register(ClaudeCLIProvider{})
 	return registry
 }
 
 func (r ProviderRegistry) Register(provider Provider) {
 	r.providers[provider.Name()] = provider
+}
+
+func (r ProviderRegistry) Has(providerName string) bool {
+	return r.providers[providerName] != nil
+}
+
+func (r ProviderRegistry) RegisterIfAbsent(provider Provider) {
+	if !r.Has(provider.Name()) {
+		r.Register(provider)
+	}
 }
 
 func (r ProviderRegistry) Resolve(capability string, bindings map[string]ProviderBinding) (Provider, ProviderBinding, error) {

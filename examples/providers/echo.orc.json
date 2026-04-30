@@ -1,0 +1,44 @@
+{
+  "$schema": "https://orc.dev/schemas/v0.1/blueprint.schema.json",
+  "orc": "0.1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "command-provider-echo",
+    "version": "0.1.0",
+    "description": "Minimal blueprint using a CLI-loadable command provider."
+  },
+  "spec": {
+    "input": {
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "requires": {
+      "capabilities": ["example.echo"]
+    },
+    "workflow": [
+      {
+        "id": "echo",
+        "uses": "example.echo",
+        "with": {}
+      }
+    ],
+    "output": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["message"],
+        "additionalProperties": false
+      },
+      "values": {
+        "message": "${steps.echo.outputs.message}"
+      }
+    }
+  }
+}

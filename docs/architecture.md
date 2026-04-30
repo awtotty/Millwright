@@ -42,9 +42,9 @@ github.pr.review.create
 Factories bind those capabilities to concrete providers:
 
 ```text
-github.pr.review_candidate -> gh-cli
-agent.review               -> claude-cli
-github.pr.review.create    -> gh-cli
+github.pr.review_candidate -> gh-cli-command
+agent.review               -> claude-cli-command
+github.pr.review.create    -> gh-cli-command
 ```
 
 Teams can also bind the same capabilities to their own providers:
@@ -88,7 +88,7 @@ The CLI is the standalone local interface. The SDK is the embedding surface for 
 
 Capabilities describe intent. Providers implement that intent.
 
-Provider extension is a first-class SDK requirement. SDK users should be able to implement and register providers without modifying the SDK or this repository. Built-in providers are reference/default implementations for local use and dogfooding.
+Provider extension is a first-class SDK requirement. SDK users should be able to implement and register providers without modifying the SDK or this repository. Built-in providers should remain minimal; most provider growth should happen through command provider artifacts, user-defined SDK providers, and provider packages.
 
 Good capability boundaries make factories easier to read. For example, the PR review dogfood factory uses a domain capability:
 

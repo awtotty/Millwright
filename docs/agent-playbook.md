@@ -81,10 +81,14 @@ go run ./cmd/orc run examples/name.orc.json
 
 ### Add provider behavior
 
+For user-defined providers, prefer a CLI-loadable `kind: Provider` artifact plus a command implementation under the example or integration being added. Run it with `orc run --provider <provider-file> ...`.
+
+For built-in/reference providers:
+
 1. Update `orc/provider.go` or a new provider file.
-2. Register the provider in `NewDefaultProviderRegistry` if built in.
+2. Register the provider in `NewDefaultProviderRegistry`.
 3. Add tests.
-4. Update `docs/capabilities.md` and `docs/implementation.md`.
+4. Update provider/capability docs.
 
 ## Current executable dogfood examples
 

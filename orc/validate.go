@@ -69,6 +69,7 @@ func addSchemaResources(compiler *jsonschema.Compiler) error {
 		"https://orc.dev/schemas/v0.1/shared.schema.json":    "schemas/shared.schema.json",
 		"https://orc.dev/schemas/v0.1/blueprint.schema.json": "schemas/blueprint.schema.json",
 		"https://orc.dev/schemas/v0.1/factory.schema.json":   "schemas/factory.schema.json",
+		"https://orc.dev/schemas/v0.1/provider.schema.json":  "schemas/provider.schema.json",
 		"https://orc.dev/schemas/v0.1/run.schema.json":       "schemas/run.schema.json",
 	}
 	for id, path := range resources {
@@ -95,6 +96,8 @@ func schemaURLForKind(kind string) (string, error) {
 		return "https://orc.dev/schemas/v0.1/blueprint.schema.json", nil
 	case "Factory":
 		return "https://orc.dev/schemas/v0.1/factory.schema.json", nil
+	case "Provider":
+		return "https://orc.dev/schemas/v0.1/provider.schema.json", nil
 	case "Run":
 		return "https://orc.dev/schemas/v0.1/run.schema.json", nil
 	default:

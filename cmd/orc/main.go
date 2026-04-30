@@ -66,13 +66,29 @@ func run(args []string) error {
 	case "run":
 		runArgs := args[1:]
 		options := orc.RunOptions{}
+		providerFiles := []string{}
+		providerDirs := []string{}
 		for len(runArgs) > 0 && len(runArgs[0]) > 0 && runArgs[0][0] == '-' {
 			switch runArgs[0] {
 			case "--input":
 				if len(runArgs) < 2 {
-					return fmt.Errorf("usage: orc run [--input '<json>'] <blueprint>")
+					return fmt.Errorf("usage: orc run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>")
 				}
 				options.InputJSON = runArgs[1]
+				runArgs = runArgs[2:]
+				continue
+			case "--provider":
+				if len(runArgs) < 2 {
+					return fmt.Errorf("usage: orc run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>")
+				}
+				providerFiles = append(providerFiles, runArgs[1])
+				runArgs = runArgs[2:]
+				continue
+			case "--providers-dir":
+				if len(runArgs) < 2 {
+					return fmt.Errorf("usage: orc run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>")
+				}
+				providerDirs = append(providerDirs, runArgs[1])
 				runArgs = runArgs[2:]
 				continue
 			default:
@@ -80,12 +96,28 @@ func run(args []string) error {
 			}
 		}
 		if len(runArgs) != 1 {
-			return fmt.Errorf("usage: orc run [--input '<json>'] <blueprint>")
+			return fmt.Errorf("usage: orc run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>")
 		}
-		return orc.RunCommand(runArgs[0], options)
+		runner := orc.NewLocalRunner()
+		for _, dir := range providerDirs {
+			if err := runner.RegisterProvidersDir(dir); err != nil {
+				return err
+			}
+		}
+		for _, file := range providerFiles {
+			if err := runner.RegisterProviderFile(file); err != nil {
+				return err
+			}
+		}
+		result, err := runner.RunFile(runArgs[0], options)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("created run: %s\n", result.RunDir)
+		return nil
 	case "schema":
 		if len(args) != 2 {
-			return fmt.Errorf("usage: orc schema <Blueprint|Factory|Run|shared>")
+			return fmt.Errorf("usage: orc schema <Blueprint|Factory|Provider|Run|shared>")
 		}
 		return orc.SchemaCommand(args[1])
 	case "help", "--help", "-h":
@@ -103,8 +135,8 @@ Usage:
   orc validate [--json] <artifact>
   orc normalize [--check|--write] [--json] <artifact>
   orc inspect [--json] <artifact>
-  orc run [--input '<json>'] <blueprint-or-factory>
-  orc schema <Blueprint|Factory|Run|shared>
+  orc run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>
+  orc schema <Blueprint|Factory|Provider|Run|shared>
 
 Examples:
   orc validate examples/issue-to-pr.orc.json
@@ -116,5 +148,6 @@ Examples:
   orc inspect --json examples/hello-output.orc.json
   orc run examples/empty-input-output.orc.json
   orc run --input '{"issue_url":"https://github.com/acme/web/issues/42"}' examples/issue-to-pr.orc.json
+  orc run --provider examples/providers/echo.provider.orc.json examples/providers/echo.factory.orc.json
   orc schema Blueprint`)
 }

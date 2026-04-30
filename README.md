@@ -57,8 +57,8 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`examples/issue-fixer.factory.orc.json`](examples/issue-fixer.factory.orc.json) — canonical example factory
 - [`examples/hello-shell.factory.orc.json`](examples/hello-shell.factory.orc.json) — executable local shell factory
 - [`examples/hello-shell.orc.json`](examples/hello-shell.orc.json) — minimal executable shell blueprint
-- [`examples/github-pr-latest-gh-cli.orc.json`](examples/github-pr-latest-gh-cli.orc.json) — read-only GitHub PR blueprint using `gh-cli` provider capabilities
-- [`examples/github-pr-latest-gh-cli.factory.orc.json`](examples/github-pr-latest-gh-cli.factory.orc.json) — local factory binding GitHub PR capabilities to `gh-cli`
+- [`examples/github-pr-latest-gh-cli.orc.json`](examples/github-pr-latest-gh-cli.orc.json) — read-only GitHub PR blueprint using command-provider capabilities
+- [`examples/github-pr-latest-gh-cli.factory.orc.json`](examples/github-pr-latest-gh-cli.factory.orc.json) — local factory binding GitHub PR capabilities to an example command provider
 - [`examples/hello-input.orc.json`](examples/hello-input.orc.json) — executable shell blueprint with input interpolation
 - [`examples/hello-output.orc.json`](examples/hello-output.orc.json) — executable shell blueprint with run output materialization
 - [`examples/empty-input-output.orc.json`](examples/empty-input-output.orc.json) — empty input/output blueprint example
@@ -69,10 +69,12 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`examples/pr-review-latest-shell.orc.json`](examples/pr-review-latest-shell.orc.json) — executable local shell dogfood PR review blueprint
 - [`examples/pr-review-latest-shell.factory.orc.json`](examples/pr-review-latest-shell.factory.orc.json) — executable local shell dogfood PR review factory
 - [`examples/pr-review-latest-shell.md`](examples/pr-review-latest-shell.md) — shell-only dogfood setup instructions
-- [`examples/pr-review-latest-gh-cli.orc.json`](examples/pr-review-latest-gh-cli.orc.json) — executable provider-based PR review blueprint using `gh-cli` and `claude-cli`
+- [`examples/pr-review-latest-gh-cli.orc.json`](examples/pr-review-latest-gh-cli.orc.json) — executable provider-based PR review blueprint using example GitHub and Claude command providers
 - [`examples/pr-review-latest-gh-cli.factory.orc.json`](examples/pr-review-latest-gh-cli.factory.orc.json) — local factory for provider-based PR review dogfood
 - [`examples/pr-review-latest-gh-cli.md`](examples/pr-review-latest-gh-cli.md) — provider-based PR review setup instructions and limitations
 - [`examples/skills/pr-review-draft.md`](examples/skills/pr-review-draft.md) — local markdown skill used by the dogfood PR review factory
+- [`examples/providers/echo.provider.orc.json`](examples/providers/echo.provider.orc.json) — CLI-loadable command provider example
+- [`examples/providers/echo.factory.orc.json`](examples/providers/echo.factory.orc.json) — factory using the example command provider
 - [`examples/pr-review-cron.orc.json`](examples/pr-review-cron.orc.json) — future protocol-native PR review factory blueprint
 - [`examples/pr-review-cron.factory.orc.json`](examples/pr-review-cron.factory.orc.json) — future protocol-native PR review factory binding
 - [`examples/issue-to-pr.orc.yaml`](examples/issue-to-pr.orc.yaml) — optional YAML projection example
@@ -93,6 +95,7 @@ go run ./cmd/orc run ./examples/hello-shell.orc.json
 go run ./cmd/orc run ./examples/hello-shell.factory.orc.json
 go run ./cmd/orc run --input '{"repository":"OWNER/REPO"}' ./examples/github-pr-latest-gh-cli.factory.orc.json
 go run ./cmd/orc run --input '{"repository":"OWNER/REPO"}' ./examples/pr-review-latest-gh-cli.factory.orc.json
+go run ./cmd/orc run --provider ./examples/providers/echo.provider.orc.json ./examples/providers/echo.factory.orc.json
 go run ./cmd/orc run --input '{"name":"orc"}' ./examples/hello-input.orc.json
 go run ./cmd/orc run ./examples/hello-output.orc.json
 go run ./cmd/orc run ./examples/dependencies.orc.json
@@ -100,6 +103,7 @@ go run ./cmd/orc run --input '{"run_extra":false}' ./examples/conditionals.orc.j
 go run ./cmd/orc run ./examples/shell-output-file.orc.json
 go run ./cmd/orc run ./examples/empty-input-output.orc.json
 go run ./cmd/orc schema Blueprint
+go run ./cmd/orc schema Provider
 ```
 
 Planned commands:

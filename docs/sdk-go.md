@@ -37,7 +37,16 @@ runner.RegisterProvider(MyProvider{})
 result, err := runner.RunFile("factory.orc.json", orc.RunOptions{})
 ```
 
-Custom providers are expected to live outside the SDK: in application code, separate Go modules, generated adapter code, or internal packages. Defining a provider should not require changing `orc` itself.
+Custom providers are expected to live outside the SDK: in application code, separate Go modules, generated adapter code, internal packages, or command provider executables. Defining a provider should not require changing `orc` itself.
+
+The SDK also discovers command providers from a `providers/` directory next to the artifact passed to `RunFile`. Explicit provider registration remains available and overrides factory-local providers:
+
+```go
+runner := orc.NewLocalRunner()
+err := runner.RegisterProviderFile("providers/acme-review.provider.orc.json")
+err = runner.RegisterProvidersDir("providers")
+result, err := runner.RunFile("factory.orc.json", orc.RunOptions{})
+```
 
 `CreateRun` remains available as a convenience wrapper around the default local runner, but embedders should prefer `NewLocalRunner().RunFile(...)` when they need provider registration or runner-specific configuration.
 

@@ -5,7 +5,7 @@
   "metadata": {
     "name": "pr-review-latest-gh-cli",
     "version": "0.1.0",
-    "description": "Dogfood blueprint: review the latest GitHub PR candidate using gh-cli, claude-cli, and a shell posting step."
+    "description": "Dogfood blueprint: review the latest GitHub PR candidate using GitHub and Claude command providers."
   },
   "spec": {
     "input": {
@@ -167,7 +167,7 @@
     },
     "success": {
       "criteria": [
-        "The latest review candidate was fetched using gh-cli provider capabilities.",
+        "The latest review candidate was fetched using GitHub provider capabilities.",
         "If no review is needed, agent.review is disabled and structured output explains why.",
         "If a review is needed, a review body was drafted using agent.review.",
         "If factory vars.post_review=true, the review was posted to GitHub."

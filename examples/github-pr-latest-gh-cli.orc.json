@@ -5,7 +5,7 @@
   "metadata": {
     "name": "github-pr-latest-gh-cli",
     "version": "0.1.0",
-    "description": "Read-only GitHub PR example using gh-cli provider capabilities."
+    "description": "Read-only GitHub PR example using GitHub command-provider capabilities."
   },
   "spec": {
     "input": {

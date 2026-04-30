@@ -12,6 +12,11 @@ func TestValidateExamples(t *testing.T) {
 		"examples/issue-fixer.factory.orc.json",
 		"examples/run-record.orc.json",
 		"examples/empty-input-output.orc.json",
+		"examples/providers/echo.provider.orc.json",
+		"examples/providers/gh-cli.provider.orc.json",
+		"examples/providers/claude-cli.provider.orc.json",
+		"examples/providers/echo.orc.json",
+		"examples/providers/echo.factory.orc.json",
 	}
 
 	for _, example := range examples {

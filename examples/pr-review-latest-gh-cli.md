@@ -5,9 +5,9 @@ This is a provider-based variant of the local PR review dogfood factory.
 It uses providers for candidate selection and review drafting:
 
 ```text
-github.pr.review_candidate -> gh-cli
-agent.review               -> claude-cli
-github.pr.review.create    -> gh-cli, gated by post_review
+github.pr.review_candidate -> gh-cli-command
+agent.review               -> claude-cli-command
+github.pr.review.create    -> gh-cli-command, gated by post_review
 ```
 
 The domain-specific `github.pr.review_candidate` capability keeps common GitHub branching out of generic workflow control flow. It returns a stable shape whether a review candidate is found or not.
@@ -18,6 +18,8 @@ The domain-specific `github.pr.review_candidate` capability keeps common GitHub 
 examples/pr-review-latest-gh-cli.orc.json
 examples/pr-review-latest-gh-cli.factory.orc.json
 examples/skills/pr-review-draft.md
+examples/providers/gh-cli.provider.orc.json
+examples/providers/claude-cli.provider.orc.json
 ```
 
 ## Behavior
@@ -56,7 +58,7 @@ The factory configures the Claude provider explicitly:
 
 ```json
 "agent.review": {
-  "provider": "claude-cli",
+  "provider": "claude-cli-command",
   "config": {
     "command": "claude",
     "args": ["-p"]
@@ -106,7 +108,7 @@ The `agent.review` step references the local skill file directly:
 ]
 ```
 
-This is a prototype skill-resolution convention for the `claude-cli` provider. Future providers may resolve portable skill refs through factory skill bindings or provider-native skill systems.
+This is a prototype skill-resolution convention for the `claude-cli-command` provider. Future providers may resolve portable skill refs through factory skill bindings or provider-native skill systems.
 
 ## Post the review
 

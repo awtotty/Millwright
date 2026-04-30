@@ -23,10 +23,10 @@
     },
     "providers": {
       "github.pr.list": {
-        "provider": "gh-cli"
+        "provider": "gh-cli-command"
       },
       "github.pr.reviews.list": {
-        "provider": "gh-cli"
+        "provider": "gh-cli-command"
       },
       "data.filter": {
         "provider": "builtin-data"
@@ -38,7 +38,7 @@
         }
       },
       "github.pr.review.create": {
-        "provider": "gh-cli"
+        "provider": "gh-cli-command"
       }
     },
     "secrets": {

@@ -12,6 +12,8 @@ func SchemaPathForKind(kind string) (string, error) {
 		return "schemas/blueprint.schema.json", nil
 	case "Factory":
 		return "schemas/factory.schema.json", nil
+	case "Provider":
+		return "schemas/provider.schema.json", nil
 	case "Run":
 		return "schemas/run.schema.json", nil
 	case "shared", "Shared":

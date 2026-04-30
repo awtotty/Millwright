@@ -30,7 +30,7 @@ github.pr.review.create
 Intended providers:
 
 ```text
-gh-cli       -> GitHub PR list/review operations
+gh-cli-command       -> GitHub PR list/review operations
 builtin-data -> deterministic filtering
 pi           -> agent.review
 ```
@@ -38,7 +38,7 @@ pi           -> agent.review
 Not implemented in the current runtime:
 
 - schedule trigger execution
-- `gh-cli` provider
+- `gh-cli-command` provider
 - `pi` provider
 - `data.filter` provider
 - `agent.review` capability

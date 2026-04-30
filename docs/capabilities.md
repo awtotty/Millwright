@@ -209,11 +209,11 @@ Current built-in provider:
 local-shell implements shell.exec
 ```
 
-This is intentionally small. It is enough to dogfood local deterministic providers and prepare adapters for tools such as `gh`, `pi`, `claude`, and other agent/data/tool harnesses.
+This is intentionally small. It is enough to dogfood local deterministic providers and command-provider adapters for tools such as `gh`, `pi`, `claude`, and other agent/data/tool harnesses.
 
 ## Provider declaration shape
 
-A future provider artifact could look like:
+A command provider artifact can look like:
 
 ```json
 {

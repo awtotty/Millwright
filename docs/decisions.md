@@ -407,9 +407,9 @@ Runtime invokes providers during steps
 
 Capability contracts should eventually define input schema, output schema, permissions, side effects, artifacts, mode, and normalized errors.
 
-Provider declarations should eventually define implemented capabilities, configuration schema, required secrets, runtime requirements, and provider metadata.
+Provider declarations should define implemented capabilities, command adapter metadata, configuration schema, required secrets, runtime requirements, and provider metadata as those needs mature.
 
-For v0.1, standalone `Capability` and `Provider` artifacts are optional/future. The protocol will rely on documented capability names and factory-level provider bindings.
+For v0.1, standalone `Capability` artifacts remain optional/future. `Provider` artifacts are supported for CLI-loadable command providers.
 
 ### Rationale
 
@@ -686,3 +686,34 @@ Fallbacks should remain small and predictable. They are intended to support opti
 - Keeps providers free of generic `enabled` flags.
 - Supports direct run output mapping from provider outputs.
 - Avoids reintroducing final shell summarization steps only to handle missing values.
+
+## D024 — Provider artifacts define CLI-loadable command providers
+
+Status: Accepted
+
+The CLI/local runner should support user-defined providers without requiring SDK modification or a custom CLI build. A `kind: Provider` artifact can define a command adapter for one or more capabilities.
+
+```json
+{
+  "orc": "0.1",
+  "kind": "Provider",
+  "metadata": { "name": "acme-review-agent" },
+  "spec": {
+    "implements": ["agent.review"],
+    "command": {
+      "command": "./bin/acme-review-agent",
+      "args": []
+    }
+  }
+}
+```
+
+The runner discovers Provider artifacts in a `providers/` directory next to the artifact being run, and explicit provider flags/SDK registration can override or extend that set. It invokes command providers with a JSON request on stdin and expects a JSON provider result on stdout. This keeps provider implementations language-neutral and usable in local, Docker, VM, and CI environments.
+
+### Rationale
+
+- Keeps the CLI a thin wrapper around SDK primitives while preserving extensibility.
+- Allows teams to ship providers alongside blueprints/factories as self-contained factory bundles.
+- Avoids Go plugins, SDK forks, and hardcoded provider lists.
+- Works with shell scripts, binaries, and wrappers around internal services.
+- Supports local and VM-based factory execution without becoming a hosted platform.

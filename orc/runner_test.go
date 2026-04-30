@@ -1,6 +1,7 @@
 package orc
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -37,6 +38,70 @@ func TestLocalRunnerRunFileUsesDefaultProviders(t *testing.T) {
 	status := run["status"].(map[string]interface{})
 	if got := status["phase"]; got != "succeeded" {
 		t.Fatalf("expected succeeded phase, got %#v", got)
+	}
+}
+
+func TestLocalRunnerRunFileLoadsFactoryLocalProviders(t *testing.T) {
+	dir := t.TempDir()
+	providersDir := filepath.Join(dir, "providers")
+	if err := os.MkdirAll(providersDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	scriptPath := filepath.Join(providersDir, "echo-provider.sh")
+	if err := os.WriteFile(scriptPath, []byte("#!/usr/bin/env sh\ncat >/dev/null\nprintf '%s\\n' '{\"outputs\":{\"message\":\"factory local\"},\"artifacts\":{},\"logs\":\"ok\"}'\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	providerPath := filepath.Join(providersDir, "echo.provider.orc.json")
+	if err := writeJSONFile(providerPath, map[string]interface{}{
+		"orc":      "0.1",
+		"kind":     "Provider",
+		"metadata": map[string]interface{}{"name": "factory-local-echo"},
+		"spec": map[string]interface{}{
+			"implements": []interface{}{"test.echo"},
+			"command":    map[string]interface{}{"command": "./echo-provider.sh"},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	blueprintPath := filepath.Join(dir, "blueprint.orc.json")
+	if err := writeJSONFile(blueprintPath, map[string]interface{}{
+		"orc":      "0.1",
+		"kind":     "Blueprint",
+		"metadata": map[string]interface{}{"name": "factory-local-provider"},
+		"spec": map[string]interface{}{
+			"workflow": []interface{}{map[string]interface{}{"id": "echo", "uses": "test.echo", "with": map[string]interface{}{}}},
+			"output": map[string]interface{}{
+				"schema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{"message": map[string]interface{}{"type": "string"}}, "required": []interface{}{"message"}, "additionalProperties": false},
+				"values": map[string]interface{}{"message": "${steps.echo.outputs.message}"},
+			},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	factoryPath := filepath.Join(dir, "factory.orc.json")
+	if err := writeJSONFile(factoryPath, map[string]interface{}{
+		"orc":      "0.1",
+		"kind":     "Factory",
+		"metadata": map[string]interface{}{"name": "factory-local-provider"},
+		"spec": map[string]interface{}{
+			"blueprint": map[string]interface{}{"ref": "./blueprint.orc.json"},
+			"runtime":   map[string]interface{}{"target": "local"},
+			"providers": map[string]interface{}{"test.echo": map[string]interface{}{"provider": "factory-local-echo"}},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	runner := NewLocalRunner()
+	result, err := runner.RunFile(factoryPath, RunOptions{RunsRoot: filepath.Join(t.TempDir(), ".orc", "runs"), Now: fixedRunTime()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	run := loadTestArtifact(t, result.RunPath)
+	output := run["status"].(map[string]interface{})["output"].(map[string]interface{})
+	if got := output["message"]; got != "factory local" {
+		t.Fatalf("expected factory-local provider output, got %#v", output)
 	}
 }
 
