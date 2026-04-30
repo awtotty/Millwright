@@ -717,3 +717,65 @@ The runner discovers Provider artifacts in a `providers/` directory next to the 
 - Avoids Go plugins, SDK forks, and hardcoded provider lists.
 - Works with shell scripts, binaries, and wrappers around internal services.
 - Supports local and VM-based factory execution without becoming a hosted platform.
+
+## D025 — Command provider working directory and environment
+
+Status: Accepted
+
+Command providers support `cwd` and `env` configuration from two sources:
+
+1. **Provider artifact** (`spec.command.cwd`, `spec.command.env`): base configuration that ships with the provider definition.
+2. **Factory provider binding config** (`config.cwd`, `config.env`): operational overrides that are environment-specific.
+
+Priority order for environment variables: process environment < provider artifact `env` < factory config `env`.
+
+Priority order for working directory: provider artifact `cwd` < factory config `cwd`.
+
+Relative `cwd` paths in provider artifacts are resolved from the provider file location. Relative `cwd` paths in factory config are resolved from the run directory.
+
+### Rationale
+
+- Provider artifacts define defaults that work in typical environments.
+- Factory config allows per-environment overrides without modifying the provider artifact.
+- Process environment is always the base; providers and config add on top.
+- Different resolution bases make sense: provider paths are relative to the provider file, config paths are relative to the working directory of the run.
+
+## D026 — Default output schemas allow additional properties
+
+Status: Accepted
+
+When a blueprint does not declare an explicit `output.schema`, the runtime defaults to `{"type": "object", "additionalProperties": true}`. This allows output materialization to work without requiring authors to declare every output field in a schema.
+
+When explicit `output.schema` fields are declared, they are validated strictly against that schema.
+
+### Rationale
+
+- Most local blueprints use `output.values` to map step outputs into run output without specifying a full JSON Schema.
+- Defaulting to `additionalProperties: false` made simple blueprints fail at runtime when their output contained any key not declared in a schema they never wrote.
+- The principle: be permissive by default, strict when explicit.
+
+## D027 — Capability naming uses domain.resource.operation
+
+Status: Accepted
+
+Capability names follow the pattern `domain.resource.operation`:
+
+- **Domain**: the system or scope (`github`, `agent`, `shell`, `orc`, `git`, `fs`).
+- **Resource**: the primary noun (`pr`, `issue`, `comment`, `review`).
+- **Operation**: the action (`list`, `get`, `create`, `diff`, `exec`).
+
+Rules:
+
+- One or two levels for generic/built-in capabilities: `shell.exec`, `agent.review`.
+- Three levels for domain-specific capabilities: `github.pr.list`.
+- Avoid four or more levels — use a domain-specific composite instead: `github.pr.review_candidate` not `github.pr.review.candidate`.
+- Use `orc.` for protocol-level capabilities: `orc.invocation.create`.
+- Separate read and write operations so side effects are explicit.
+
+Provider names identify an implementation, not a capability: `gh-cli`, `claude-cli`, `pi-cli`. Provider names should be short, hyphenated, and implementation-specific.
+
+### Rationale
+
+- Consistent naming makes blueprints readable and providers discoverable.
+- Separating read/write capabilities makes side effects visible at the capability name level.
+- Collapsing deep nesting into composite operations keeps expression references short and prevents complex conditional branching for common domain patterns.

@@ -25,7 +25,7 @@ github.pr.review.create
 Potential providers:
 
 ```text
-gh-cli-command -> GitHub PR list/review operations
+gh-cli -> GitHub PR list/review operations
 builtin-data    -> deterministic filtering
 pi              -> agent.review
 ```

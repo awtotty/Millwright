@@ -131,12 +131,30 @@ func (p *CommandProvider) Invoke(ctx ProviderContext, input map[string]interface
 	defer cancel()
 
 	cmd := exec.CommandContext(invokeCtx, p.command, p.args...)
-	if p.cwd != "" {
-		cmd.Dir = p.cwd
+
+	// Working directory: provider artifact cwd, then factory config cwd overlay.
+	cwd := p.cwd
+	if configCwd, ok := stringInput(ctx.ProviderConfig, "cwd"); ok && configCwd != "" {
+		cwd = configCwd
 	}
+	if cwd != "" && !filepath.IsAbs(cwd) {
+		cwd = filepath.Join(ctx.RunDir, cwd)
+	}
+	if cwd != "" {
+		cmd.Dir = cwd
+	}
+
+	// Environment: start with process env, overlay provider artifact env, then factory config env.
 	cmd.Env = os.Environ()
 	for key, value := range p.env {
 		cmd.Env = append(cmd.Env, key+"="+value)
+	}
+	if configEnv, ok := ctx.ProviderConfig["env"].(map[string]interface{}); ok {
+		for key, value := range configEnv {
+			if str, ok := value.(string); ok {
+				cmd.Env = append(cmd.Env, key+"="+str)
+			}
+		}
 	}
 	cmd.Stdin = bytes.NewReader(requestData)
 	var stdout, stderr bytes.Buffer

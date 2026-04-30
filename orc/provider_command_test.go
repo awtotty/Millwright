@@ -101,6 +101,118 @@ func TestCommandProviderTimeoutFromProviderArtifact(t *testing.T) {
 	}
 }
 
+func TestCommandProviderArtifactEnvAndCwd(t *testing.T) {
+	dir := t.TempDir()
+	scriptPath := filepath.Join(dir, "provider.sh")
+	// Script outputs cwd and an env var as JSON using jq
+	script := "#!/usr/bin/env sh\njq -n --arg cwd \"$(pwd)\" --arg env_val \"${TEST_ORC_ENV}\" '{outputs:{cwd:$cwd,env_val:$env_val},artifacts:{},logs:\"\"}'\n"
+	if err := os.WriteFile(scriptPath, []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	provider := &CommandProvider{
+		name:       "test-env",
+		implements: map[string]bool{"test.env": true},
+		command:    scriptPath,
+		cwd:        dir,
+		env:        map[string]string{"TEST_ORC_ENV": "from-artifact"},
+	}
+	result, err := provider.Invoke(ProviderContext{Capability: "test.env", StepDir: dir}, map[string]interface{}{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if result.Outputs["env_val"] != "from-artifact" {
+		t.Fatalf("expected env_val from artifact, got: %v", result.Outputs["env_val"])
+	}
+	if result.Outputs["cwd"] != dir {
+		t.Fatalf("expected cwd from artifact, got: %v", result.Outputs["cwd"])
+	}
+}
+
+func TestCommandProviderConfigEnvOverlay(t *testing.T) {
+	dir := t.TempDir()
+	scriptPath := filepath.Join(dir, "provider.sh")
+	script := "#!/usr/bin/env sh\njq -n --arg env_val \"${TEST_ORC_ENV}\" '{outputs:{env_val:$env_val},artifacts:{},logs:\"\"}'\n"
+	if err := os.WriteFile(scriptPath, []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	// Factory config env overlays provider artifact env (same key overrides)
+	provider := &CommandProvider{
+		name:       "test-env",
+		implements: map[string]bool{"test.env": true},
+		command:    scriptPath,
+		env:        map[string]string{"TEST_ORC_ENV": "from-artifact"},
+	}
+	result, err := provider.Invoke(ProviderContext{
+		Capability:     "test.env",
+		StepDir:        dir,
+		ProviderConfig: map[string]interface{}{"env": map[string]interface{}{"TEST_ORC_ENV": "from-config"}},
+	}, map[string]interface{}{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if result.Outputs["env_val"] != "from-config" {
+		t.Fatalf("expected env_val from config overlay, got: %v", result.Outputs["env_val"])
+	}
+}
+
+func TestCommandProviderConfigCwdOverridesArtifactCwd(t *testing.T) {
+	dir := t.TempDir()
+	scriptPath := filepath.Join(dir, "provider.sh")
+	script := "#!/usr/bin/env sh\njq -n --arg cwd \"$(pwd)\" '{outputs:{cwd:$cwd},artifacts:{},logs:\"\"}'\n"
+	if err := os.WriteFile(scriptPath, []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	otherDir := t.TempDir()
+	provider := &CommandProvider{
+		name:       "test-cwd",
+		implements: map[string]bool{"test.cwd": true},
+		command:    scriptPath,
+		cwd:        dir,
+	}
+	result, err := provider.Invoke(ProviderContext{
+		Capability:     "test.cwd",
+		RunDir:         dir,
+		StepDir:        dir,
+		ProviderConfig: map[string]interface{}{"cwd": otherDir},
+	}, map[string]interface{}{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if result.Outputs["cwd"] != otherDir {
+		t.Fatalf("expected cwd from config, got: %v", result.Outputs["cwd"])
+	}
+}
+
+func TestCommandProviderConfigCwdRelativePath(t *testing.T) {
+	dir := t.TempDir()
+	subDir := filepath.Join(dir, "subdir")
+	if err := os.MkdirAll(subDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	scriptPath := filepath.Join(dir, "provider.sh")
+	script := "#!/usr/bin/env sh\njq -n --arg cwd \"$(pwd)\" '{outputs:{cwd:$cwd},artifacts:{},logs:\"\"}'\n"
+	if err := os.WriteFile(scriptPath, []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	provider := &CommandProvider{
+		name:       "test-cwd-rel",
+		implements: map[string]bool{"test.cwd": true},
+		command:    scriptPath,
+	}
+	result, err := provider.Invoke(ProviderContext{
+		Capability:     "test.cwd",
+		RunDir:         dir,
+		StepDir:        dir,
+		ProviderConfig: map[string]interface{}{"cwd": "subdir"},
+	}, map[string]interface{}{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if result.Outputs["cwd"] != subDir {
+		t.Fatalf("expected cwd resolved to %s, got: %v", subDir, result.Outputs["cwd"])
+	}
+}
+
 func TestNewCommandProviderFromFile(t *testing.T) {
 	path, err := FindRepoFile("examples/command-provider-echo/providers/echo.provider.orc.json")
 	if err != nil {

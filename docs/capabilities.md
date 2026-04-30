@@ -63,10 +63,7 @@ A provider binding is the factory-level mapping from a required capability to a 
 {
   "providers": {
     "shell.exec": {
-      "provider": "local-shell",
-      "config": {
-        "cwd": "${workspace.repo}"
-      }
+      "provider": "local-shell"
     },
     "agent.code": {
       "provider": "pi",

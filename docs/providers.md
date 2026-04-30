@@ -69,26 +69,19 @@ type Provider interface {
 
 ## Naming
 
-Provider names should identify an implementation, not a capability:
+Provider names identify an implementation, not a capability:
 
 ```text
 local-shell
-acme-review-agent
-gh-cli-command
-claude-cli-command
+gh-cli
+claude-cli
 pi-cli
-gsd
-internal-review-service
+acme-review-agent
 ```
 
-Capabilities should identify intent:
+Provider names should be short, hyphenated, and implementation-specific. Avoid naming providers after capabilities.
 
-```text
-shell.exec
-agent.review
-github.pr.diff
-github.pr.review.create
-```
+Capability names use namespaced, operation-oriented names like `github.pr.list` or `agent.review`. See [capability-catalog.md](capability-catalog.md) for full naming conventions.
 
 ## CLI-loadable command providers
 
@@ -137,6 +130,43 @@ A minimal provider artifact:
 }
 ```
 
+### Working directory
+
+A provider artifact may set `spec.command.cwd` to control the working directory for command invocation:
+
+```json
+{
+  "spec": {
+    "command": {
+      "command": "./review-agent",
+      "cwd": "./repo"
+    }
+  }
+}
+```
+
+Relative paths are resolved from the provider artifact file location. This is useful when a provider needs to run in a specific directory (such as a repository checkout).
+
+### Environment variables
+
+A provider artifact may set `spec.command.env` to pass environment variables to the command:
+
+```json
+{
+  "spec": {
+    "command": {
+      "command": "./agent-wrapper",
+      "env": {
+        "AGENT_MODEL": "claude-sonnet-4",
+        "LOG_LEVEL": "info"
+      }
+    }
+  }
+}
+```
+
+Environment variables from the provider artifact are appended to the process environment. Factory provider binding config may also set `env`, which overlays the artifact-level values.
+
 When invoked, the runner sends a JSON request to the provider command on stdin:
 
 ```json
@@ -169,8 +199,8 @@ If a command provider fails, times out, emits empty stdout, or emits invalid JSO
 
 CLI-backed command providers are useful for local dogfooding and developer machines. Examples:
 
-- `gh-cli-command` invokes `gh` for GitHub operations.
-- `claude-cli-command` invokes Claude Code/Claude CLI for agent work.
+- `gh-cli` invokes `gh` for GitHub operations.
+- `claude-cli` invokes Claude Code/Claude CLI for agent work.
 - `pi-cli` could invoke pi for local coding-agent workflows.
 
 CLI-backed command providers should be explicit about:
@@ -202,20 +232,34 @@ When a step invokes `agent.review`, the runtime passes only that binding's `conf
 
 Provider config is not a secret store. Secret material should use factory secret bindings and host/runtime secret mechanisms.
 
-Command providers may use `timeout_seconds` in the factory provider binding config to limit a specific capability invocation:
+### Command provider config
+
+For command providers, factory binding config supports these keys:
+
+- `timeout_seconds`: overrides the provider artifact's default timeout for this capability invocation
+- `cwd`: overrides the working directory for the command. Relative paths are resolved from the run directory.
+- `env`: a string map of environment variables that overlay the provider artifact's `env` and the process environment
+
+Example:
 
 ```json
 "providers": {
   "agent.review": {
     "provider": "acme-review-agent",
     "config": {
-      "timeout_seconds": 600
+      "timeout_seconds": 600,
+      "cwd": "./repo",
+      "env": {
+        "AGENT_MODEL": "review-large"
+      }
     }
   }
 }
 ```
 
-A Provider artifact's `spec.command.timeout_seconds` may also set a default timeout for that command provider. Factory binding config takes precedence.
+Priority order for environment variables: process environment < provider artifact `env` < factory config `env`.
+
+Priority order for working directory: provider artifact `cwd` < factory config `cwd`.
 
 ## SDK/API-backed providers
 

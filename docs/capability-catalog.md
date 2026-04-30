@@ -10,26 +10,70 @@ Blueprint step uses capability -> Factory binds capability to provider -> Runtim
 
 ## Naming conventions
 
-Use namespaced, operation-oriented names:
+Use namespaced, operation-oriented capability names:
 
 ```text
 <domain>.<resource>.<operation>
 ```
 
+- **Domain**: the system or scope providing the capability (`github`, `agent`, `shell`, `orc`, `git`, `fs`, `db`, `slack`)
+- **Resource**: the primary noun the capability operates on (`pr`, `issue`, `comment`, `review`)
+- **Operation**: the action being performed (`list`, `get`, `create`, `diff`, `exec`)
+
 Examples:
 
 ```text
 github.pr.list
-github.pr.diff
-github.pr.review.create
+shell.exec
 agent.review
+agent.code
+fs.read
+fs.write
 ```
 
-Prefer separating read and write capabilities so side effects are explicit.
+### Namespacing rules
+
+- One or two levels are acceptable for generic or built-in capabilities: `shell.exec`, `agent.review`
+- Three levels are typical for domain-specific capabilities: `github.pr.list`, `github.pr.diff`
+- Avoid four or more levels — if you need them, consider whether a domain-specific capability can collapse the nesting: `github.pr.review_candidate` instead of `github.pr.review.candidate`
+- Use `orc.` as the domain for protocol-level capabilities: `orc.invocation.create`
+
+### Operation naming
+
+- Use lowercase, dot-separated names
+- Prefer concrete verbs: `list`, `get`, `create`, `diff`, `review`
+- Separate read and write operations so side effects are explicit: `github.pr.diff` (read) vs `github.pr.review.create` (write)
+- Domain-specific composite operations are acceptable when they prevent complex control flow in blueprints: `github.pr.review_candidate`
+
+### Provider naming
+
+Provider names identify an implementation, not a capability:
 
 ```text
-github.pr.diff           read-only
-github.pr.review.create  mutates GitHub
+local-shell
+gh-cli
+claude-cli
+pi-cli
+acme-review-agent
+```
+
+Provider names should be short, hyphenated, and implementation-specific. Avoid naming providers after capabilities.
+
+### Capability aliases and portability
+
+Concrete/vendor-domain names are acceptable early:
+
+```text
+github.issue.read
+github.pr.create
+linear.issue.read
+```
+
+More abstract aliases may be introduced later as cross-provider conventions emerge:
+
+```text
+issue.read
+pull_request.create
 ```
 
 ## GitHub PR capabilities
@@ -68,7 +112,7 @@ Output sketch:
 
 Provider candidates:
 
-- `gh-cli-command`
+- `gh-cli`
 - GitHub REST API provider
 - GitHub GraphQL API provider
 
@@ -223,7 +267,7 @@ Output when a review should be drafted:
 
 Provider candidates:
 
-- `gh-cli-command`
+- `gh-cli`
 - GitHub REST API provider
 - GitHub GraphQL API provider
 
@@ -255,7 +299,7 @@ Output sketch:
 
 Provider candidates:
 
-- `gh-cli-command`
+- `gh-cli`
 - GitHub REST API provider
 
 Use step-level `if` gates for dry-run/skip behavior so review creation is not invoked unless posting is intended.
@@ -333,7 +377,7 @@ Output sketch:
 
 Provider candidates:
 
-- `claude-cli-command`
+- `claude-cli`
 - `pi-cli`
 - `gsd`
 - hosted internal review agent

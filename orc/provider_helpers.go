@@ -40,6 +40,14 @@ func durationInput(input map[string]interface{}, key string) time.Duration {
 	return 0
 }
 
+func stringInput(input map[string]interface{}, key string) (string, bool) {
+	if input == nil {
+		return "", false
+	}
+	value, ok := input[key].(string)
+	return value, ok
+}
+
 func stringSliceInput(input map[string]interface{}, key string) []string {
 	raw, ok := input[key].([]interface{})
 	if !ok {

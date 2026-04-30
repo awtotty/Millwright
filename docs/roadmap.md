@@ -16,9 +16,9 @@ The local runner should stay small, portable, and useful. `orc` should not becom
 The current dogfood milestone is working:
 
 ```text
-candidate    -> github.pr.review_candidate  -> gh-cli-command
-review       -> agent.review                -> claude-cli-command
-post_review  -> github.pr.review.create     -> gh-cli-command
+candidate    -> github.pr.review_candidate  -> gh-cli
+review       -> agent.review                -> claude-cli
+post_review  -> github.pr.review.create     -> gh-cli
 ```
 
 This is the strongest proof point so far. It shows that factories become easier to understand and maintain when shell scripts are factored into capabilities/providers with stable outputs.
@@ -31,21 +31,16 @@ Lessons captured:
 - Fallback expressions support optional step outputs without skipped-step defaults.
 - Shell remains useful as an escape hatch, but provider capabilities should be preferred when they clarify intent.
 
-## v0.1 — Protocol, Go SDK, and local runner
+## v0.1 — Protocol, Go SDK, and local runner ✅ Done
 
 Focus: make the basic model concrete and dogfoodable.
 
-Status: mostly achieved for the prototype.
-
 - JSON schemas for core artifacts:
-  - Blueprint
-  - Factory
-  - Run
-  - shared envelope/types
+  - Blueprint, Factory, Run, Provider, shared envelope/types
 - Canonical examples in JSON.
-- Optional YAML projection examples.
-- Go SDK package.
-- Thin Go CLI wrapper.
+- Optional YAML projection support.
+- Go SDK package `orc/`.
+- Thin Go CLI wrapper `cmd/orc/`.
 - Standalone local runner:
   - local run directory layout
   - invocation/run/output records
@@ -54,95 +49,40 @@ Status: mostly achieved for the prototype.
   - minimal step `if`
   - interpolation and fallback expressions
   - output materialization
-- Initial provider interface.
-- Built-in/local providers:
-  - `local-shell` for `shell.exec`
-- CLI-loadable command providers.
-- Example command providers:
-  - `gh-cli-command` for GitHub PR capabilities
-  - `claude-cli-command` for `agent.review`
-- Dogfood examples, especially provider-based local PR review.
+- Provider interface and registry.
+- Built-in `local-shell` provider for `shell.exec`.
+- CLI-loadable command providers with JSON stdin/stdout protocol.
+- Factory-local provider discovery from `providers/` directory.
+- Provider config, timeout, error diagnostics.
+- Example command providers: `gh-cli`, `claude-cli`.
+- Dogfood PR review factory.
 
-## v0.2 — Provider/API hardening and CLI-loadable providers
+## v0.2 — Provider hardening and CLI-loadable providers ✅ Done
 
 Focus: make providers and local factory runs more reliable and extensible without turning the runner into a platform.
 
-Primary milestone:
+- CLI-loadable command providers from provider definition files.
+- Factory-local provider discovery from `providers/` directory.
+- JSON stdin/stdout command provider protocol.
+- Provider artifact schema validation.
+- Provider config: `timeout_seconds`, `cwd`, `env` with factory overlay.
+- Command provider timeout, cancellation, error diagnostics.
+- SDK provider registration without modifying internals.
+- Documented capability naming conventions.
+- Documented provider naming conventions.
+- Self-contained example bundles (blueprint + factory + providers + skills).
 
-- **CLI-loadable command providers**: allow `orc run` to register user-defined providers from provider definition files, without requiring users to modify the SDK or build a custom CLI.
+## v0.3 — Local DX and stability (current)
 
-Why this matters:
+Focus: improve local developer experience, error messages, and reliability for real factory use.
 
-- Local factories should be able to use team/internal providers from files in a repo.
-- Docker/VM/CI factory environments should be able to include provider executables alongside blueprints/factories.
-- The CLI should remain a thin wrapper over SDK primitives while staying as extensible as SDK embedding for language-neutral provider implementations.
-
-Expected shape:
-
-```bash
-orc run ./factory.orc.json
-
-# Optional explicit overrides/additional providers:
-orc run \
-  --provider ./providers/acme-review.provider.orc.json \
-  --providers-dir ./providers \
-  ./factory.orc.json
-```
-
-A minimal provider definition should describe a command adapter:
-
-```json
-{
-  "orc": "0.1",
-  "kind": "Provider",
-  "metadata": { "name": "acme-review-agent" },
-  "spec": {
-    "implements": ["agent.review"],
-    "command": {
-      "command": "./bin/acme-review-agent",
-      "args": []
-    }
-  }
-}
-```
-
-By default, the runner should discover Provider artifacts in a `providers/` directory next to the artifact being run. The command provider should use JSON stdin/stdout so implementations can be written in any language.
-
-Additional v0.2 work:
-
-- Harden Go provider API.
-- Ensure SDK provider extension works without modifying SDK internals.
-- Document provider naming and capability conventions.
-- Promote selected capability contracts from sketches toward stable docs.
-- Improve provider error normalization.
-- Continue provider configuration support:
-  - working directory
-  - model/flags for agent providers
-  - environment controls
-- Continue timeout/cancellation support beyond command-provider `timeout_seconds`.
-- Improve artifact handling from provider results.
-- Add more provider experiments if they clarify boundaries:
-  - `pi-cli`
-  - `gsd`
-  - GitHub API provider independent of `gh`
-- Clarify secret handling responsibilities for local vs hosted usage.
-
-## v0.3 — First host adapter/bootstrap target
-
-Focus: prove that `orc` artifacts can be hosted by an existing execution system.
-
-Candidate targets:
-
-- Convex workflow adapter
-- GitHub Actions bootstrap generator
-- Docker/Compose local service scaffold
-
-Expected outputs:
-
-- host-specific generated files or adapter code
-- documented mapping from orc concepts to host concepts
-- clear unsupported-feature behavior
-- examples showing the same blueprint/factory intent running outside the local CLI runner
+- Better `orc run` output: show step progress, summary, output path.
+- Better error messages: provider resolution failures, missing capabilities, config problems.
+- Command provider relative path resolution docs and UX (the `./` prefix convention).
+- Default output schema fix (allow additional properties when no schema declared).
+- Input validation improvements.
+- Provider `cwd` and `env` documentation and examples.
+- CLI `validate` should work from any directory (schema discovery).
 
 ## v0.4 — TypeScript SDK
 
@@ -155,6 +95,34 @@ Potential work:
 - Provider interface for JS/TS runtimes.
 - Adapter helpers for Convex or Node-based services.
 - Examples that compile to canonical JSON artifacts.
+
+## v0.5 — First host adapter/bootstrap target
+
+Focus: prove that `orc` artifacts can be hosted by an existing execution system.
+
+Candidate targets:
+
+- GitHub Actions bootstrap generator
+- Convex workflow adapter
+- Docker/Compose local service scaffold
+
+Expected outputs:
+
+- host-specific generated files or adapter code
+- documented mapping from orc concepts to host concepts
+- clear unsupported-feature behavior
+- examples showing the same blueprint/factory intent running outside the local CLI runner
+
+## Deferred
+
+These items were part of v0.2 planning but are deferred until dogfooding demands them:
+
+- More provider experiments (`pi-cli`, `gsd`, GitHub API provider independent of `gh`)
+- Artifact handling from provider results (large outputs, file artifacts)
+- Secret handling responsibilities for local vs hosted usage
+- Capability contract artifacts (`kind: Capability`)
+- Skill bindings and `kind: Skill` artifacts
+- Provider packages and registries
 
 ## Later
 

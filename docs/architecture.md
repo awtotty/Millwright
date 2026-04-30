@@ -42,9 +42,9 @@ github.pr.review.create
 Factories bind those capabilities to concrete providers:
 
 ```text
-github.pr.review_candidate -> gh-cli-command
-agent.review               -> claude-cli-command
-github.pr.review.create    -> gh-cli-command
+github.pr.review_candidate -> gh-cli
+agent.review               -> claude-cli
+github.pr.review.create    -> gh-cli
 ```
 
 Teams can also bind the same capabilities to their own providers:
