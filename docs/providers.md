@@ -65,7 +65,7 @@ type Provider interface {
 }
 ```
 
-`ProviderContext` includes the capability, step ID, run directories, and factory vars. `ProviderResult` contains structured outputs, artifact references, and logs.
+`ProviderContext` includes the capability, step ID, run directories, factory vars, and the provider binding's `config` object for the capability being invoked. `ProviderResult` contains structured outputs, artifact references, and logs.
 
 ## Naming
 
@@ -106,6 +106,26 @@ CLI-backed providers should be explicit about:
 - working directory behavior
 - stdout/stderr handling
 - whether they may mutate external state
+
+## Provider config
+
+Factory provider bindings may include provider-specific non-secret config:
+
+```json
+"providers": {
+  "agent.review": {
+    "provider": "acme-review-agent",
+    "config": {
+      "model": "review-large",
+      "endpoint": "https://agents.internal.example"
+    }
+  }
+}
+```
+
+When a step invokes `agent.review`, the runtime passes only that binding's `config` object to the provider as `ProviderContext.ProviderConfig`. Providers should not depend on seeing unrelated provider bindings.
+
+Provider config is not a secret store. Secret material should use factory secret bindings and host/runtime secret mechanisms.
 
 ## SDK/API-backed providers
 
@@ -173,6 +193,19 @@ Example:
 
 `gh-cli` invokes the local `gh` command and uses the caller's normal GitHub CLI authentication. It supports read capabilities and `github.pr.review.create`. Use step-level `if` gates for dry-run/skip behavior.
 
-`claude-cli` invokes `claude -p` for `agent.review`. It accepts a goal, context object, and skills. Skill entries may include `{ "file": "..." }` to include a local markdown skill file. It returns the review body as `outputs.body`.
+`claude-cli` invokes the local Claude CLI for `agent.review`. By default it runs `claude -p <prompt>`. Provider config may set `command`, `args`, and `model`:
+
+```json
+"agent.review": {
+  "provider": "claude-cli",
+  "config": {
+    "command": "claude",
+    "args": ["-p"],
+    "model": "claude-sonnet-4"
+  }
+}
+```
+
+If `args` contains `{prompt}`, that placeholder is replaced in place. Otherwise the generated prompt is appended to the configured args. It accepts a goal, context object, and skills. Skill entries may include `{ "file": "..." }` to include a local markdown skill file. It returns the review body as `outputs.body`.
 
 Additional built-in providers should be added only when they clarify protocol boundaries or significantly improve dogfooding. Most provider growth should happen outside the core SDK through user-defined providers and provider packages.

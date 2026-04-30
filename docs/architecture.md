@@ -78,10 +78,11 @@ The CLI is the standalone local interface. The SDK is the embedding surface for 
 6. Schedule steps using explicit `needs` dependencies.
 7. Evaluate simple step `if` predicates.
 8. Resolve step capabilities to providers through Factory bindings.
-9. Invoke providers and capture step outputs/logs/artifacts.
-10. Materialize final run output from `Blueprint.spec.output.values`.
-11. Validate final output against `Blueprint.spec.output.schema`.
-12. Persist final run state and events.
+9. Pass the matched provider binding config to the provider context.
+10. Invoke providers and capture step outputs/logs/artifacts.
+11. Materialize final run output from `Blueprint.spec.output.values`.
+12. Validate final output against `Blueprint.spec.output.schema`.
+13. Persist final run state and events.
 
 ## Provider/capability design
 

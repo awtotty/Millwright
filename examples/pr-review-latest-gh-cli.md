@@ -52,6 +52,28 @@ Authenticated/local Claude CLI configured for:
 claude -p "Say hello"
 ```
 
+The factory configures the Claude provider explicitly:
+
+```json
+"agent.review": {
+  "provider": "claude-cli",
+  "config": {
+    "command": "claude",
+    "args": ["-p"]
+  }
+}
+```
+
+To use a different wrapper command or model, edit this provider config. For example:
+
+```json
+"config": {
+  "command": "claude",
+  "args": ["-p"],
+  "model": "claude-sonnet-4"
+}
+```
+
 ## Dry run
 
 By default, `post_review` is false, so the factory does not post the generated review.

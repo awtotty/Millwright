@@ -278,7 +278,7 @@ func writeJSONFile(path string, value interface{}) error {
 	return os.WriteFile(path, append(data, '\n'), 0644)
 }
 
-func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPath string, bindings map[string]string, registry ProviderRegistry, factoryVars map[string]interface{}) error {
+func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}) error {
 	status := run["status"].(map[string]interface{})
 	status["phase"] = "running"
 	status["started_at"] = time.Now().UTC().Format(time.RFC3339)
@@ -337,7 +337,7 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 	return writeJSONFile(runPath, run)
 }
 
-func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]string, registry ProviderRegistry, factoryVars map[string]interface{}) error {
+func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}) error {
 	stepID := stepString(step, "id")
 	stepDir := filepath.Join(runDir, "steps", stepID)
 	if err := os.MkdirAll(stepDir, 0755); err != nil {
@@ -379,7 +379,7 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 	steps[stepID] = stepStatus
 	_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.started", "step_id": stepID, "time": time.Now().UTC().Format(time.RFC3339)})
 
-	provider, err := registry.Resolve(uses, bindings)
+	provider, binding, err := registry.Resolve(uses, bindings)
 	if err != nil {
 		stepStatus["phase"] = "failed"
 		stepStatus["completed_at"] = time.Now().UTC().Format(time.RFC3339)
@@ -389,7 +389,7 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 	}
 
 	with, _ := step["with"].(map[string]interface{})
-	result, err := provider.Invoke(ProviderContext{Capability: uses, StepID: stepID, RunDir: runDir, StepDir: stepDir, FactoryVars: factoryVars}, with)
+	result, err := provider.Invoke(ProviderContext{Capability: uses, StepID: stepID, RunDir: runDir, StepDir: stepDir, FactoryVars: factoryVars, ProviderConfig: binding.Config}, with)
 	if result.Outputs == nil {
 		result.Outputs = map[string]interface{}{}
 	}
@@ -422,22 +422,36 @@ func extractFactoryVars(factory map[string]interface{}) map[string]interface{} {
 	return vars
 }
 
-func providerBindings(factory map[string]interface{}) map[string]string {
+func providerBindingNames(factory map[string]interface{}) map[string]string {
+	bindings := providerBindings(factory)
+	if bindings == nil {
+		return nil
+	}
+	names := map[string]string{}
+	for capability, binding := range bindings {
+		names[capability] = binding.Provider
+	}
+	return names
+}
+
+func providerBindings(factory map[string]interface{}) map[string]ProviderBinding {
 	if factory == nil {
 		return nil
 	}
 	spec, _ := factory["spec"].(map[string]interface{})
 	providers, _ := spec["providers"].(map[string]interface{})
-	bindings := map[string]string{}
+	bindings := map[string]ProviderBinding{}
 	for capability, raw := range providers {
 		binding, ok := raw.(map[string]interface{})
 		if !ok {
 			continue
 		}
 		provider, _ := binding["provider"].(string)
-		if provider != "" {
-			bindings[capability] = provider
+		if provider == "" {
+			continue
 		}
+		config, _ := binding["config"].(map[string]interface{})
+		bindings[capability] = ProviderBinding{Provider: provider, Config: config}
 	}
 	return bindings
 }

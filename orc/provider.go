@@ -17,17 +17,23 @@ type Provider interface {
 }
 
 type ProviderContext struct {
-	Capability  string
-	StepID      string
-	RunDir      string
-	StepDir     string
-	FactoryVars map[string]interface{}
+	Capability     string
+	StepID         string
+	RunDir         string
+	StepDir        string
+	FactoryVars    map[string]interface{}
+	ProviderConfig map[string]interface{}
 }
 
 type ProviderResult struct {
 	Outputs   map[string]interface{}
 	Artifacts map[string]interface{}
 	Logs      string
+}
+
+type ProviderBinding struct {
+	Provider string
+	Config   map[string]interface{}
 }
 
 type ProviderRegistry struct {
@@ -46,28 +52,28 @@ func (r ProviderRegistry) Register(provider Provider) {
 	r.providers[provider.Name()] = provider
 }
 
-func (r ProviderRegistry) Resolve(capability string, bindings map[string]string) (Provider, error) {
-	providerName := ""
+func (r ProviderRegistry) Resolve(capability string, bindings map[string]ProviderBinding) (Provider, ProviderBinding, error) {
+	binding := ProviderBinding{}
 	if bindings != nil {
-		providerName = bindings[capability]
-		if providerName == "" {
-			return nil, &ProviderResolutionError{Code: "MISSING_PROVIDER_BINDING", Message: fmt.Sprintf("missing provider binding for capability %s", capability)}
+		binding = bindings[capability]
+		if binding.Provider == "" {
+			return nil, ProviderBinding{}, &ProviderResolutionError{Code: "MISSING_PROVIDER_BINDING", Message: fmt.Sprintf("missing provider binding for capability %s", capability)}
 		}
 	} else if capability == "shell.exec" {
-		providerName = "local-shell"
+		binding.Provider = "local-shell"
 	}
 
-	if providerName == "" {
-		return nil, &ProviderResolutionError{Code: "UNSUPPORTED_CAPABILITY", Message: fmt.Sprintf("unsupported capability %s", capability)}
+	if binding.Provider == "" {
+		return nil, ProviderBinding{}, &ProviderResolutionError{Code: "UNSUPPORTED_CAPABILITY", Message: fmt.Sprintf("unsupported capability %s", capability)}
 	}
-	provider := r.providers[providerName]
+	provider := r.providers[binding.Provider]
 	if provider == nil {
-		return nil, &ProviderResolutionError{Code: "UNSUPPORTED_PROVIDER", Message: fmt.Sprintf("unsupported provider %s for capability %s", providerName, capability)}
+		return nil, ProviderBinding{}, &ProviderResolutionError{Code: "UNSUPPORTED_PROVIDER", Message: fmt.Sprintf("unsupported provider %s for capability %s", binding.Provider, capability)}
 	}
 	if !provider.Supports(capability) {
-		return nil, &ProviderResolutionError{Code: "UNSUPPORTED_PROVIDER", Message: fmt.Sprintf("provider %s does not support capability %s", providerName, capability)}
+		return nil, ProviderBinding{}, &ProviderResolutionError{Code: "UNSUPPORTED_PROVIDER", Message: fmt.Sprintf("provider %s does not support capability %s", binding.Provider, capability)}
 	}
-	return provider, nil
+	return provider, binding, nil
 }
 
 type LocalShellProvider struct{}

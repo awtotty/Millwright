@@ -13,8 +13,11 @@ func (testProvider) Supports(capability string) bool { return capability == "tes
 
 func (testProvider) Invoke(ctx ProviderContext, input map[string]interface{}) (ProviderResult, error) {
 	return ProviderResult{
-		Outputs: map[string]interface{}{"message": input["message"]},
-		Logs:    "test provider invoked",
+		Outputs: map[string]interface{}{
+			"message": input["message"],
+			"config":  ctx.ProviderConfig,
+		},
+		Logs: "test provider invoked",
 	}, nil
 }
 
@@ -62,7 +65,12 @@ func TestLocalRunnerFactoryBindingUsesRegisteredProvider(t *testing.T) {
 			"blueprint": map[string]interface{}{"ref": "./blueprint.orc.json"},
 			"runtime":   map[string]interface{}{"target": "local"},
 			"providers": map[string]interface{}{
-				"test.echo": map[string]interface{}{"provider": "test-provider"},
+				"test.echo": map[string]interface{}{
+					"provider": "test-provider",
+					"config": map[string]interface{}{
+						"prefix": "configured",
+					},
+				},
 			},
 		},
 	}); err != nil {
@@ -81,5 +89,10 @@ func TestLocalRunnerFactoryBindingUsesRegisteredProvider(t *testing.T) {
 	step := steps["echo"].(map[string]interface{})
 	if got := step["provider"]; got != "test-provider" {
 		t.Fatalf("expected factory-bound provider, got %#v", got)
+	}
+	outputs := step["outputs"].(map[string]interface{})
+	config := outputs["config"].(map[string]interface{})
+	if got := config["prefix"]; got != "configured" {
+		t.Fatalf("expected provider config in context, got %#v", config)
 	}
 }

@@ -153,7 +153,7 @@ Target-specific fields may be added under `runtime`:
 }
 ```
 
-The keys are capability names requested by the blueprint. The `provider` value names a concrete provider available to the runtime.
+The keys are capability names requested by the blueprint. The `provider` value names a concrete provider available to the runtime. The optional `config` object is provider-specific non-secret configuration; the runtime passes only the matched capability binding's config to the invoked provider.
 
 ## Secrets
 

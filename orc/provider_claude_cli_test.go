@@ -19,12 +19,52 @@ func TestClaudeCLIProviderSupportsAgentReview(t *testing.T) {
 
 func TestDefaultProviderRegistryResolvesClaudeCLI(t *testing.T) {
 	registry := NewDefaultProviderRegistry()
-	provider, err := registry.Resolve("agent.review", map[string]string{"agent.review": "claude-cli"})
+	provider, _, err := registry.Resolve("agent.review", map[string]ProviderBinding{"agent.review": {Provider: "claude-cli"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if provider.Name() != "claude-cli" {
 		t.Fatalf("expected claude-cli, got %s", provider.Name())
+	}
+}
+
+func TestClaudeCLIProviderUsesProviderConfig(t *testing.T) {
+	old := runClaudeCommand
+	defer func() { runClaudeCommand = old }()
+	var gotCommand string
+	var gotArgs []string
+	runClaudeCommand = func(command string, args ...string) (string, string, error) {
+		gotCommand = command
+		gotArgs = append([]string{}, args...)
+		return "review body", "", nil
+	}
+
+	result, err := ClaudeCLIProvider{}.Invoke(ProviderContext{ProviderConfig: map[string]interface{}{
+		"command": "custom-claude",
+		"args":    []interface{}{"--print", "{prompt}"},
+		"model":   "review-model",
+	}}, map[string]interface{}{"goal": "Review this."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotCommand != "custom-claude" {
+		t.Fatalf("expected custom command, got %q", gotCommand)
+	}
+	if len(gotArgs) < 4 || gotArgs[0] != "--print" || gotArgs[len(gotArgs)-2] != "--model" || gotArgs[len(gotArgs)-1] != "review-model" {
+		t.Fatalf("unexpected claude args: %#v", gotArgs)
+	}
+	if !strings.Contains(gotArgs[1], "Review this.") {
+		t.Fatalf("expected prompt placeholder replacement, got %#v", gotArgs)
+	}
+	if result.Outputs["body"] != "review body" {
+		t.Fatalf("expected review body output, got %#v", result.Outputs)
+	}
+}
+
+func TestClaudePromptArgsDefaultsToPrintPrompt(t *testing.T) {
+	args := claudePromptArgs(nil, "hello")
+	if len(args) != 2 || args[0] != "-p" || args[1] != "hello" {
+		t.Fatalf("unexpected default args: %#v", args)
 	}
 }
 

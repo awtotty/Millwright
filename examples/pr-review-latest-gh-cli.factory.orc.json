@@ -19,7 +19,11 @@
         "provider": "gh-cli"
       },
       "agent.review": {
-        "provider": "claude-cli"
+        "provider": "claude-cli",
+        "config": {
+          "command": "claude",
+          "args": ["-p"]
+        }
       },
       "shell.exec": {
         "provider": "local-shell"

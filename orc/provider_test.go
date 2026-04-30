@@ -7,7 +7,7 @@ import (
 
 func TestDefaultProviderRegistryResolvesImplicitLocalShell(t *testing.T) {
 	registry := NewDefaultProviderRegistry()
-	provider, err := registry.Resolve("shell.exec", nil)
+	provider, _, err := registry.Resolve("shell.exec", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -18,7 +18,7 @@ func TestDefaultProviderRegistryResolvesImplicitLocalShell(t *testing.T) {
 
 func TestProviderRegistryRequiresFactoryBinding(t *testing.T) {
 	registry := NewDefaultProviderRegistry()
-	_, err := registry.Resolve("shell.exec", map[string]string{})
+	_, _, err := registry.Resolve("shell.exec", map[string]ProviderBinding{})
 	if err == nil {
 		t.Fatal("expected missing provider binding")
 	}
@@ -89,7 +89,7 @@ func TestLocalShellProviderRejectsNonObjectOutputFile(t *testing.T) {
 
 func TestProviderRegistryRejectsUnsupportedProvider(t *testing.T) {
 	registry := NewDefaultProviderRegistry()
-	_, err := registry.Resolve("shell.exec", map[string]string{"shell.exec": "bad-shell"})
+	_, _, err := registry.Resolve("shell.exec", map[string]ProviderBinding{"shell.exec": {Provider: "bad-shell"}})
 	if err == nil {
 		t.Fatal("expected unsupported provider")
 	}

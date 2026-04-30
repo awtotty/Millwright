@@ -125,7 +125,7 @@ func inspectFactory(artifact map[string]interface{}, result *InspectResult) {
 			}
 		}
 	}
-	result.Providers = providerBindings(artifact)
+	result.Providers = providerBindingNames(artifact)
 	if triggers, ok := spec["triggers"].([]interface{}); ok {
 		for _, raw := range triggers {
 			trigger, ok := raw.(map[string]interface{})

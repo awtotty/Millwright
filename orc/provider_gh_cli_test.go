@@ -13,7 +13,7 @@ func TestGHCLIProviderSupportsPRCapabilities(t *testing.T) {
 
 func TestDefaultProviderRegistryResolvesGHCLI(t *testing.T) {
 	registry := NewDefaultProviderRegistry()
-	provider, err := registry.Resolve("github.pr.list", map[string]string{"github.pr.list": "gh-cli"})
+	provider, _, err := registry.Resolve("github.pr.list", map[string]ProviderBinding{"github.pr.list": {Provider: "gh-cli"}})
 	if err != nil {
 		t.Fatal(err)
 	}

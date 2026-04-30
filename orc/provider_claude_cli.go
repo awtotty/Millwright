@@ -26,7 +26,7 @@ func (ClaudeCLIProvider) Invoke(ctx ProviderContext, input map[string]interface{
 	if err != nil {
 		return ProviderResult{}, err
 	}
-	stdout, stderr, err := runClaudePrompt(prompt)
+	stdout, stderr, err := runClaudePrompt(ctx.ProviderConfig, prompt)
 	outputs := map[string]interface{}{
 		"body":      stdout,
 		"summary":   firstNonEmptyLine(stdout),
@@ -99,13 +99,55 @@ func collectSkillText(input map[string]interface{}) string {
 	return strings.Join(parts, "\n\n")
 }
 
-func runClaudePrompt(prompt string) (string, string, error) {
-	cmd := exec.Command("claude", "-p", prompt)
+func runClaudePrompt(config map[string]interface{}, prompt string) (string, string, error) {
+	command := optionalStringInput(config, "command", "claude")
+	args := claudePromptArgs(config, prompt)
+	return runClaudeCommand(command, args...)
+}
+
+var runClaudeCommand = func(command string, args ...string) (string, string, error) {
+	cmd := exec.Command(command, args...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	err := cmd.Run()
 	return stdout.String(), stderr.String(), err
+}
+
+func stringSliceInput(input map[string]interface{}, key string) []string {
+	raw, ok := input[key].([]interface{})
+	if !ok {
+		return nil
+	}
+	values := []string{}
+	for _, item := range raw {
+		value, ok := item.(string)
+		if ok {
+			values = append(values, value)
+		}
+	}
+	return values
+}
+
+func claudePromptArgs(config map[string]interface{}, prompt string) []string {
+	args := stringSliceInput(config, "args")
+	if len(args) == 0 {
+		args = []string{"-p"}
+	}
+	hasPromptPlaceholder := false
+	for i, arg := range args {
+		if strings.Contains(arg, "{prompt}") {
+			hasPromptPlaceholder = true
+			args[i] = strings.ReplaceAll(arg, "{prompt}", prompt)
+		}
+	}
+	if !hasPromptPlaceholder {
+		args = append(args, prompt)
+	}
+	if model := optionalStringInput(config, "model", ""); strings.TrimSpace(model) != "" {
+		args = append(args, "--model", model)
+	}
+	return args
 }
 
 func firstNonEmptyLine(value string) string {
