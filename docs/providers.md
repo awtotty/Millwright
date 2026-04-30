@@ -130,6 +130,14 @@ A minimal provider artifact:
 }
 ```
 
+### Relative command paths
+
+When the command path contains a path separator (`/`), it is resolved relative to the provider artifact file. For example, if the provider file is at `providers/gh-cli.provider.orc.json` and the command is `"./gh-cli-provider.sh"`, the runner looks for `providers/gh-cli-provider.sh`.
+
+When the command path has no separator (e.g. `"gh"`), it is resolved using the system `PATH`. This is useful for system-installed tools like `gh`, `git`, or `node`.
+
+**Common pitfall:** a plain filename like `"my-script.sh"` will be resolved via PATH, not relative to the provider file. Use `"./my-script.sh"` for scripts in the same directory.
+
 ### Working directory
 
 A provider artifact may set `spec.command.cwd` to control the working directory for command invocation:

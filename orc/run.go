@@ -293,14 +293,43 @@ func formatSchemaError(err error) string {
 	msg = strings.Replace(msg, "https://orc.dev/schemas/v0.1/shared.schema.json#/", "", -1)
 	// Make common jsonschema messages more actionable.
 	if strings.Contains(msg, "missing properties") {
-		// Extract property names from the error.
 		if idx := strings.Index(msg, "missing properties:"); idx >= 0 {
 			detail := msg[idx:]
 			return "required field(s) missing: " + strings.TrimPrefix(detail, "missing properties:")
 		}
 	}
 	if strings.Contains(msg, "additionalProperties") || strings.Contains(msg, "additional properties") {
-		return "unexpected field in input or output - check your field names against the schema"
+		return "unexpected field in input or output — check your field names against the schema"
+	}
+	// Type mismatches: "expected integer, but got string" etc.
+	if strings.Contains(msg, "/type:") {
+		// jsonschema format: "jsonschema: '/count' does not validate with input#/properties/count/type: expected integer, but got string"
+		var path string
+		if idx := strings.Index(msg, "jsonschema: '"); idx >= 0 {
+			path = msg[idx+len("jsonschema: '"):]
+			if endIdx := strings.Index(path, "'"); endIdx >= 0 {
+				path = path[:endIdx]
+			}
+		}
+		var detail string
+		if idx := strings.Index(msg, "/type: "); idx >= 0 {
+			detail = msg[idx+len("/type: "):]
+		}
+		if detail == "" {
+			detail = msg
+		}
+		if path != "" && path != "/" {
+			return "type mismatch at " + path + ": " + detail
+		}
+		return "type mismatch: " + detail
+	}
+	// Pattern/enum/format mismatches.
+	if strings.Contains(msg, "does not validate with") {
+		// Generic format: strip the jsonschema internals.
+		parts := strings.SplitN(msg, ": ", 2)
+		if len(parts) == 2 {
+			return parts[1]
+		}
 	}
 	return msg
 }

@@ -72,18 +72,18 @@ Focus: make providers and local factory runs more reliable and extensible withou
 - Documented provider naming conventions.
 - Self-contained example bundles (blueprint + factory + providers + skills).
 
-## v0.3 — Local DX and stability (current) ✅ In progress
+## v0.3 — Local DX and stability ✅ Done
 
 Focus: improve local developer experience, error messages, and reliability for real factory use.
 
-- ✅ Better `orc run` output: step progress with RUN/OK/FAIL/SKIP labels, duration, final summary with output.
-- ✅ Better error messages: provider resolution failures with actionable suggestions, input validation with human-readable missing fields, `--input` type errors with examples.
-- ✅ Embedded schemas: `orc validate` and `orc schema` work from any directory without requiring `schemas/` on disk.
-- ✅ Default output schema fix: additional properties allowed when no explicit output schema is declared.
-- ✅ Provider `cwd` and `env` config: factory binding config overlays provider artifact defaults.
-- Documentation: command provider relative path convention (`./` prefix for relative paths), provider `cwd`/`env` examples.
-- Documentation: CLI usage guide with step progress output examples.
-- Input validation error readability improvements for more jsonschema cases.
+- Step progress output: RUN/OK/FAIL/SKIP labels with duration on stderr, final result on stdout.
+- `StepLogger(w io.Writer)` SDK function for reusable progress formatting.
+- Better error messages: provider resolution with actionable suggestions, input validation with human-readable type mismatch and missing field errors, `--input` examples, unknown schema kind suggestions.
+- Embedded schemas: `orc validate` and `orc schema` work from any directory without requiring `schemas/` on disk.
+- Default output schema fix: `additionalProperties: true` when no explicit output schema is declared.
+- Provider `cwd` and `env` config: factory binding config overlays provider artifact defaults.
+- Command provider relative path documentation: `./` prefix convention for scripts next to the provider file.
+- CLI usage guide with step progress examples and error reference table.
 
 ## v0.4 — TypeScript SDK
 
