@@ -33,20 +33,18 @@ To receive step progress callbacks during execution:
 
 ```go
 result, err := runner.RunFile("factory.orc.json", orc.RunOptions{
-    StepFunc: func(event orc.StepEvent) {
-        switch event.Phase {
-        case "running":
-            fmt.Println("RUN", event.StepID, event.Uses)
-        case "succeeded":
-            fmt.Println("OK ", event.StepID, event.Uses, event.Duration)
-        case "failed":
-            fmt.Println("FAIL", event.StepID, event.Uses, event.Error)
-        case "skipped":
-            fmt.Println("SKIP", event.StepID, event.Uses)
-        }
-    },
+    StepFunc: orc.StepLogger(os.Stderr),
 })
 ```
+
+`StepLogger` writes progress to an `io.Writer`. Pass `os.Stderr` for the standard CLI format, `io.Discard` to suppress progress, or a custom writer for integration. You can also provide your own `StepFunc` for custom handling:
+
+```go
+result, err := runner.RunFile("factory.orc.json", orc.RunOptions{
+    StepFunc: func(event orc.StepEvent) {
+        log.Println(event.StepID, event.Phase, event.Uses, event.Duration)
+    },
+})
 
 For custom providers:
 

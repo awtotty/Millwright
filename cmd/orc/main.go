@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"time"
 
 	"github.com/orc-protocol/orc-protocol/orc"
 )
@@ -111,18 +110,7 @@ func run(args []string) error {
 				return err
 			}
 		}
-		options.StepFunc = func(event orc.StepEvent) {
-			switch event.Phase {
-			case "running":
-				fmt.Fprintf(os.Stderr, "  RUN   %s %s\n", event.StepID, event.Uses)
-			case "succeeded":
-				fmt.Fprintf(os.Stderr, "  OK    %s %s (%s)\n", event.StepID, event.Uses, event.Duration.Round(time.Millisecond))
-			case "failed":
-				fmt.Fprintf(os.Stderr, "  FAIL  %s %s (%s): %s\n", event.StepID, event.Uses, event.Duration.Round(time.Millisecond), event.Error)
-			case "skipped":
-				fmt.Fprintf(os.Stderr, "  SKIP  %s %s\n", event.StepID, event.Uses)
-			}
-		}
+		options.StepFunc = orc.StepLogger(os.Stderr)
 		result, err := runner.RunFile(runArgs[0], options)
 		if err != nil {
 			return err
