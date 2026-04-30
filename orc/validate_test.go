@@ -7,16 +7,17 @@ import (
 
 func TestValidateExamples(t *testing.T) {
 	examples := []string{
-		"examples/issue-to-pr.orc.json",
-		"examples/issue-to-pr.orc.yaml",
-		"examples/issue-fixer.factory.orc.json",
-		"examples/run-record.orc.json",
-		"examples/empty-input-output.orc.json",
-		"examples/providers/echo.provider.orc.json",
-		"examples/providers/gh-cli.provider.orc.json",
-		"examples/providers/claude-cli.provider.orc.json",
-		"examples/providers/echo.orc.json",
-		"examples/providers/echo.factory.orc.json",
+		"examples/hello-shell/hello-shell.orc.json",
+		"examples/hello-shell/hello-shell.factory.orc.json",
+		"examples/hello-input/hello-input.orc.json",
+		"examples/hello-output/hello-output.orc.json",
+		"examples/conditionals/conditionals.orc.json",
+		"examples/shell-output-file/shell-output-file.orc.json",
+		"examples/command-provider-echo/providers/echo.provider.orc.json",
+		"examples/github-pr-latest-gh-cli/providers/gh-cli.provider.orc.json",
+		"examples/pr-review-latest-gh-cli/providers/claude-cli.provider.orc.json",
+		"examples/command-provider-echo/echo.orc.json",
+		"examples/command-provider-echo/echo.factory.orc.json",
 	}
 
 	for _, example := range examples {

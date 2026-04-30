@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCommandProviderInvokeUsesJSONStdinStdout(t *testing.T) {
@@ -47,8 +48,61 @@ func TestCommandProviderInvokeUsesJSONStdinStdout(t *testing.T) {
 	}
 }
 
+func TestCommandProviderRejectsInvalidJSONStdout(t *testing.T) {
+	dir := t.TempDir()
+	provider := &CommandProvider{
+		name:       "bad-json",
+		implements: map[string]bool{"test.bad": true},
+		command:    "sh",
+		args:       []string{"-c", "printf 'not json'"},
+	}
+	result, err := provider.Invoke(ProviderContext{Capability: "test.bad", StepDir: dir}, map[string]interface{}{})
+	if err == nil {
+		t.Fatal("expected invalid JSON error")
+	}
+	if !strings.Contains(err.Error(), "emitted invalid JSON") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if _, ok := result.Artifacts["provider_stdout"]; !ok {
+		t.Fatalf("expected provider stdout diagnostic artifact, got %#v", result.Artifacts)
+	}
+}
+
+func TestCommandProviderReportsMissingCommand(t *testing.T) {
+	provider := &CommandProvider{name: "missing", implements: map[string]bool{"test.missing": true}, command: filepath.Join(t.TempDir(), "does-not-exist")}
+	_, err := provider.Invoke(ProviderContext{Capability: "test.missing"}, map[string]interface{}{})
+	if err == nil {
+		t.Fatal("expected missing command error")
+	}
+	if !strings.Contains(err.Error(), "failed before emitting JSON") || !strings.Contains(err.Error(), "test.missing") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestCommandProviderTimeoutFromProviderConfig(t *testing.T) {
+	provider := &CommandProvider{name: "slow", implements: map[string]bool{"test.slow": true}, command: "sh", args: []string{"-c", "sleep 1"}}
+	result, err := provider.Invoke(ProviderContext{Capability: "test.slow", ProviderConfig: map[string]interface{}{"timeout_seconds": 0.01}}, map[string]interface{}{})
+	if err == nil {
+		t.Fatal("expected timeout error")
+	}
+	if !strings.Contains(err.Error(), "timed out") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if result.Outputs["exit_code"] != 124 {
+		t.Fatalf("expected timeout exit code 124, got %#v", result.Outputs)
+	}
+}
+
+func TestCommandProviderTimeoutFromProviderArtifact(t *testing.T) {
+	provider := &CommandProvider{name: "slow", implements: map[string]bool{"test.slow": true}, command: "sh", args: []string{"-c", "sleep 1"}, timeout: 10 * time.Millisecond}
+	_, err := provider.Invoke(ProviderContext{Capability: "test.slow"}, map[string]interface{}{})
+	if err == nil || !strings.Contains(err.Error(), "timed out") {
+		t.Fatalf("expected timeout error, got %v", err)
+	}
+}
+
 func TestNewCommandProviderFromFile(t *testing.T) {
-	path, err := FindRepoFile("examples/providers/echo.provider.orc.json")
+	path, err := FindRepoFile("examples/command-provider-echo/providers/echo.provider.orc.json")
 	if err != nil {
 		t.Fatal(err)
 	}

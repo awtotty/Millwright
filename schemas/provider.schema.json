@@ -62,6 +62,10 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "timeout_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
         }
       },
       "additionalProperties": true

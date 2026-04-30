@@ -2,6 +2,7 @@ package orc
 
 import (
 	"os/exec"
+	"time"
 )
 
 func commandExitCode(err error) int {
@@ -12,6 +13,31 @@ func commandExitCode(err error) int {
 		return exitErr.ExitCode()
 	}
 	return 1
+}
+
+func durationInput(input map[string]interface{}, key string) time.Duration {
+	if input == nil {
+		return 0
+	}
+	value, ok := input[key]
+	if !ok {
+		return 0
+	}
+	switch v := value.(type) {
+	case int:
+		if v > 0 {
+			return time.Duration(v) * time.Second
+		}
+	case int64:
+		if v > 0 {
+			return time.Duration(v) * time.Second
+		}
+	case float64:
+		if v > 0 {
+			return time.Duration(v * float64(time.Second))
+		}
+	}
+	return 0
 }
 
 func stringSliceInput(input map[string]interface{}, key string) []string {

@@ -1,21 +1,16 @@
 # Future examples
 
-Some examples intentionally describe desired protocol capabilities that the current reference runtime does not execute yet. These examples are useful for pressure-testing the protocol and guiding implementation.
+This page tracks scenario ideas that are useful for pressure-testing the protocol but are not currently kept as executable example bundles.
 
 ## PR review cron factory
-
-Files:
-
-```text
-examples/pr-review-cron.orc.json
-examples/pr-review-cron.factory.orc.json
-```
 
 Goal:
 
 ```text
-On a cron trigger, check GitHub for open PRs in a repository. If a PR does not have a review, ask a pi-backed agent to write a PR review and post that review back to GitHub.
+On a cron trigger, check GitHub for open PRs in a repository. If a PR does not have a review, ask an agent to write a PR review and post that review back to GitHub.
 ```
+
+The current executable dogfood path is [`../examples/pr-review-latest-gh-cli/`](../examples/pr-review-latest-gh-cli/). A future cron version would add host/runtime scheduling and possibly iteration over multiple PRs.
 
 Intended capabilities:
 
@@ -27,28 +22,24 @@ agent.review
 github.pr.review.create
 ```
 
-Intended providers:
+Potential providers:
 
 ```text
-gh-cli-command       -> GitHub PR list/review operations
-builtin-data -> deterministic filtering
-pi           -> agent.review
+gh-cli-command -> GitHub PR list/review operations
+builtin-data    -> deterministic filtering
+pi              -> agent.review
 ```
 
 Not implemented in the current runtime:
 
-- schedule trigger execution
-- `gh-cli-command` provider
-- `pi` provider
+- production schedule trigger execution
 - `data.filter` provider
-- `agent.review` capability
-- `github.pr.review.create` capability
 - `for_each` workflow primitive
-- `factory.vars` expression root
+- durable retry/queue semantics
 
 ## Proposed `for_each` shape
 
-The example includes a strawman control-flow primitive:
+A possible future control-flow primitive:
 
 ```json
 {
@@ -74,7 +65,3 @@ This is not accepted protocol yet. Open questions:
 - How should outputs from each iteration be collected?
 - What expression roots are available inside the loop body?
 - How do failures in one iteration affect the whole run?
-
-## Dogfooding path
-
-A near-term executable dogfood version may use only `shell.exec` with local `gh`, `pi`, and/or `claude` commands. Once the command shapes are known, we can factor those into dedicated providers.

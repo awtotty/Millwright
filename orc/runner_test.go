@@ -23,7 +23,7 @@ func (testProvider) Invoke(ctx ProviderContext, input map[string]interface{}) (P
 }
 
 func TestLocalRunnerRunFileUsesDefaultProviders(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/hello-shell.orc.json")
+	blueprintPath, err := FindRepoFile("examples/hello-shell/hello-shell.orc.json")
 	if err != nil {
 		t.Fatal(err)
 	}

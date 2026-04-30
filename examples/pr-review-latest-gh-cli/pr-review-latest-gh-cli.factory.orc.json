@@ -22,7 +22,8 @@
         "provider": "claude-cli-command",
         "config": {
           "command": "claude",
-          "args": ["-p"]
+          "args": ["-p"],
+          "timeout_seconds": 600
         }
       },
       "shell.exec": {

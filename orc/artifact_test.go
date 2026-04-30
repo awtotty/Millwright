@@ -1,10 +1,14 @@
 package orc
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestLoadYAMLProjection(t *testing.T) {
-	path, err := FindRepoFile("examples/issue-to-pr.orc.yaml")
-	if err != nil {
+	path := filepath.Join(t.TempDir(), "blueprint.orc.yaml")
+	if err := os.WriteFile(path, []byte("orc: '0.1'\nkind: Blueprint\nmetadata:\n  name: yaml-projection\nspec:\n  workflow:\n    - id: hello\n      uses: shell.exec\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	artifact, err := LoadArtifact(path)

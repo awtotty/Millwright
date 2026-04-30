@@ -32,6 +32,7 @@ Validated strongly:
 - `Factory.spec.providers`
 - `Provider.spec.implements`
 - `Provider.spec.command`
+- `Provider.spec.command.timeout_seconds`
 - `Run.spec.invocation`
 - `Run.status.phase`
 - run/step phases and error shape

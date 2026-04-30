@@ -139,15 +139,15 @@ Usage:
   orc schema <Blueprint|Factory|Provider|Run|shared>
 
 Examples:
-  orc validate examples/issue-to-pr.orc.json
-  orc validate --json examples/issue-to-pr.orc.json
-  orc normalize examples/issue-to-pr.orc.yaml
-  orc normalize --check --json examples/issue-to-pr.orc.json
-  orc normalize --write examples/issue-to-pr.orc.json
-  orc inspect examples/hello-shell.factory.orc.json
-  orc inspect --json examples/hello-output.orc.json
-  orc run examples/empty-input-output.orc.json
-  orc run --input '{"issue_url":"https://github.com/acme/web/issues/42"}' examples/issue-to-pr.orc.json
-  orc run --provider examples/providers/echo.provider.orc.json examples/providers/echo.factory.orc.json
+  orc validate examples/hello-shell/hello-shell.orc.json
+  orc validate --json examples/hello-shell/hello-shell.orc.json
+  orc normalize examples/hello-shell/hello-shell.orc.json
+  orc normalize --check --json examples/hello-shell/hello-shell.orc.json
+  orc normalize --write examples/hello-shell/hello-shell.orc.json
+  orc inspect examples/hello-shell/hello-shell.factory.orc.json
+  orc inspect --json examples/hello-output/hello-output.orc.json
+  orc run examples/hello-shell/hello-shell.orc.json
+  orc run --input '{"name":"orc"}' examples/hello-input/hello-input.orc.json
+  orc run examples/command-provider-echo/echo.factory.orc.json
   orc schema Blueprint`)
 }

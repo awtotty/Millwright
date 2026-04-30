@@ -9,7 +9,7 @@ import (
 )
 
 func TestCreateRunEmptyInputBlueprint(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/empty-input-output.orc.json")
+	blueprintPath, err := FindRepoFile("examples/hello-shell/hello-shell.orc.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,10 +45,7 @@ func TestCreateRunEmptyInputBlueprint(t *testing.T) {
 }
 
 func TestCreateRunRequiredInput(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/issue-to-pr.orc.json")
-	if err != nil {
-		t.Fatal(err)
-	}
+	blueprintPath := writeRequiredInputBlueprint(t)
 	result, err := CreateRun(blueprintPath, RunOptions{
 		RunsRoot:  filepath.Join(t.TempDir(), ".orc", "runs"),
 		InputJSON: `{"issue_url":"https://github.com/acme/web/issues/42"}`,
@@ -70,7 +67,7 @@ func TestCreateRunRequiredInput(t *testing.T) {
 }
 
 func TestCreateRunNoExecuteLeavesRunPending(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/empty-input-output.orc.json")
+	blueprintPath, err := FindRepoFile("examples/hello-shell/hello-shell.orc.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +83,7 @@ func TestCreateRunNoExecuteLeavesRunPending(t *testing.T) {
 }
 
 func TestCreateRunShellExecSuccess(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/hello-shell.orc.json")
+	blueprintPath, err := FindRepoFile("examples/hello-shell/hello-shell.orc.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +106,7 @@ func TestCreateRunShellExecSuccess(t *testing.T) {
 }
 
 func TestCreateRunInterpolatesInput(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/hello-input.orc.json")
+	blueprintPath, err := FindRepoFile("examples/hello-input/hello-input.orc.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +160,7 @@ func TestCreateRunMissingInterpolationFails(t *testing.T) {
 }
 
 func TestCreateRunMaterializesOutput(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/hello-output.orc.json")
+	blueprintPath, err := FindRepoFile("examples/hello-output/hello-output.orc.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +208,7 @@ func TestCreateRunOutputValidationFailure(t *testing.T) {
 }
 
 func TestCreateRunOmittedOutputDefaultsToEmpty(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/hello-shell.orc.json")
+	blueprintPath, err := FindRepoFile("examples/hello-shell/hello-shell.orc.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,10 +224,16 @@ func TestCreateRunOmittedOutputDefaultsToEmpty(t *testing.T) {
 }
 
 func TestCreateRunExecutesDependencyOrder(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/dependencies.orc.json")
-	if err != nil {
-		t.Fatal(err)
-	}
+	blueprintPath := writeTempBlueprint(t, map[string]interface{}{
+		"orc":      "0.1",
+		"kind":     "Blueprint",
+		"metadata": map[string]interface{}{"name": "dependencies"},
+		"spec": map[string]interface{}{"workflow": []interface{}{
+			map[string]interface{}{"id": "first", "uses": "shell.exec", "with": map[string]interface{}{"command": "printf first"}},
+			map[string]interface{}{"id": "second", "needs": []interface{}{"first"}, "uses": "shell.exec", "with": map[string]interface{}{"command": "printf second"}},
+			map[string]interface{}{"id": "third", "needs": []interface{}{"second"}, "uses": "shell.exec", "with": map[string]interface{}{"command": "printf third"}},
+		}},
+	})
 	result, err := CreateRun(blueprintPath, RunOptions{RunsRoot: filepath.Join(t.TempDir(), ".orc", "runs"), Now: fixedRunTime()})
 	if err != nil {
 		t.Fatal(err)
@@ -385,7 +388,7 @@ func TestCreateRunUnsupportedCapability(t *testing.T) {
 }
 
 func TestCreateRunFactoryResolvesBlueprint(t *testing.T) {
-	factoryPath, err := FindRepoFile("examples/hello-shell.factory.orc.json")
+	factoryPath, err := FindRepoFile("examples/hello-shell/hello-shell.factory.orc.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -497,12 +500,9 @@ func TestCreateRunFactoryInvalidBlueprintRefFails(t *testing.T) {
 }
 
 func TestCreateRunRequiredInputMissingFails(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/issue-to-pr.orc.json")
-	if err != nil {
-		t.Fatal(err)
-	}
+	blueprintPath := writeRequiredInputBlueprint(t)
 	runsRoot := filepath.Join(t.TempDir(), ".orc", "runs")
-	_, err = CreateRun(blueprintPath, RunOptions{RunsRoot: runsRoot, Now: fixedRunTime()})
+	_, err := CreateRun(blueprintPath, RunOptions{RunsRoot: runsRoot, Now: fixedRunTime()})
 	if err == nil {
 		t.Fatal("expected missing required input to fail")
 	}
@@ -512,11 +512,8 @@ func TestCreateRunRequiredInputMissingFails(t *testing.T) {
 }
 
 func TestCreateRunInvalidInputFails(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/issue-to-pr.orc.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = CreateRun(blueprintPath, RunOptions{
+	blueprintPath := writeRequiredInputBlueprint(t)
+	_, err := CreateRun(blueprintPath, RunOptions{
 		RunsRoot:  filepath.Join(t.TempDir(), ".orc", "runs"),
 		InputJSON: `{"issue_url":123}`,
 		Now:       fixedRunTime(),
@@ -524,6 +521,22 @@ func TestCreateRunInvalidInputFails(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected invalid input type to fail")
 	}
+}
+
+func writeRequiredInputBlueprint(t *testing.T) string {
+	return writeTempBlueprint(t, map[string]interface{}{
+		"orc":      "0.1",
+		"kind":     "Blueprint",
+		"metadata": map[string]interface{}{"name": "required-input"},
+		"spec": map[string]interface{}{
+			"input": map[string]interface{}{"schema": map[string]interface{}{
+				"type":       "object",
+				"properties": map[string]interface{}{"issue_url": map[string]interface{}{"type": "string"}},
+				"required":   []interface{}{"issue_url"},
+			}},
+			"workflow": []interface{}{map[string]interface{}{"id": "hello", "uses": "shell.exec", "with": map[string]interface{}{"command": "printf hello"}}},
+		},
+	})
 }
 
 func writeTempBlueprint(t *testing.T, artifact map[string]interface{}) string {

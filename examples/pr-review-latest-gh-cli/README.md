@@ -15,11 +15,11 @@ The domain-specific `github.pr.review_candidate` capability keeps common GitHub 
 ## Files
 
 ```text
-examples/pr-review-latest-gh-cli.orc.json
-examples/pr-review-latest-gh-cli.factory.orc.json
-examples/skills/pr-review-draft.md
-examples/providers/gh-cli.provider.orc.json
-examples/providers/claude-cli.provider.orc.json
+examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.orc.json
+examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.orc.json
+examples/pr-review-latest-gh-cli/skills/pr-review-draft.md
+examples/pr-review-latest-gh-cli/providers/gh-cli.provider.orc.json
+examples/pr-review-latest-gh-cli/providers/claude-cli.provider.orc.json
 ```
 
 ## Behavior
@@ -83,7 +83,7 @@ By default, `post_review` is false, so the factory does not post the generated r
 ```bash
 go run ./cmd/orc run \
   --input '{"repository":"OWNER/REPO"}' \
-  examples/pr-review-latest-gh-cli.factory.orc.json
+  examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.orc.json
 ```
 
 Inspect structured output and logs:
@@ -104,7 +104,7 @@ The `agent.review` step references the local skill file directly:
 
 ```json
 "skills": [
-  { "file": "./examples/skills/pr-review-draft.md" }
+  { "file": "./examples/pr-review-latest-gh-cli/skills/pr-review-draft.md" }
 ]
 ```
 

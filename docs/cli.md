@@ -27,7 +27,7 @@ orc validate --json <artifact>
 Example:
 
 ```bash
-go run ./cmd/orc validate examples/hello-shell.orc.json
+go run ./cmd/orc validate examples/hello-shell/hello-shell.orc.json
 ```
 
 ## `normalize`
@@ -85,17 +85,15 @@ orc run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprin
 Examples:
 
 ```bash
-go run ./cmd/orc run examples/hello-shell.orc.json
+go run ./cmd/orc run examples/hello-shell/hello-shell.orc.json
 
 go run ./cmd/orc run \
   --input '{"name":"orc"}' \
-  examples/hello-input.orc.json
+  examples/hello-input/hello-input.orc.json
 
-go run ./cmd/orc run examples/hello-shell.factory.orc.json
+go run ./cmd/orc run examples/hello-shell/hello-shell.factory.orc.json
 
-go run ./cmd/orc run \
-  --provider examples/providers/echo.provider.orc.json \
-  examples/providers/echo.factory.orc.json
+go run ./cmd/orc run examples/command-provider-echo/echo.factory.orc.json
 ```
 
 Runs are written to:

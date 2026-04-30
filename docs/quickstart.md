@@ -5,21 +5,21 @@ This guide helps humans and agents start using the current `orc` prototype.
 ## 1. Validate artifacts
 
 ```bash
-go run ./cmd/orc validate examples/hello-shell.orc.json
-go run ./cmd/orc validate examples/hello-shell.factory.orc.json
+go run ./cmd/orc validate examples/hello-shell/hello-shell.orc.json
+go run ./cmd/orc validate examples/hello-shell/hello-shell.factory.orc.json
 ```
 
 Machine-readable validation:
 
 ```bash
-go run ./cmd/orc validate --json examples/hello-shell.orc.json
+go run ./cmd/orc validate --json examples/hello-shell/hello-shell.orc.json
 ```
 
 ## 2. Inspect artifacts
 
 ```bash
-go run ./cmd/orc inspect examples/hello-shell.factory.orc.json
-go run ./cmd/orc inspect --json examples/hello-output.orc.json
+go run ./cmd/orc inspect examples/hello-shell/hello-shell.factory.orc.json
+go run ./cmd/orc inspect --json examples/hello-output/hello-output.orc.json
 ```
 
 ## 3. Normalize artifacts
@@ -27,19 +27,19 @@ go run ./cmd/orc inspect --json examples/hello-output.orc.json
 Print canonical JSON:
 
 ```bash
-go run ./cmd/orc normalize examples/issue-to-pr.orc.yaml
+go run ./cmd/orc normalize examples/hello-shell/hello-shell.orc.json
 ```
 
 Check canonical formatting:
 
 ```bash
-go run ./cmd/orc normalize --check --json examples/hello-shell.orc.json
+go run ./cmd/orc normalize --check --json examples/hello-shell/hello-shell.orc.json
 ```
 
 Rewrite a JSON artifact in place:
 
 ```bash
-go run ./cmd/orc normalize --write examples/hello-shell.orc.json
+go run ./cmd/orc normalize --write examples/hello-shell/hello-shell.orc.json
 ```
 
 `--write` only supports `.json` files because canonical artifacts are JSON.
@@ -47,7 +47,7 @@ go run ./cmd/orc normalize --write examples/hello-shell.orc.json
 ## 4. Run a minimal blueprint
 
 ```bash
-go run ./cmd/orc run examples/hello-shell.orc.json
+go run ./cmd/orc run examples/hello-shell/hello-shell.orc.json
 ```
 
 Inspect latest run:
@@ -64,27 +64,27 @@ cat "$run/steps/hello/logs.txt"
 ```bash
 go run ./cmd/orc run \
   --input '{"name":"orc"}' \
-  examples/hello-input.orc.json
+  examples/hello-input/hello-input.orc.json
 ```
 
 ## 6. Run through a factory
 
 ```bash
-go run ./cmd/orc run examples/hello-shell.factory.orc.json
+go run ./cmd/orc run examples/hello-shell/hello-shell.factory.orc.json
 ```
 
 Factories bind blueprint capabilities to concrete providers.
 
 ## 7. Dogfood PR review example
 
-See [`../examples/pr-review-latest-shell.md`](../examples/pr-review-latest-shell.md).
+See [`../examples/pr-review-latest-gh-cli/README.md`](../examples/pr-review-latest-gh-cli/README.md).
 
 Dry run:
 
 ```bash
 go run ./cmd/orc run \
   --input '{"repository":"OWNER/REPO"}' \
-  examples/pr-review-latest-shell.factory.orc.json
+  examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.orc.json
 ```
 
 ## Current limitations
@@ -99,6 +99,7 @@ Currently implemented:
 - inspection
 - local runs
 - `shell.exec` through `local-shell`
+- CLI-loadable command providers discovered from factory-local `providers/` directories
 - expression interpolation for known roots
 - sequential topological execution
 - run records/events/logs
@@ -109,6 +110,5 @@ Not implemented yet:
 - retries/durable execution
 - parallel execution
 - `for_each`
-- GitHub provider
-- pi/Claude provider
+- SDK-native GitHub/pi/Claude providers
 - Convex/GitHub Actions bootstrap targets

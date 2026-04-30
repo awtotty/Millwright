@@ -57,24 +57,24 @@ go run ./cmd/orc validate --json examples/<file>.orc.json
 
 ### Add a blueprint example
 
-1. Create `examples/name.orc.json`.
+1. Create `examples/name/name.orc.json`.
 2. Validate it:
 
 ```bash
-go run ./cmd/orc validate examples/name.orc.json
+go run ./cmd/orc validate examples/name/name.orc.json
 ```
 
 3. If executable, run it:
 
 ```bash
-go run ./cmd/orc run examples/name.orc.json
+go run ./cmd/orc run examples/name/name.orc.json
 ```
 
 4. Add docs if it demonstrates new behavior.
 
 ### Add a factory example
 
-1. Create `examples/name.factory.orc.json`.
+1. Create `examples/name/name.factory.orc.json`.
 2. Ensure `spec.blueprint.ref` resolves relative to the factory file.
 3. Bind all capabilities in `spec.providers`.
 4. Validate and run.
@@ -93,11 +93,11 @@ For built-in/reference providers:
 ## Current executable dogfood examples
 
 ```bash
-go run ./cmd/orc run examples/hello-shell.orc.json
-go run ./cmd/orc run --input '{"name":"orc"}' examples/hello-input.orc.json
-go run ./cmd/orc run examples/hello-output.orc.json
-go run ./cmd/orc run examples/dependencies.orc.json
-go run ./cmd/orc run examples/hello-shell.factory.orc.json
+go run ./cmd/orc run examples/hello-shell/hello-shell.orc.json
+go run ./cmd/orc run --input '{"name":"orc"}' examples/hello-input/hello-input.orc.json
+go run ./cmd/orc run examples/hello-output/hello-output.orc.json
+go run ./cmd/orc run examples/conditionals/conditionals.orc.json
+go run ./cmd/orc run examples/hello-shell/hello-shell.factory.orc.json
 ```
 
 PR review dogfood:
@@ -105,5 +105,5 @@ PR review dogfood:
 ```bash
 go run ./cmd/orc run \
   --input '{"repository":"OWNER/REPO"}' \
-  examples/pr-review-latest-shell.factory.orc.json
+  examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.orc.json
 ```

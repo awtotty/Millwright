@@ -48,6 +48,20 @@ policy:
     - package.publish
 ```
 
+## Provider command trust
+
+Running a factory may execute commands from Provider artifacts discovered in a `providers/` directory next to the artifact being run, or from files passed with `--provider` / `--providers-dir`.
+
+Treat blueprints, factories, provider artifacts, and provider command scripts/binaries as trusted code. A provider command can use local credentials, read/write the filesystem according to the current process permissions, and call external services unless the host environment prevents it.
+
+Recommended local practice:
+
+- review provider artifacts and scripts before running a third-party factory
+- prefer containers or temporary workspaces for untrusted examples
+- use read-only credentials for read capabilities
+- keep write capabilities explicit in blueprint/factory names and step `if` gates
+- set provider timeouts for agent and network-backed commands
+
 ## Trust model
 
 Potential trust levels:

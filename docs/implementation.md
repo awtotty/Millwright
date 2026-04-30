@@ -101,11 +101,11 @@ It should avoid becoming responsible for:
 ## Initial CLI commands
 
 ```bash
-go run ./cmd/orc validate ./examples/issue-to-pr.orc.json
-go run ./cmd/orc normalize ./examples/issue-to-pr.orc.yaml
-go run ./cmd/orc run ./examples/hello-shell.orc.json
-go run ./cmd/orc run --input '{"name":"orc"}' ./examples/hello-input.orc.json
-go run ./cmd/orc run ./examples/empty-input-output.orc.json
+go run ./cmd/orc validate ./examples/hello-shell/hello-shell.orc.json
+go run ./cmd/orc normalize ./examples/hello-shell/hello-shell.orc.json
+go run ./cmd/orc run ./examples/hello-shell/hello-shell.orc.json
+go run ./cmd/orc run --input '{"name":"orc"}' ./examples/hello-input/hello-input.orc.json
+go run ./cmd/orc run ./examples/command-provider-echo/echo.factory.orc.json
 go run ./cmd/orc schema Blueprint
 go run ./cmd/orc schema Factory
 go run ./cmd/orc schema Run
@@ -115,7 +115,7 @@ Build a local binary:
 
 ```bash
 go build -o ./bin/orc ./cmd/orc
-./bin/orc validate ./examples/issue-to-pr.orc.json
+./bin/orc validate ./examples/hello-shell/hello-shell.orc.json
 ```
 
 ## Implementation principles

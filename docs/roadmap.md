@@ -119,7 +119,7 @@ Additional v0.2 work:
   - working directory
   - model/flags for agent providers
   - environment controls
-- Add timeout/cancellation support for local provider commands.
+- Continue timeout/cancellation support beyond command-provider `timeout_seconds`.
 - Improve artifact handling from provider results.
 - Add more provider experiments if they clarify boundaries:
   - `pi-cli`

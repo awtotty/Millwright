@@ -2,12 +2,14 @@ package orc
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 type CommandProvider struct {
@@ -17,6 +19,7 @@ type CommandProvider struct {
 	args       []string
 	cwd        string
 	env        map[string]string
+	timeout    time.Duration
 }
 
 type CommandProviderRequest struct {
@@ -82,7 +85,8 @@ func commandProviderFromArtifact(artifact map[string]interface{}) (*CommandProvi
 			}
 		}
 	}
-	return &CommandProvider{name: name, implements: implements, command: command, args: args, cwd: cwd, env: env}, nil
+	timeout := durationInput(commandSpec, "timeout_seconds")
+	return &CommandProvider{name: name, implements: implements, command: command, args: args, cwd: cwd, env: env, timeout: timeout}, nil
 }
 
 func (p *CommandProvider) resolveRelativePaths(baseDir string) {
@@ -115,7 +119,18 @@ func (p *CommandProvider) Invoke(ctx ProviderContext, input map[string]interface
 	if err != nil {
 		return ProviderResult{}, err
 	}
-	cmd := exec.Command(p.command, p.args...)
+	timeout := p.timeout
+	if configuredTimeout := durationInput(ctx.ProviderConfig, "timeout_seconds"); configuredTimeout > 0 {
+		timeout = configuredTimeout
+	}
+	invokeCtx := context.Background()
+	cancel := func() {}
+	if timeout > 0 {
+		invokeCtx, cancel = context.WithTimeout(invokeCtx, timeout)
+	}
+	defer cancel()
+
+	cmd := exec.CommandContext(invokeCtx, p.command, p.args...)
 	if p.cwd != "" {
 		cmd.Dir = p.cwd
 	}
@@ -128,15 +143,30 @@ func (p *CommandProvider) Invoke(ctx ProviderContext, input map[string]interface
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	err = cmd.Run()
+	timedOut := invokeCtx.Err() == context.DeadlineExceeded
 
 	result := ProviderResult{}
-	if strings.TrimSpace(stdout.String()) != "" {
-		if parseErr := json.Unmarshal(stdout.Bytes(), &result); parseErr != nil {
-			if err != nil {
-				return ProviderResult{Outputs: map[string]interface{}{"exit_code": commandExitCode(err)}, Logs: stderr.String()}, fmt.Errorf("command provider %s failed and emitted invalid JSON: %w", p.name, parseErr)
-			}
-			return ProviderResult{Logs: stderr.String()}, fmt.Errorf("command provider %s emitted invalid JSON: %w", p.name, parseErr)
+	if strings.TrimSpace(stdout.String()) == "" {
+		result = commandProviderErrorResult(ctx, stdout.String(), stderr.String(), err)
+		if timedOut {
+			result.Outputs["exit_code"] = 124
+			return result, fmt.Errorf("command provider %s for capability %s timed out after %s", p.name, ctx.Capability, timeout)
 		}
+		if err != nil {
+			return result, fmt.Errorf("command provider %s for capability %s failed before emitting JSON: %w", p.name, ctx.Capability, err)
+		}
+		return result, fmt.Errorf("command provider %s for capability %s emitted empty stdout; expected JSON provider result", p.name, ctx.Capability)
+	}
+	if parseErr := json.Unmarshal(stdout.Bytes(), &result); parseErr != nil {
+		result = commandProviderErrorResult(ctx, stdout.String(), stderr.String(), err)
+		if timedOut {
+			result.Outputs["exit_code"] = 124
+			return result, fmt.Errorf("command provider %s for capability %s timed out after %s and emitted invalid JSON: %w", p.name, ctx.Capability, timeout, parseErr)
+		}
+		if err != nil {
+			return result, fmt.Errorf("command provider %s for capability %s failed and emitted invalid JSON: %w", p.name, ctx.Capability, parseErr)
+		}
+		return result, fmt.Errorf("command provider %s for capability %s emitted invalid JSON: %w", p.name, ctx.Capability, parseErr)
 	}
 	if result.Outputs == nil {
 		result.Outputs = map[string]interface{}{}
@@ -150,9 +180,39 @@ func (p *CommandProvider) Invoke(ctx ProviderContext, input map[string]interface
 		}
 		result.Logs += stderr.String()
 	}
+	if timedOut {
+		result.Outputs["exit_code"] = 124
+		addCommandProviderDiagnostics(ctx, &result, stdout.String(), stderr.String())
+		return result, fmt.Errorf("command provider %s for capability %s timed out after %s", p.name, ctx.Capability, timeout)
+	}
 	if err != nil {
 		result.Outputs["exit_code"] = commandExitCode(err)
-		return result, fmt.Errorf("command provider %s failed: %w", p.name, err)
+		addCommandProviderDiagnostics(ctx, &result, stdout.String(), stderr.String())
+		return result, fmt.Errorf("command provider %s for capability %s failed: %w", p.name, ctx.Capability, err)
 	}
 	return result, nil
+}
+
+func commandProviderErrorResult(ctx ProviderContext, stdout, stderr string, err error) ProviderResult {
+	outputs := map[string]interface{}{"stdout": stdout, "stderr": stderr, "exit_code": commandExitCode(err)}
+	result := ProviderResult{Outputs: outputs, Artifacts: map[string]interface{}{}, Logs: stderr}
+	addCommandProviderDiagnostics(ctx, &result, stdout, stderr)
+	return result
+}
+
+func addCommandProviderDiagnostics(ctx ProviderContext, result *ProviderResult, stdout, stderr string) {
+	if ctx.StepDir == "" || result == nil {
+		return
+	}
+	if result.Artifacts == nil {
+		result.Artifacts = map[string]interface{}{}
+	}
+	stdoutPath := filepath.Join(ctx.StepDir, "provider_stdout.txt")
+	stderrPath := filepath.Join(ctx.StepDir, "provider_stderr.txt")
+	if err := os.WriteFile(stdoutPath, []byte(stdout), 0644); err == nil {
+		result.Artifacts["provider_stdout"] = map[string]interface{}{"path": stdoutPath}
+	}
+	if err := os.WriteFile(stderrPath, []byte(stderr), 0644); err == nil {
+		result.Artifacts["provider_stderr"] = map[string]interface{}{"path": stderrPath}
+	}
 }

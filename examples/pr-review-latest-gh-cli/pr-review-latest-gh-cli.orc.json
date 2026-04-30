@@ -51,7 +51,7 @@
           "goal": "Draft a GitHub PR review body for the latest review candidate. Do not post it.",
           "skills": [
             {
-              "file": "./examples/skills/pr-review-draft.md"
+              "file": "./examples/pr-review-latest-gh-cli/skills/pr-review-draft.md"
             }
           ],
           "context": {

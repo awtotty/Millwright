@@ -3,7 +3,7 @@ package orc
 import "testing"
 
 func TestInspectBlueprint(t *testing.T) {
-	path, err := FindRepoFile("examples/hello-output.orc.json")
+	path, err := FindRepoFile("examples/hello-output/hello-output.orc.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestInspectBlueprint(t *testing.T) {
 }
 
 func TestInspectFactory(t *testing.T) {
-	path, err := FindRepoFile("examples/hello-shell.factory.orc.json")
+	path, err := FindRepoFile("examples/hello-shell/hello-shell.factory.orc.json")
 	if err != nil {
 		t.Fatal(err)
 	}

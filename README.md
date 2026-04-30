@@ -53,55 +53,42 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`docs/sdk-go.md`](docs/sdk-go.md) — Go SDK embedding and provider examples
 - [`docs/runs.md`](docs/runs.md) — runtime-generated run records and state
 - [`docs/security.md`](docs/security.md) — permissions, isolation, trust
-- [`examples/issue-to-pr.orc.json`](examples/issue-to-pr.orc.json) — canonical example blueprint
-- [`examples/issue-fixer.factory.orc.json`](examples/issue-fixer.factory.orc.json) — canonical example factory
-- [`examples/hello-shell.factory.orc.json`](examples/hello-shell.factory.orc.json) — executable local shell factory
-- [`examples/hello-shell.orc.json`](examples/hello-shell.orc.json) — minimal executable shell blueprint
-- [`examples/github-pr-latest-gh-cli.orc.json`](examples/github-pr-latest-gh-cli.orc.json) — read-only GitHub PR blueprint using command-provider capabilities
-- [`examples/github-pr-latest-gh-cli.factory.orc.json`](examples/github-pr-latest-gh-cli.factory.orc.json) — local factory binding GitHub PR capabilities to an example command provider
-- [`examples/hello-input.orc.json`](examples/hello-input.orc.json) — executable shell blueprint with input interpolation
-- [`examples/hello-output.orc.json`](examples/hello-output.orc.json) — executable shell blueprint with run output materialization
-- [`examples/empty-input-output.orc.json`](examples/empty-input-output.orc.json) — empty input/output blueprint example
-- [`examples/dependencies.orc.json`](examples/dependencies.orc.json) — explicit step dependency ordering example
-- [`examples/conditionals.orc.json`](examples/conditionals.orc.json) — executable shell blueprint with step-level `if` conditionals
-- [`examples/shell-output-file.orc.json`](examples/shell-output-file.orc.json) — executable shell blueprint with structured `output_file` step output
-- [`examples/run-record.orc.json`](examples/run-record.orc.json) — example runtime-generated run record
-- [`examples/pr-review-latest-shell.orc.json`](examples/pr-review-latest-shell.orc.json) — executable local shell dogfood PR review blueprint
-- [`examples/pr-review-latest-shell.factory.orc.json`](examples/pr-review-latest-shell.factory.orc.json) — executable local shell dogfood PR review factory
-- [`examples/pr-review-latest-shell.md`](examples/pr-review-latest-shell.md) — shell-only dogfood setup instructions
-- [`examples/pr-review-latest-gh-cli.orc.json`](examples/pr-review-latest-gh-cli.orc.json) — executable provider-based PR review blueprint using example GitHub and Claude command providers
-- [`examples/pr-review-latest-gh-cli.factory.orc.json`](examples/pr-review-latest-gh-cli.factory.orc.json) — local factory for provider-based PR review dogfood
-- [`examples/pr-review-latest-gh-cli.md`](examples/pr-review-latest-gh-cli.md) — provider-based PR review setup instructions and limitations
-- [`examples/skills/pr-review-draft.md`](examples/skills/pr-review-draft.md) — local markdown skill used by the dogfood PR review factory
-- [`examples/providers/echo.provider.orc.json`](examples/providers/echo.provider.orc.json) — CLI-loadable command provider example
-- [`examples/providers/echo.factory.orc.json`](examples/providers/echo.factory.orc.json) — factory using the example command provider
-- [`examples/pr-review-cron.orc.json`](examples/pr-review-cron.orc.json) — future protocol-native PR review factory blueprint
-- [`examples/pr-review-cron.factory.orc.json`](examples/pr-review-cron.factory.orc.json) — future protocol-native PR review factory binding
-- [`examples/issue-to-pr.orc.yaml`](examples/issue-to-pr.orc.yaml) — optional YAML projection example
+- [`examples/README.md`](examples/README.md) — example index and bundle conventions
+- [`examples/hello-shell/hello-shell.factory.orc.json`](examples/hello-shell/hello-shell.factory.orc.json) — executable local shell factory
+- [`examples/hello-shell/hello-shell.orc.json`](examples/hello-shell/hello-shell.orc.json) — minimal executable shell blueprint
+- [`examples/github-pr-latest-gh-cli/github-pr-latest-gh-cli.orc.json`](examples/github-pr-latest-gh-cli/github-pr-latest-gh-cli.orc.json) — read-only GitHub PR blueprint using command-provider capabilities
+- [`examples/github-pr-latest-gh-cli/github-pr-latest-gh-cli.factory.orc.json`](examples/github-pr-latest-gh-cli/github-pr-latest-gh-cli.factory.orc.json) — local factory binding GitHub PR capabilities to a factory-local command provider
+- [`examples/hello-input/hello-input.orc.json`](examples/hello-input/hello-input.orc.json) — executable shell blueprint with input interpolation
+- [`examples/hello-output/hello-output.orc.json`](examples/hello-output/hello-output.orc.json) — executable shell blueprint with run output materialization
+- [`examples/conditionals/conditionals.orc.json`](examples/conditionals/conditionals.orc.json) — executable shell blueprint with step-level `if` conditionals
+- [`examples/shell-output-file/shell-output-file.orc.json`](examples/shell-output-file/shell-output-file.orc.json) — executable shell blueprint with structured `output_file` step output
+- [`examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.orc.json`](examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.orc.json) — executable provider-based PR review blueprint using factory-local GitHub and Claude command providers
+- [`examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.orc.json`](examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.orc.json) — local factory for provider-based PR review dogfood
+- [`examples/pr-review-latest-gh-cli/README.md`](examples/pr-review-latest-gh-cli/README.md) — provider-based PR review setup instructions and limitations
+- [`examples/command-provider-echo/providers/echo.provider.orc.json`](examples/command-provider-echo/providers/echo.provider.orc.json) — CLI-loadable command provider example
+- [`examples/command-provider-echo/echo.factory.orc.json`](examples/command-provider-echo/echo.factory.orc.json) — factory-local command provider bundle example
 
 ## Early CLI shape
 
 Implemented prototype commands:
 
 ```bash
-go run ./cmd/orc validate ./examples/issue-to-pr.orc.json
-go run ./cmd/orc validate --json ./examples/issue-to-pr.orc.json
-go run ./cmd/orc normalize ./examples/issue-to-pr.orc.yaml
-go run ./cmd/orc normalize --check --json ./examples/issue-to-pr.orc.json
-go run ./cmd/orc normalize --write ./examples/issue-to-pr.orc.json
-go run ./cmd/orc inspect ./examples/hello-shell.factory.orc.json
-go run ./cmd/orc inspect --json ./examples/hello-output.orc.json
-go run ./cmd/orc run ./examples/hello-shell.orc.json
-go run ./cmd/orc run ./examples/hello-shell.factory.orc.json
-go run ./cmd/orc run --input '{"repository":"OWNER/REPO"}' ./examples/github-pr-latest-gh-cli.factory.orc.json
-go run ./cmd/orc run --input '{"repository":"OWNER/REPO"}' ./examples/pr-review-latest-gh-cli.factory.orc.json
-go run ./cmd/orc run --provider ./examples/providers/echo.provider.orc.json ./examples/providers/echo.factory.orc.json
-go run ./cmd/orc run --input '{"name":"orc"}' ./examples/hello-input.orc.json
-go run ./cmd/orc run ./examples/hello-output.orc.json
-go run ./cmd/orc run ./examples/dependencies.orc.json
-go run ./cmd/orc run --input '{"run_extra":false}' ./examples/conditionals.orc.json
-go run ./cmd/orc run ./examples/shell-output-file.orc.json
-go run ./cmd/orc run ./examples/empty-input-output.orc.json
+go run ./cmd/orc validate ./examples/hello-shell/hello-shell.orc.json
+go run ./cmd/orc validate --json ./examples/hello-shell/hello-shell.orc.json
+go run ./cmd/orc normalize ./examples/hello-shell/hello-shell.orc.json
+go run ./cmd/orc normalize --check --json ./examples/hello-shell/hello-shell.orc.json
+go run ./cmd/orc normalize --write ./examples/hello-shell/hello-shell.orc.json
+go run ./cmd/orc inspect ./examples/hello-shell/hello-shell.factory.orc.json
+go run ./cmd/orc inspect --json ./examples/hello-output/hello-output.orc.json
+go run ./cmd/orc run ./examples/hello-shell/hello-shell.orc.json
+go run ./cmd/orc run ./examples/hello-shell/hello-shell.factory.orc.json
+go run ./cmd/orc run --input '{"repository":"OWNER/REPO"}' ./examples/github-pr-latest-gh-cli/github-pr-latest-gh-cli.factory.orc.json
+go run ./cmd/orc run --input '{"repository":"OWNER/REPO"}' ./examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.orc.json
+go run ./cmd/orc run ./examples/command-provider-echo/echo.factory.orc.json
+go run ./cmd/orc run --input '{"name":"orc"}' ./examples/hello-input/hello-input.orc.json
+go run ./cmd/orc run ./examples/hello-output/hello-output.orc.json
+go run ./cmd/orc run --input '{"run_extra":false}' ./examples/conditionals/conditionals.orc.json
+go run ./cmd/orc run ./examples/shell-output-file/shell-output-file.orc.json
 go run ./cmd/orc schema Blueprint
 go run ./cmd/orc schema Provider
 ```
@@ -121,7 +108,7 @@ orc doctor
 
 ```bash
 go build -o ./bin/orc ./cmd/orc
-./bin/orc validate ./examples/issue-to-pr.orc.json
+./bin/orc validate ./examples/hello-shell/hello-shell.orc.json
 ```
 
 ## Test

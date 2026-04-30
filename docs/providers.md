@@ -163,6 +163,8 @@ The command writes a JSON provider result to stdout:
 
 This keeps CLI provider extension language-neutral. Providers can be shell scripts, Go binaries, Node/Python/Rust programs, or wrappers around internal services. Non-zero exit status marks the provider invocation as failed; stderr is captured into provider logs.
 
+If a command provider fails, times out, emits empty stdout, or emits invalid JSON, the runner includes the provider name and capability in the error. When a step directory is available, diagnostic `provider_stdout.txt` and `provider_stderr.txt` files are written for debugging.
+
 ## CLI-backed command providers
 
 CLI-backed command providers are useful for local dogfooding and developer machines. Examples:
@@ -200,6 +202,21 @@ When a step invokes `agent.review`, the runtime passes only that binding's `conf
 
 Provider config is not a secret store. Secret material should use factory secret bindings and host/runtime secret mechanisms.
 
+Command providers may use `timeout_seconds` in the factory provider binding config to limit a specific capability invocation:
+
+```json
+"providers": {
+  "agent.review": {
+    "provider": "acme-review-agent",
+    "config": {
+      "timeout_seconds": 600
+    }
+  }
+}
+```
+
+A Provider artifact's `spec.command.timeout_seconds` may also set a default timeout for that command provider. Factory binding config takes precedence.
+
 ## SDK/API-backed providers
 
 SDK-backed providers use a language SDK or direct API client instead of shelling out. They are usually better for hosted systems and tests because they can expose typed configuration and more predictable error handling.
@@ -233,7 +250,7 @@ The reference local runner currently includes one built-in provider:
 local-shell -> shell.exec
 ```
 
-GitHub and Claude providers live in `examples/providers/` as CLI-loadable command providers rather than SDK built-ins.
+GitHub and Claude providers live inside their example factory bundles as CLI-loadable command providers rather than SDK built-ins.
 
 `local-shell` invokes `sh -c` with the step `with.command` string. It captures built-in outputs:
 
