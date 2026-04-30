@@ -1,6 +1,6 @@
 # Security and trust
 
-`orc` blueprints may execute code, call external APIs, expose secrets, and delegate work to agents. Security must be explicit in the protocol.
+`mw` blueprints may execute code, call external APIs, expose secrets, and delegate work to agents. Security must be explicit in the protocol.
 
 ## Permission categories
 

@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://orc.dev/schemas/v0.1/run.schema.json",
-  "title": "orc Run v0.1",
+  "$id": "https://millwright.run/schemas/v0.1/run.schema.json",
+  "title": "millwright Run v0.1",
   "type": "object",
-  "required": ["orc", "kind", "metadata", "spec", "status"],
+  "required": ["millwright", "kind", "metadata", "spec", "status"],
   "properties": {
     "$schema": {
       "type": "string"
     },
-    "orc": {
+    "millwright": {
       "$ref": "./shared.schema.json#/$defs/protocolVersion"
     },
     "kind": {

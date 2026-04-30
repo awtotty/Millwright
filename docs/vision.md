@@ -1,15 +1,15 @@
 # Vision
 
-`orc` defines a protocol and bootstrapper for software factories: portable, inspectable components that coordinate deterministic tools and bounded agent work.
+`mw` defines a protocol and bootstrapper for software factories: portable, inspectable components that coordinate deterministic tools and bounded agent work.
 
 A **software factory** is a configured automation component that accepts work, uses connected tools and agents, produces artifacts, and reports auditable results. Factories are described by portable **blueprints** and instantiated against real environments through providers, secrets, permissions, triggers, and runtime policy.
 
-`orc` has two first-class delivery modes:
+`mw` has two first-class delivery modes:
 
 1. a standalone local runner for running factories on a developer machine or trusted workstation
 2. SDKs and adapters for embedding factories into existing tools, products, and workflow systems
 
-The local runner should be genuinely useful for local automation, dogfooding, and personal/team factory execution. It should remain small and portable rather than growing into a distributed production workflow platform. For hosted or production workloads, `orc` should help bootstrap factories onto existing execution systems where possible.
+The local runner should be genuinely useful for local automation, dogfooding, and personal/team factory execution. It should remain small and portable rather than growing into a distributed production workflow platform. For hosted or production workloads, `mw` should help bootstrap factories onto existing execution systems where possible.
 
 ## Problem
 
@@ -30,19 +30,19 @@ Anthropic describes the broader shift well:
 
 > “Engineers are shifting from writing code to coordinating agents that write code, focusing their own expertise on architecture, system design, and strategic decisions.”
 
-`orc` is designed for that world: a world where humans increasingly specify goals, architecture, constraints, policies, and review criteria, while autonomous software factories perform much of the implementation, validation, integration, and reporting work.
+`mw` is designed for that world: a world where humans increasingly specify goals, architecture, constraints, policies, and review criteria, while autonomous software factories perform much of the implementation, validation, integration, and reporting work.
 
 The protocol should therefore treat agents not as chatbots embedded in scripts, but as production workers inside auditable, repeatable, policy-governed factories.
 
-Because agents will often author, inspect, repair, and execute `orc` artifacts, the protocol and runtime should themselves be designed for agent comprehension. Documentation, schemas, examples, repository layout, command output, and error messages are part of the agent interface.
+Because agents will often author, inspect, repair, and execute `mw` artifacts, the protocol and runtime should themselves be designed for agent comprehension. Documentation, schemas, examples, repository layout, command output, and error messages are part of the agent interface.
 
 ## Thesis
 
-`orc` should be the protocol layer for autonomous, repeatable, portable software factories.
+`mw` should be the protocol layer for autonomous, repeatable, portable software factories.
 
 The core value is not replacing TypeScript, Python, CI systems, or agent harnesses. The core value is making the factory contract explicit: inputs, outputs, capabilities, providers, skills, side effects, run records, and artifacts are all visible to humans, agents, SDKs, and host systems.
 
-Providers are intentionally open-ended. `orc` may ship useful reference providers, but users and teams should be able to define their own providers for internal tools, hosted services, agent systems, deployment platforms, policy systems, and artifact stores without modifying the SDK.
+Providers are intentionally open-ended. `mw` may ship useful reference providers, but users and teams should be able to define their own providers for internal tools, hosted services, agent systems, deployment platforms, policy systems, and artifact stores without modifying the SDK.
 
 It should let teams and agents define:
 
@@ -54,7 +54,7 @@ It should let teams and agents define:
 
 ## Delivery modes
 
-`orc` should support both local and embedded usage.
+`mw` should support both local and embedded usage.
 
 ### Standalone local runner
 
@@ -64,7 +64,7 @@ It should be easy to install, easy to inspect, and useful without requiring a ho
 
 ### SDKs and adapters
 
-Most product, hosted, or deeply integrated uses will likely embed `orc` through SDKs and adapters. SDKs should let existing applications and workflow systems load artifacts, validate contracts, bind providers, start runs, and emit standard run records/artifacts without shelling out to the CLI.
+Most product, hosted, or deeply integrated uses will likely embed `mw` through SDKs and adapters. SDKs should let existing applications and workflow systems load artifacts, validate contracts, bind providers, start runs, and emit standard run records/artifacts without shelling out to the CLI.
 
 ## Current proof point
 

@@ -2,7 +2,7 @@
 
 A workpool is an operational grouping of workers/factories used for scheduling, capacity, scaling, isolation, and execution.
 
-Workpools are important for implementations of `orc`, but they are not part of the initial `Blueprint` protocol.
+Workpools are important for implementations of `mw`, but they are not part of the initial `Blueprint` protocol.
 
 ## Core distinction
 
@@ -31,10 +31,10 @@ These concerns vary across local execution, CI, Docker, Kubernetes, and cloud wo
 ## Possible CLI/SDK shape
 
 ```bash
-orc pool create coding-agents
-orc worker start --pool coding-agents
-orc invoke issue-fixer --pool coding-agents
-orc pool status coding-agents
+mw pool create coding-agents
+mw worker start --pool coding-agents
+mw invoke issue-fixer --pool coding-agents
+mw pool status coding-agents
 ```
 
 ## Possible future protocol object
@@ -43,7 +43,7 @@ If workpools become portable enough to standardize, they may become a separate p
 
 ```json
 {
-  "orc": "0.1",
+  "millwright": "0.1",
   "kind": "Workpool",
   "metadata": {
     "name": "coding-agents"

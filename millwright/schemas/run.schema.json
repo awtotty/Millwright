@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://millwright.run/schemas/v0.1/run.schema.json",
+  "title": "millwright Run v0.1",
+  "type": "object",
+  "required": ["millwright", "kind", "metadata", "spec", "status"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "millwright": {
+      "$ref": "./shared.schema.json#/$defs/protocolVersion"
+    },
+    "kind": {
+      "const": "Run"
+    },
+    "metadata": {
+      "$ref": "./shared.schema.json#/$defs/metadata"
+    },
+    "spec": {
+      "$ref": "#/$defs/runSpec"
+    },
+    "status": {
+      "$ref": "#/$defs/runStatus"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "runSpec": {
+      "type": "object",
+      "required": ["invocation"],
+      "properties": {
+        "factory": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "blueprint": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "invocation": {
+          "$ref": "#/$defs/invocation"
+        }
+      },
+      "additionalProperties": true
+    },
+    "invocation": {
+      "type": "object",
+      "required": ["trigger", "input"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "priority": {
+          "type": "integer"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "runStatus": {
+      "type": "object",
+      "required": ["phase"],
+      "properties": {
+        "phase": {
+          "$ref": "#/$defs/runPhase"
+        },
+        "started_at": {
+          "type": "string"
+        },
+        "completed_at": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/stepStatus"
+          }
+        },
+        "output": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "artifacts": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "error": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/error" }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "stepStatus": {
+      "type": "object",
+      "required": ["phase"],
+      "properties": {
+        "phase": {
+          "$ref": "#/$defs/stepPhase"
+        },
+        "started_at": {
+          "type": "string"
+        },
+        "completed_at": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "outputs": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "artifacts": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "error": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/error" }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "runPhase": {
+      "type": "string",
+      "enum": ["pending", "running", "waiting", "succeeded", "failed", "cancelled"]
+    },
+    "stepPhase": {
+      "type": "string",
+      "enum": ["pending", "running", "waiting", "succeeded", "failed", "skipped", "cancelled"]
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

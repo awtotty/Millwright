@@ -31,8 +31,8 @@ Conceptual shape:
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/run.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/run.schema.json",
+  "millwright": "0.1",
   "kind": "Run",
   "metadata": {
     "name": "run_20260428_193000_issue_to_pr"
@@ -42,7 +42,7 @@ Conceptual shape:
       "name": "issue-fixer-local"
     },
     "blueprint": {
-      "ref": "./issue-to-pr.orc.json",
+      "ref": "./issue-to-pr.mw.json",
       "name": "issue-to-pr",
       "version": "0.1.0"
     },
@@ -222,7 +222,7 @@ Errors should be stable and machine-actionable so agents can repair or explain f
 Local runtime recommendation:
 
 ```text
-.orc/runs/<run-id>/
+.mw/runs/<run-id>/
   invocation.json
   run.json
   output.json

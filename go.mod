@@ -1,4 +1,4 @@
-module github.com/orc-protocol/orc-protocol
+module github.com/millwright-run/millwright
 
 go 1.19
 

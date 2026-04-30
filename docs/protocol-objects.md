@@ -1,6 +1,6 @@
 # Protocol objects
 
-`orc` protocol artifacts use a shared envelope so humans, agents, validators, and runtimes can recognize and process them consistently.
+`mw` protocol artifacts use a shared envelope so humans, agents, validators, and runtimes can recognize and process them consistently.
 
 ## Canonical representation
 
@@ -10,8 +10,8 @@ The canonical representation is JSON-compatible data. JSON is the canonical inte
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/blueprint.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/blueprint.schema.json",
+  "millwright": "0.1",
   "kind": "Blueprint",
   "metadata": {
     "name": "issue-to-pr",
@@ -21,7 +21,7 @@ The canonical representation is JSON-compatible data. JSON is the canonical inte
       "domain": "github"
     },
     "annotations": {
-      "orc.dev/generatedBy": "agent"
+      "millwright.run/generatedBy": "agent"
     }
   },
   "spec": {}
@@ -36,7 +36,7 @@ Optional but recommended.
 
 A URI or relative path pointing to the JSON Schema for the artifact. This helps editors, agents, and validation tools.
 
-### `orc`
+### `mw`
 
 Required.
 
@@ -45,7 +45,7 @@ The protocol version used by the artifact.
 Example:
 
 ```json
-"orc": "0.1"
+"millwright": "0.1"
 ```
 
 ### `kind`
@@ -119,15 +119,15 @@ The kind-specific desired configuration. For a `Blueprint`, this contains the ru
 Preferred canonical files:
 
 ```text
-orc.blueprint.json
-orc.factory.json
+mw.blueprint.json
+mw.factory.json
 ```
 
 Optional human-friendly projections:
 
 ```text
-orc.blueprint.yaml
-orc.factory.yaml
+mw.blueprint.yaml
+mw.factory.yaml
 ```
 
 Other generated formats may be supported later if they compile to the canonical JSON-compatible model.

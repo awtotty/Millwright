@@ -1,0 +1,36 @@
+{
+  "$schema": "https://millwright.run/schemas/v0.1/blueprint.schema.json",
+  "millwright": "0.1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "hello-output",
+    "version": "0.1.0",
+    "description": "Shell blueprint that materializes a run output from step output."
+  },
+  "spec": {
+    "workflow": [
+      {
+        "id": "hello",
+        "name": "Produce hello output",
+        "uses": "shell.exec",
+        "with": {
+          "command": "printf hello"
+        }
+      }
+    ],
+    "output": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["message"]
+      },
+      "values": {
+        "message": "${steps.hello.outputs.stdout}"
+      }
+    }
+  }
+}

@@ -12,8 +12,8 @@ Blueprints use the shared protocol envelope. The blueprint-specific body lives u
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/blueprint.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/blueprint.schema.json",
+  "millwright": "0.1",
   "kind": "Blueprint",
   "metadata": {
     "name": "issue-to-pr",
@@ -394,12 +394,12 @@ Artifacts are durable files, blobs, or external resources produced by the run. T
 
 ## Factory composition
 
-Factories should compose through explicit invocation, not hidden output routing. A workflow can request another factory run using a capability such as `orc.invocation.create`.
+Factories should compose through explicit invocation, not hidden output routing. A workflow can request another factory run using a capability such as `mw.invocation.create`.
 
 ```json
 {
   "id": "request_review",
-  "uses": "orc.invocation.create",
+  "uses": "mw.invocation.create",
   "with": {
     "factory": "pr-reviewer",
     "priority": 70,
@@ -436,8 +436,8 @@ This keeps composition explicit while making it natural to map a run output obje
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/blueprint.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/blueprint.schema.json",
+  "millwright": "0.1",
   "kind": "Blueprint",
   "metadata": {
     "name": "issue-to-pr",
@@ -494,7 +494,7 @@ This keeps composition explicit while making it natural to map a run output obje
         "name": "Create working branch",
         "uses": "git.checkout",
         "with": {
-          "branch": "orc/fix-${steps.fetch_issue.outputs.issue.number}",
+          "branch": "millwright/fix-${steps.fetch_issue.outputs.issue.number}",
           "create": true
         }
       },
@@ -572,5 +572,5 @@ This keeps composition explicit while making it natural to map a run output obje
 
 - Should `input.schema` and `output.schema` use full JSON Schema immediately?
 - Should `needs` omission imply previous-step dependency, or should dependencies always be explicit?
-- Should control primitives such as approvals use `uses: orc.approval` or a separate step kind?
+- Should control primitives such as approvals use `uses: mw.approval` or a separate step kind?
 - How much expression logic is allowed before expressions become a programming language?

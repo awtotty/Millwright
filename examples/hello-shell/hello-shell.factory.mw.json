@@ -1,0 +1,28 @@
+{
+  "$schema": "https://millwright.run/schemas/v0.1/factory.schema.json",
+  "millwright": "0.1",
+  "kind": "Factory",
+  "metadata": {
+    "name": "hello-shell-local",
+    "version": "0.1.0",
+    "description": "Local factory for the hello-shell blueprint."
+  },
+  "spec": {
+    "blueprint": {
+      "ref": "./hello-shell.mw.json"
+    },
+    "runtime": {
+      "target": "local"
+    },
+    "providers": {
+      "shell.exec": {
+        "provider": "local-shell"
+      }
+    },
+    "triggers": [
+      {
+        "type": "manual"
+      }
+    ]
+  }
+}

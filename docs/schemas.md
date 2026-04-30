@@ -1,6 +1,6 @@
 # Schemas
 
-`orc` uses JSON Schema to validate canonical protocol artifacts.
+`mw` uses JSON Schema to validate canonical protocol artifacts.
 
 Schemas are part of the agent interface: agents should be able to generate artifacts, validate them, inspect validation failures, and repair invalid documents.
 
@@ -14,9 +14,9 @@ schemas/provider.schema.json
 schemas/run.schema.json
 ```
 
-The authoritative schema source is `schemas/` at the repo root. A copy is maintained in `orc/schemas/` for Go embedding — the schemas are compiled into the binary so that `orc validate` and `orc schema` work from any directory without requiring the schema files on disk.
+The authoritative schema source is `schemas/` at the repo root. A copy is maintained in `millwright/schemas/` for Go embedding — the schemas are compiled into the binary so that `mw validate` and `mw schema` work from any directory without requiring the schema files on disk.
 
-When updating schemas, update the root `schemas/` files and copy them to `orc/schemas/`.
+When updating schemas, update the root `schemas/` files and copy them to `millwright/schemas/`.
 
 ## Scope
 
@@ -24,7 +24,7 @@ The v0.1 schemas are intentionally useful but not overly strict. They validate t
 
 Validated strongly:
 
-- shared envelope fields: `orc`, `kind`, `metadata`, `spec`
+- shared envelope fields: `mw`, `kind`, `metadata`, `spec`
 - `kind: Blueprint` vs `kind: Factory` vs `kind: Provider`
 - `metadata.name`
 - `Blueprint.spec.workflow`
@@ -57,8 +57,8 @@ Blueprint:
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/blueprint.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/blueprint.schema.json",
+  "millwright": "0.1",
   "kind": "Blueprint"
 }
 ```
@@ -67,8 +67,8 @@ Factory:
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/factory.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/factory.schema.json",
+  "millwright": "0.1",
   "kind": "Factory"
 }
 ```
@@ -77,8 +77,8 @@ Provider:
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/provider.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/provider.schema.json",
+  "millwright": "0.1",
   "kind": "Provider"
 }
 ```
@@ -88,12 +88,12 @@ Provider:
 Eventually the CLI should support:
 
 ```bash
-orc validate ./orc.blueprint.json
-orc validate ./orc.factory.json
-orc validate ./orc.blueprint.yaml
-orc schema Blueprint
-orc schema Factory
-orc schema Provider
+mw validate ./mw.blueprint.json
+mw validate ./mw.factory.json
+mw validate ./mw.blueprint.yaml
+mw schema Blueprint
+mw schema Factory
+mw schema Provider
 ```
 
 For agent usability, validation errors should include:
@@ -133,7 +133,7 @@ The runtime or normalization command should materialize these defaults.
 Future CLI:
 
 ```bash
-orc normalize ./orc.blueprint.yaml > ./orc.blueprint.json
+mw normalize ./mw.blueprint.yaml > ./mw.blueprint.json
 ```
 
 Normalization should:

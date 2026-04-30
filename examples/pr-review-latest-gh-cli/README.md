@@ -15,11 +15,11 @@ The domain-specific `github.pr.review_candidate` capability keeps common GitHub 
 ## Files
 
 ```text
-examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.orc.json
-examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.orc.json
+examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.mw.json
+examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.mw.json
 examples/pr-review-latest-gh-cli/skills/pr-review-draft.md
-examples/pr-review-latest-gh-cli/providers/gh-cli.provider.orc.json
-examples/pr-review-latest-gh-cli/providers/claude-cli.provider.orc.json
+examples/pr-review-latest-gh-cli/providers/gh-cli.provider.mw.json
+examples/pr-review-latest-gh-cli/providers/claude-cli.provider.mw.json
 ```
 
 ## Behavior
@@ -81,15 +81,15 @@ To use a different wrapper command or model, edit this provider config. For exam
 By default, `post_review` is false, so the factory does not post the generated review.
 
 ```bash
-go run ./cmd/orc run \
+go run ./cmd/mw run \
   --input '{"repository":"OWNER/REPO"}' \
-  examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.orc.json
+  examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.mw.json
 ```
 
 Inspect structured output and logs:
 
 ```bash
-run=$(find .orc/runs -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
+run=$(find .mw/runs -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
 cat "$run/output.json"
 cat "$run/steps/candidate/output.json"
 cat "$run/steps/draft_review/output.json"

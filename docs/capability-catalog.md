@@ -16,7 +16,7 @@ Use namespaced, operation-oriented capability names:
 <domain>.<resource>.<operation>
 ```
 
-- **Domain**: the system or scope providing the capability (`github`, `agent`, `shell`, `orc`, `git`, `fs`, `db`, `slack`)
+- **Domain**: the system or scope providing the capability (`github`, `agent`, `shell`, `mw`, `git`, `fs`, `db`, `slack`)
 - **Resource**: the primary noun the capability operates on (`pr`, `issue`, `comment`, `review`)
 - **Operation**: the action being performed (`list`, `get`, `create`, `diff`, `exec`)
 
@@ -36,7 +36,7 @@ fs.write
 - One or two levels are acceptable for generic or built-in capabilities: `shell.exec`, `agent.review`
 - Three levels are typical for domain-specific capabilities: `github.pr.list`, `github.pr.diff`
 - Avoid four or more levels — if you need them, consider whether a domain-specific capability can collapse the nesting: `github.pr.review_candidate` instead of `github.pr.review.candidate`
-- Use `orc.` as the domain for protocol-level capabilities: `orc.invocation.create`
+- Use `mw.` as the domain for protocol-level capabilities: `mw.invocation.create`
 
 ### Operation naming
 

@@ -2,13 +2,13 @@
 
 ## 0. Built for agent-authored and agent-operated factories
 
-`orc` protocol artifacts should be easy for agents to discover, understand, generate, validate, normalize, repair, diff, and execute. Human readability matters, but unambiguous machine operation matters more.
+`mw` protocol artifacts should be easy for agents to discover, understand, generate, validate, normalize, repair, diff, and execute. Human readability matters, but unambiguous machine operation matters more.
 
 The protocol and reference implementation should be designed to be read and used effectively by agents: clear naming, flatter structure, local `AGENTS.md` guidance, machine-readable schemas, actionable errors, and examples that demonstrate intended usage.
 
 ## 1. Protocol first, runtime second
 
-`orc` should define stable concepts and contracts before optimizing for one implementation. The protocol should survive multiple runtimes and providers.
+`mw` should define stable concepts and contracts before optimizing for one implementation. The protocol should survive multiple runtimes and providers.
 
 ## 2. Portable by default
 

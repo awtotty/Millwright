@@ -40,7 +40,7 @@ acme-policy-approval
 acme-artifact-store
 ```
 
-SDKs should expose provider interfaces and registration APIs so users can implement providers outside the `orc` repository. Adding a provider should not require modifying the SDK.
+SDKs should expose provider interfaces and registration APIs so users can implement providers outside the `mw` repository. Adding a provider should not require modifying the SDK.
 
 Provider implementations may live in:
 
@@ -85,30 +85,30 @@ Capability names use namespaced, operation-oriented names like `github.pr.list` 
 
 ## CLI-loadable command providers
 
-The CLI can load user-defined command providers from `kind: Provider` artifacts. By default, `orc run path/to/factory.orc.json` discovers Provider artifacts in `path/to/providers/` if that directory exists.
+The CLI can load user-defined command providers from `kind: Provider` artifacts. By default, `mw run path/to/factory.mw.json` discovers Provider artifacts in `path/to/providers/` if that directory exists.
 
 ```text
 factory-dir/
-  review.factory.orc.json
-  review.orc.json
+  review.factory.mw.json
+  review.mw.json
   providers/
-    acme-review.provider.orc.json
+    acme-review.provider.mw.json
     acme-review-agent
 ```
 
 Then this works without extra provider flags:
 
 ```bash
-orc run ./factory-dir/review.factory.orc.json
+mw run ./factory-dir/review.factory.mw.json
 ```
 
 Provider files and directories can also be supplied explicitly:
 
 ```bash
-orc run \
-  --provider ./providers/acme-review.provider.orc.json \
+mw run \
+  --provider ./providers/acme-review.provider.mw.json \
   --providers-dir ./more-providers \
-  ./factory.orc.json
+  ./factory.mw.json
 ```
 
 Factory-local providers are registered only when no provider with the same name was already registered. Explicit SDK/CLI provider registration can override them.
@@ -117,7 +117,7 @@ A minimal provider artifact:
 
 ```json
 {
-  "orc": "0.1",
+  "millwright": "0.1",
   "kind": "Provider",
   "metadata": { "name": "acme-review-agent" },
   "spec": {
@@ -132,7 +132,7 @@ A minimal provider artifact:
 
 ### Relative command paths
 
-When the command path contains a path separator (`/`), it is resolved relative to the provider artifact file. For example, if the provider file is at `providers/gh-cli.provider.orc.json` and the command is `"./gh-cli-provider.sh"`, the runner looks for `providers/gh-cli-provider.sh`.
+When the command path contains a path separator (`/`), it is resolved relative to the provider artifact file. For example, if the provider file is at `providers/gh-cli.provider.mw.json` and the command is `"./gh-cli-provider.sh"`, the runner looks for `providers/gh-cli-provider.sh`.
 
 When the command path has no separator (e.g. `"gh"`), it is resolved using the system `PATH`. This is useful for system-installed tools like `gh`, `git`, or `node`.
 
@@ -181,8 +181,8 @@ When invoked, the runner sends a JSON request to the provider command on stdin:
 {
   "capability": "agent.review",
   "step_id": "draft_review",
-  "run_dir": ".orc/runs/...",
-  "step_dir": ".orc/runs/.../steps/draft_review",
+  "run_dir": ".mw/runs/...",
+  "step_dir": ".mw/runs/.../steps/draft_review",
   "provider_config": {},
   "factory_vars": {},
   "input": {}
@@ -275,7 +275,7 @@ SDK-backed providers use a language SDK or direct API client instead of shelling
 
 ## Secrets and vars
 
-Factory `vars` are non-secret operational configuration. The local shell provider exposes them as environment variables with an `ORC_VAR_` prefix.
+Factory `vars` are non-secret operational configuration. The local shell provider exposes them as environment variables with an `MW_VAR_` prefix.
 
 Factory `secrets` describe secret bindings, but the reference local runner currently does not implement a full secret manager. Host systems and future providers should map secret references to their native secret mechanisms.
 
@@ -317,18 +317,18 @@ GitHub and Claude providers live inside their example factory bundles as CLI-loa
 It also exposes these environment variables:
 
 ```text
-ORC_RUN_DIR
-ORC_STEP_DIR
-ORC_VAR_<FACTORY_VAR_KEY>
+MW_RUN_DIR
+MW_STEP_DIR
+MW_VAR_<FACTORY_VAR_KEY>
 ```
 
-For structured outputs, a shell step may set `with.output_file` to a JSON file path. Relative paths are resolved from `ORC_STEP_DIR`. The file must contain a JSON object, and its fields are merged into the step outputs alongside `stdout`, `stderr`, and `exit_code`.
+For structured outputs, a shell step may set `with.output_file` to a JSON file path. Relative paths are resolved from `MW_STEP_DIR`. The file must contain a JSON object, and its fields are merged into the step outputs alongside `stdout`, `stderr`, and `exit_code`.
 
 Example:
 
 ```json
 "with": {
-  "command": "jq -n '{message: \"hello\"}' > \"$ORC_STEP_DIR/output.json\"",
+  "command": "jq -n '{message: \"hello\"}' > \"$MW_STEP_DIR/output.json\"",
   "output_file": "output.json"
 }
 ```

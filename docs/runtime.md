@@ -27,7 +27,7 @@ It is intentionally not a distributed production workflow platform. Hosted sched
 Start with:
 
 - single-process CLI runtime
-- filesystem state under `.orc/runs/<run-id>/`
+- filesystem state under `.mw/runs/<run-id>/`
 - CLI-created invocations with input payloads
 - sequential execution plus explicit `needs`
 - shell provider
@@ -38,7 +38,7 @@ Start with:
 Example run layout:
 
 ```text
-.orc/runs/2026-04-28T19-30-00Z_issue-to-pr/
+.mw/runs/2026-04-28T19-30-00Z_issue-to-pr/
   invocation.json
   run.json
   output.json
@@ -79,7 +79,7 @@ The CLI should be a thin interface over the Go SDK. Local runner behavior should
 
 ## Open questions
 
-- Which host workflow systems should `orc bootstrap` target first?
+- Which host workflow systems should `mw bootstrap` target first?
 - What subset of blueprint semantics should every bootstrap target support?
 - How should provider failures be normalized across host systems?
 - How should local runner behavior differ from generated production workflow behavior?

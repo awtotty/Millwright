@@ -103,7 +103,7 @@ github.pr.create
 github.comment.create
 agent.code
 agent.review
-orc.invocation.create
+mw.invocation.create
 browser.use
 slack.notify
 db.query
@@ -117,8 +117,8 @@ A future capability artifact could look like:
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/capability.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/capability.schema.json",
+  "millwright": "0.1",
   "kind": "Capability",
   "metadata": {
     "name": "agent.code",
@@ -214,8 +214,8 @@ A command provider artifact can look like:
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/provider.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/provider.schema.json",
+  "millwright": "0.1",
   "kind": "Provider",
   "metadata": {
     "name": "pi",
@@ -321,8 +321,8 @@ Examples:
 - `shell.exec`: deterministic-ish, side-effecting
 - `github.pr.create`: external, side-effecting
 - `agent.code`: agentic, side-effecting
-- `orc.approval.request`: human
-- `orc.invocation.create`: control/external
+- `mw.approval.request`: human
+- `mw.invocation.create`: control/external
 
 Mode helps agents and runtimes reason about risk, observability, and approval policy.
 

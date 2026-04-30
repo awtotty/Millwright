@@ -4,7 +4,7 @@ This repository is intentionally designed to be easy for coding agents to read, 
 
 ## Project purpose
 
-`orc` is a protocol and bootstrapper for autonomous agent software factories.
+`millwright` is a protocol and bootstrapper for autonomous agent software factories.
 
 A software factory executes a portable blueprint using real providers, tools, secrets, policies, and runtime targets. Factories combine deterministic automation with bounded agent subtasks.
 
@@ -31,8 +31,8 @@ Start with these files:
 6. `docs/decisions.md`
 7. `docs/blueprints.md`
 8. `docs/factories.md`
-9. `examples/hello-shell.orc.json`
-10. `examples/pr-review-latest-shell.md`
+9. `examples/hello-shell/hello-shell.mw.json`
+10. `examples/pr-review-latest-gh-cli/README.md`
 
 ## Design tone
 
@@ -49,4 +49,4 @@ The protocol should be understandable to both humans and agents. Favor:
 
 ## Current status
 
-This is a design workspace. No production runtime exists yet. Do not assume current schemas are final.
+This is an active protocol + reference implementation workspace. The local runner and SDK are functional prototypes; schema and runtime details can still evolve.

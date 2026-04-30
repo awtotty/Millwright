@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://orc.dev/schemas/v0.1/shared.schema.json",
-  "title": "orc shared schema definitions",
+  "$id": "https://millwright.run/schemas/v0.1/shared.schema.json",
+  "title": "millwright shared schema definitions",
   "type": "object",
   "$defs": {
     "protocolVersion": {

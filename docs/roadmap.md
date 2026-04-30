@@ -4,12 +4,12 @@ This roadmap captures the current direction. It is intentionally lightweight and
 
 ## Guiding direction
 
-`orc` is a language-neutral protocol for autonomous software factories with two first-class delivery modes:
+`mw` is a language-neutral protocol for autonomous software factories with two first-class delivery modes:
 
 1. **Standalone local runner** — a useful CLI/local runtime for running factories on a developer machine or trusted workstation.
 2. **SDKs and adapters** — embedding and bootstrapping factories into existing tools, applications, and workflow systems.
 
-The local runner should stay small, portable, and useful. `orc` should not become a distributed production workflow platform.
+The local runner should stay small, portable, and useful. `mw` should not become a distributed production workflow platform.
 
 ## Current milestone — provider-based local PR review
 
@@ -39,8 +39,8 @@ Focus: make the basic model concrete and dogfoodable.
   - Blueprint, Factory, Run, Provider, shared envelope/types
 - Canonical examples in JSON.
 - Optional YAML projection support.
-- Go SDK package `orc/`.
-- Thin Go CLI wrapper `cmd/orc/`.
+- Go SDK package `millwright/`.
+- Thin Go CLI wrapper `cmd/mw/`.
 - Standalone local runner:
   - local run directory layout
   - invocation/run/output records
@@ -79,7 +79,7 @@ Focus: improve local developer experience, error messages, and reliability for r
 - Step progress output: RUN/OK/FAIL/SKIP labels with duration on stderr, final result on stdout.
 - `StepLogger(w io.Writer)` SDK function for reusable progress formatting.
 - Better error messages: provider resolution with actionable suggestions, input validation with human-readable type mismatch and missing field errors, `--input` examples, unknown schema kind suggestions.
-- Embedded schemas: `orc validate` and `orc schema` work from any directory without requiring `schemas/` on disk.
+- Embedded schemas: `mw validate` and `mw schema` work from any directory without requiring `schemas/` on disk.
 - Default output schema fix: `additionalProperties: true` when no explicit output schema is declared.
 - Provider `cwd` and `env` config: factory binding config overlays provider artifact defaults.
 - Command provider relative path documentation: `./` prefix convention for scripts next to the provider file.
@@ -99,7 +99,7 @@ Potential work:
 
 ## v0.5 — First host adapter/bootstrap target
 
-Focus: prove that `orc` artifacts can be hosted by an existing execution system.
+Focus: prove that `mw` artifacts can be hosted by an existing execution system.
 
 Candidate targets:
 
@@ -110,7 +110,7 @@ Candidate targets:
 Expected outputs:
 
 - host-specific generated files or adapter code
-- documented mapping from orc concepts to host concepts
+- documented mapping from mw concepts to host concepts
 - clear unsupported-feature behavior
 - examples showing the same blueprint/factory intent running outside the local CLI runner
 

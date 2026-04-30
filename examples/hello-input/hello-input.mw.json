@@ -1,0 +1,33 @@
+{
+  "$schema": "https://millwright.run/schemas/v0.1/blueprint.schema.json",
+  "millwright": "0.1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "hello-input",
+    "version": "0.1.0",
+    "description": "Shell blueprint that interpolates run input."
+  },
+  "spec": {
+    "input": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["name"]
+      }
+    },
+    "workflow": [
+      {
+        "id": "hello",
+        "name": "Say hello to input name",
+        "uses": "shell.exec",
+        "with": {
+          "command": "echo hello ${input.name}"
+        }
+      }
+    ]
+  }
+}

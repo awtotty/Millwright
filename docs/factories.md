@@ -12,8 +12,8 @@ Factories use the shared protocol envelope. Factory-specific configuration lives
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/factory.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/factory.schema.json",
+  "millwright": "0.1",
   "kind": "Factory",
   "metadata": {
     "name": "issue-fixer-local",
@@ -39,7 +39,7 @@ Recommended top-level fields inside `spec`:
 ```json
 {
   "blueprint": {
-    "ref": "./orc.blueprint.json"
+    "ref": "./mw.blueprint.json"
   },
   "runtime": {
     "target": "local"
@@ -75,7 +75,7 @@ Local file reference:
 ```json
 {
   "blueprint": {
-    "ref": "./issue-to-pr.orc.json"
+    "ref": "./issue-to-pr.mw.json"
   }
 }
 ```
@@ -85,7 +85,7 @@ Potential future package reference:
 ```json
 {
   "blueprint": {
-    "package": "orc.dev/blueprints/issue-to-pr",
+    "package": "millwright.run/blueprints/issue-to-pr",
     "version": "0.1.0"
   }
 }
@@ -219,7 +219,7 @@ Webhook-style trigger that maps event data into run input:
     {
       "type": "github.issue.labeled",
       "with": {
-        "label": "orc-fix"
+        "label": "mw-fix"
       },
       "input": {
         "issue_url": "${event.issue.url}"
@@ -327,8 +327,8 @@ issue-to-pr blueprint
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/factory.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/factory.schema.json",
+  "millwright": "0.1",
   "kind": "Factory",
   "metadata": {
     "name": "issue-fixer-local",
@@ -337,7 +337,7 @@ issue-to-pr blueprint
   },
   "spec": {
     "blueprint": {
-      "ref": "./issue-to-pr.orc.json"
+      "ref": "./issue-to-pr.mw.json"
     },
     "runtime": {
       "target": "local"
@@ -389,7 +389,7 @@ issue-to-pr blueprint
 ## Open questions
 
 - Should `providers` be required if a runtime can auto-detect providers?
-- Should `runtime.target` be required for `orc run factory.json`, or default to `local`?
+- Should `runtime.target` be required for `mw run factory.json`, or default to `local`?
 - Which trigger types belong in v0.1?
 - How much policy belongs in the core schema versus runtime/provider extensions?
 - How should factory deployment state be separated from source-controlled factory config?

@@ -1,12 +1,12 @@
 # Design decisions
 
-This document records accepted design decisions for `orc`. Decisions are lightweight and may be revisited, but this file should represent the current working direction.
+This document records accepted design decisions for `mw`. Decisions are lightweight and may be revisited, but this file should represent the current working direction.
 
 ## D001 — Separate blueprint, factory, and run concepts
 
 Status: Accepted
 
-`orc` has three primary user-facing concepts:
+`mw` has three primary user-facing concepts:
 
 ```text
 Blueprint   = portable workflow specification
@@ -21,27 +21,27 @@ The protocol should keep these concepts distinct.
 - Keeps reusable workflow logic separate from environment-specific bindings.
 - Allows one blueprint to power many factories.
 - Allows execution state, logs, and artifacts to be modeled independently.
-- Makes `orc` feel like a protocol layer rather than a single workflow runner.
+- Makes `mw` feel like a protocol layer rather than a single workflow runner.
 
 ### Expected files
 
 ```text
-orc.blueprint.json   canonical reusable workflow definition
-orc.factory.json     canonical environment/deployment binding
-orc.blueprint.yaml   optional human-friendly blueprint projection
-orc.factory.yaml     optional human-friendly factory projection
-.orc/runs/...        execution state, logs, artifacts
+mw.blueprint.json   canonical reusable workflow definition
+mw.factory.json     canonical environment/deployment binding
+mw.blueprint.yaml   optional human-friendly blueprint projection
+mw.factory.yaml     optional human-friendly factory projection
+.mw/runs/...        execution state, logs, artifacts
 ```
 
-## D002 — `orc run` supports both blueprints and factories
+## D002 — `mw run` supports both blueprints and factories
 
 Status: Accepted
 
-`orc run` should accept either a blueprint file or a factory file.
+`mw run` should accept either a blueprint file or a factory file.
 
 ```bash
-orc run ./orc.blueprint.json --input issue_url=...
-orc run ./orc.factory.json --input issue_url=...
+mw run ./mw.blueprint.json --input issue_url=...
+mw run ./mw.factory.json --input issue_url=...
 ```
 
 Running a blueprint directly creates an implicit ephemeral local factory using default or auto-detected provider bindings.
@@ -61,12 +61,12 @@ Status: Accepted
 Blueprints and factories use the same top-level protocol envelope:
 
 ```yaml
-orc: 0.1
+millwright: 0.1
 kind: Blueprint
 ```
 
 ```yaml
-orc: 0.1
+millwright: 0.1
 kind: Factory
 ```
 
@@ -89,7 +89,7 @@ kind: RunTemplate
 
 Status: Accepted
 
-For v0.1, `orc` defines a JSON-compatible canonical protocol model. JSON is the canonical interchange and agent-authored representation. YAML may be supported as a human-friendly authoring projection that normalizes into the same canonical model.
+For v0.1, `mw` defines a JSON-compatible canonical protocol model. JSON is the canonical interchange and agent-authored representation. YAML may be supported as a human-friendly authoring projection that normalizes into the same canonical model.
 
 ```text
 YAML / SDK / generator / agent
@@ -105,9 +105,9 @@ A future TypeScript/Python/etc. SDK may generate or compile to canonical bluepri
 
 ### Rationale
 
-- `orc` is intended for autonomous agent software factories, where artifacts will often be written by agents.
+- `mw` is intended for autonomous agent software factories, where artifacts will often be written by agents.
 - JSON-compatible data is easier to generate, validate, repair, diff, normalize, sign, and exchange between systems.
-- Reinforces `orc` as a protocol rather than a configuration-language preference.
+- Reinforces `mw` as a protocol rather than a configuration-language preference.
 - Enables validation, portability, inspection, signing, and policy checks.
 - Avoids coupling the protocol to one implementation language.
 - Keeps early runtime simpler.
@@ -116,7 +116,7 @@ A future TypeScript/Python/etc. SDK may generate or compile to canonical bluepri
 
 Status: Accepted
 
-`orc` should be designed so agents can read, understand, author, validate, repair, and execute protocol artifacts effectively.
+`mw` should be designed so agents can read, understand, author, validate, repair, and execute protocol artifacts effectively.
 
 This applies not only to blueprint/factory artifacts, but also to repository structure, docs, schemas, examples, CLI output, runtime errors, and implementation naming.
 
@@ -132,7 +132,7 @@ This applies not only to blueprint/factory artifacts, but also to repository str
 
 ### Rationale
 
-- `orc` is a protocol for autonomous agent software factories; agents are expected to be major users and authors of protocol artifacts.
+- `millwright` is a protocol for autonomous agent software factories; agents are expected to be major users and authors of protocol artifacts.
 - Agent effectiveness improves when context is explicit and local.
 - Clear structure and naming reduce hidden assumptions and repair loops.
 
@@ -140,12 +140,12 @@ This applies not only to blueprint/factory artifacts, but also to repository str
 
 Status: Accepted
 
-`orc` protocol artifacts use a shared top-level envelope with a small set of fields:
+`mw` protocol artifacts use a shared top-level envelope with a small set of fields:
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/blueprint.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/blueprint.schema.json",
+  "millwright": "0.1",
   "kind": "Blueprint",
   "metadata": {
     "name": "issue-to-pr",
@@ -161,7 +161,7 @@ Status: Accepted
 ### Top-level fields
 
 - `$schema`: optional but recommended schema URI for editors, agents, and validators
-- `orc`: required protocol version
+- `mw`: required protocol version
 - `kind`: required object kind, e.g. `Blueprint`, `Factory`, `Provider`, `Capability`, `Policy`, `Run`
 - `metadata`: required object identity and descriptive metadata
 - `spec`: required kind-specific desired configuration
@@ -171,7 +171,7 @@ Status: Accepted
 - Keeps protocol artifacts predictable and easy to inspect.
 - Gives agents a consistent object shape across all artifact kinds.
 - Separates envelope/identity fields from kind-specific configuration.
-- Enables straightforward schema dispatch by `kind` and `orc` version.
+- Enables straightforward schema dispatch by `kind` and `mw` version.
 - Preserves room for future object kinds without changing the basic format.
 
 ### Non-decisions
@@ -265,7 +265,7 @@ Durable files, blobs, reports, patches, traces, and external resources are model
 
 If `spec.input` is omitted, it defaults to an empty object input. If `spec.output` is omitted, it defaults to an empty object output. Empty-input and empty-output factories are first-class.
 
-Factory composition should be explicit: one factory may use a capability such as `orc.invocation.create` to start another factory run, passing an input object derived from its own step outputs or run output.
+Factory composition should be explicit: one factory may use a capability such as `mw.invocation.create` to start another factory run, passing an input object derived from its own step outputs or run output.
 
 ### Rationale
 
@@ -274,11 +274,11 @@ Factory composition should be explicit: one factory may use a capability such as
 - Avoids ambiguity between run output, step outputs, explicit downstream invocations, and artifacts.
 - Keeps messaging/routing out of the core blueprint model.
 
-## D010 — `orc` is not a distributed actor system
+## D010 — `mw` is not a distributed actor system
 
 Status: Accepted
 
-`orc` may use queues, workers, and distributed execution in some runtimes, but the protocol should not expose actors, mailboxes, subscriptions, or message routing as core abstractions.
+`mw` may use queues, workers, and distributed execution in some runtimes, but the protocol should not expose actors, mailboxes, subscriptions, or message routing as core abstractions.
 
 The core execution model is:
 
@@ -290,7 +290,7 @@ Factory-to-factory composition should happen through explicit invocation creatio
 
 ### Rationale
 
-- Keeps `orc` focused on autonomous software-production workflows rather than general distributed systems.
+- Keeps `mw` focused on autonomous software-production workflows rather than general distributed systems.
 - Preserves bounded, auditable runs as the main execution unit.
 - Avoids re-creating a message broker or actor runtime in the protocol.
 - Allows queue-backed implementations later without requiring every factory to be queue-based.
@@ -306,7 +306,7 @@ Initial `Factory.spec` fields:
 ```json
 {
   "blueprint": {
-    "ref": "./orc.blueprint.json"
+    "ref": "./mw.blueprint.json"
   },
   "runtime": {
     "target": "local"
@@ -351,7 +351,7 @@ A trigger may map external event data into the blueprint's run input payload:
 {
   "type": "github.issue.labeled",
   "with": {
-    "label": "orc-fix"
+    "label": "mw-fix"
   },
   "input": {
     "issue_url": "${event.issue.url}"
@@ -452,7 +452,7 @@ A workflow step invokes a capability through `uses`; the runtime resolves that c
 
 Status: Accepted
 
-`orc` uses JSON Schema to validate canonical protocol artifacts.
+`mw` uses JSON Schema to validate canonical protocol artifacts.
 
 Initial schemas:
 
@@ -523,7 +523,7 @@ cancelled
 
 Status: Accepted
 
-The initial `orc` CLI/runtime prototype will be implemented in Go.
+The initial `mw` CLI/runtime prototype will be implemented in Go.
 
 The protocol remains language-neutral and schema-first. JSON Schema and protocol documentation define the canonical behavior, not Go-specific types or implementation details.
 
@@ -544,8 +544,8 @@ Status: Accepted
 The Go implementation should be structured as a reusable Go SDK plus a thin CLI wrapper.
 
 ```text
-orc/             public Go SDK package
-cmd/orc/         command-line wrapper
+millwright/      public Go SDK package
+cmd/mw/         command-line wrapper
 ```
 
 The CLI should handle argument parsing, stdout/stderr, and exit codes. Protocol loading, validation, normalization, inspection, provider interfaces, and local run behavior should live in the Go SDK package.
@@ -559,15 +559,15 @@ Local factory running is a first-class standalone use case for developer machine
 - Aligns with the broader SDK-first direction.
 - Provides a reference SDK without making Go the protocol source of truth.
 
-## D019 — `orc` is not a distributed production workflow platform
+## D019 — `mw` is not a distributed production workflow platform
 
 Status: Accepted
 
-`orc` should not become a distributed production workflow platform. The Go local runner is a viable standalone runtime for factories on developer machines and trusted workstations, and it also supports testing, protocol validation, dogfooding, and simple team automation.
+`mw` should not become a distributed production workflow platform. The Go local runner is a viable standalone runtime for factories on developer machines and trusted workstations, and it also supports testing, protocol validation, dogfooding, and simple team automation.
 
 Hosted/distributed production concerns should be delegated to host workflow systems where possible, such as Convex workflow components, GitHub Actions, Temporal, Dagster, Argo, cloud worker platforms, CI systems, or custom internal orchestrators.
 
-`orc` should focus on:
+`mw` should focus on:
 
 - protocol artifacts
 - blueprint/factory contracts
@@ -578,7 +578,7 @@ Hosted/distributed production concerns should be delegated to host workflow syst
 - bootstrap/adapter generation
 - standalone local factory execution
 
-`orc` should avoid owning, at least initially:
+`mw` should avoid owning, at least initially:
 
 - durable retries
 - production cron scheduling
@@ -591,7 +591,7 @@ Hosted/distributed production concerns should be delegated to host workflow syst
 ### Rationale
 
 - Existing workflow systems already solve durable execution, retries, scheduling, queues, and observability.
-- The unique value of `orc` is the autonomous software factory protocol, standalone local execution, and SDK/adapter integration, not another distributed workflow platform.
+- The unique value of `mw` is the autonomous software factory protocol, standalone local execution, and SDK/adapter integration, not another distributed workflow platform.
 - Keeping the local runner small reduces scope creep and preserves portability while keeping local factories useful.
 - Bootstrap/adapters can let factories run on the workflow systems teams already use.
 
@@ -659,7 +659,7 @@ or:
 ### Rationale
 
 - Keeps blueprints readable and close to factory intent.
-- Avoids turning `orc` into a general-purpose workflow programming language.
+- Avoids turning `mw` into a general-purpose workflow programming language.
 - Gives downstream steps and run output materialization stable fields to reference.
 - Encapsulates provider/domain knowledge where it belongs.
 - Preserves minimal conditionals for true workflow-level gates.
@@ -695,7 +695,7 @@ The CLI/local runner should support user-defined providers without requiring SDK
 
 ```json
 {
-  "orc": "0.1",
+  "millwright": "0.1",
   "kind": "Provider",
   "metadata": { "name": "acme-review-agent" },
   "spec": {
@@ -760,7 +760,7 @@ Status: Accepted
 
 Capability names follow the pattern `domain.resource.operation`:
 
-- **Domain**: the system or scope (`github`, `agent`, `shell`, `orc`, `git`, `fs`).
+- **Domain**: the system or scope (`github`, `agent`, `shell`, `mw`, `git`, `fs`).
 - **Resource**: the primary noun (`pr`, `issue`, `comment`, `review`).
 - **Operation**: the action (`list`, `get`, `create`, `diff`, `exec`).
 
@@ -769,7 +769,7 @@ Rules:
 - One or two levels for generic/built-in capabilities: `shell.exec`, `agent.review`.
 - Three levels for domain-specific capabilities: `github.pr.list`.
 - Avoid four or more levels — use a domain-specific composite instead: `github.pr.review_candidate` not `github.pr.review.candidate`.
-- Use `orc.` for protocol-level capabilities: `orc.invocation.create`.
+- Use `mw.` for protocol-level capabilities: `mw.invocation.create`.
 - Separate read and write operations so side effects are explicit.
 
 Provider names identify an implementation, not a capability: `gh-cli`, `claude-cli`, `pi-cli`. Provider names should be short, hyphenated, and implementation-specific.

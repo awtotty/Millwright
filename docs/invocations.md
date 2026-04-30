@@ -2,7 +2,7 @@
 
 An invocation is a request to start a factory run.
 
-`orc` uses invocations to unify manual runs, scheduled runs, webhook-triggered runs, queue-backed runs, and factory-to-factory composition without making a messaging system part of the core protocol.
+`mw` uses invocations to unify manual runs, scheduled runs, webhook-triggered runs, queue-backed runs, and factory-to-factory composition without making a messaging system part of the core protocol.
 
 ## Core principle
 
@@ -101,7 +101,7 @@ Factory-to-factory invocation:
 
 ## Not a messaging system
 
-`orc` should avoid making message delivery, broker topology, subscriptions, routing, mailboxes, or actor identity core protocol concepts.
+`mw` should avoid making message delivery, broker topology, subscriptions, routing, mailboxes, or actor identity core protocol concepts.
 
 Queues and priorities may exist as factory/runtime implementation details, but the core model remains:
 
@@ -111,12 +111,12 @@ create invocation -> run blueprint -> produce output/artifacts
 
 ## Factory composition
 
-Factories compose through explicit invocations. A workflow step can use a capability such as `orc.invocation.create` to request another factory run.
+Factories compose through explicit invocations. A workflow step can use a capability such as `mw.invocation.create` to request another factory run.
 
 ```json
 {
   "id": "request_review",
-  "uses": "orc.invocation.create",
+  "uses": "mw.invocation.create",
   "with": {
     "factory": "pr-reviewer",
     "priority": 70,

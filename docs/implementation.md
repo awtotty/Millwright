@@ -1,6 +1,6 @@
 # Implementation
 
-The initial `orc` Go SDK and CLI/local runner are implemented in Go.
+The initial `mw` Go SDK and CLI/local runner are implemented in Go.
 
 The protocol remains language-neutral and schema-first. JSON Schema and protocol documentation define canonical behavior; the Go implementation is a reference implementation, not the protocol itself.
 
@@ -8,7 +8,7 @@ The local runner is a viable standalone runtime for factories on a developer mac
 
 ## Why Go initially
 
-Go is a good fit for `orc` because it supports:
+Go is a good fit for `mw` because it supports:
 
 - portable single-binary distribution
 - straightforward CLI implementation
@@ -58,8 +58,8 @@ The Go implementation is structured as a reusable SDK plus a thin CLI wrapper:
 
 ```text
 go.mod
-orc/                  public Go SDK package
-cmd/orc/main.go       CLI wrapper around the SDK
+millwright/           public Go SDK package
+cmd/mw/main.go       CLI wrapper around the SDK
 ```
 
 The CLI should handle argument parsing, stdout/stderr, and exit codes. Protocol loading, validation, normalization, inspection, provider interfaces, and local run behavior should live in the Go SDK package.
@@ -67,9 +67,9 @@ The CLI should handle argument parsing, stdout/stderr, and exit codes. Protocol 
 The initial local execution API is:
 
 ```go
-runner := orc.NewLocalRunner()
+runner := millwright.NewLocalRunner()
 runner.RegisterProvider(myProvider)
-result, err := runner.RunFile("factory.orc.json", orc.RunOptions{
+result, err := runner.RunFile("factory.mw.json", millwright.RunOptions{
     InputJSON: `{"repository":"OWNER/REPO"}`,
 })
 ```
@@ -101,21 +101,21 @@ It should avoid becoming responsible for:
 ## Initial CLI commands
 
 ```bash
-go run ./cmd/orc validate ./examples/hello-shell/hello-shell.orc.json
-go run ./cmd/orc normalize ./examples/hello-shell/hello-shell.orc.json
-go run ./cmd/orc run ./examples/hello-shell/hello-shell.orc.json
-go run ./cmd/orc run --input '{"name":"orc"}' ./examples/hello-input/hello-input.orc.json
-go run ./cmd/orc run ./examples/command-provider-echo/echo.factory.orc.json
-go run ./cmd/orc schema Blueprint
-go run ./cmd/orc schema Factory
-go run ./cmd/orc schema Run
+go run ./cmd/mw validate ./examples/hello-shell/hello-shell.mw.json
+go run ./cmd/mw normalize ./examples/hello-shell/hello-shell.mw.json
+go run ./cmd/mw run ./examples/hello-shell/hello-shell.mw.json
+go run ./cmd/mw run --input '{"name":"millwright"}' ./examples/hello-input/hello-input.mw.json
+go run ./cmd/mw run ./examples/command-provider-echo/echo.factory.mw.json
+go run ./cmd/mw schema Blueprint
+go run ./cmd/mw schema Factory
+go run ./cmd/mw schema Run
 ```
 
 Build a local binary:
 
 ```bash
-go build -o ./bin/orc ./cmd/orc
-./bin/orc validate ./examples/hello-shell/hello-shell.orc.json
+go build -o ./bin/mw ./cmd/mw
+./bin/mw validate ./examples/hello-shell/hello-shell.mw.json
 ```
 
 ## Implementation principles
@@ -129,7 +129,7 @@ go build -o ./bin/orc ./cmd/orc
 
 ## Provider interface
 
-The initial runtime has a minimal provider interface in `orc/provider.go`.
+The initial runtime has a minimal provider interface in `millwright/provider.go`.
 
 Current built-in provider:
 
@@ -143,6 +143,6 @@ Provider resolution behavior:
 - factory runs must bind capabilities explicitly in `Factory.spec.providers`
 - unsupported providers/capabilities fail with machine-readable error codes in run status
 
-Factory vars from `Factory.spec.vars` are passed to `shell.exec` providers as environment variables prefixed with `ORC_VAR_`, e.g. `review_command` becomes `ORC_VAR_REVIEW_COMMAND`.
+Factory vars from `Factory.spec.vars` are passed to `shell.exec` providers as environment variables prefixed with `MW_VAR_`, e.g. `review_command` becomes `MW_VAR_REVIEW_COMMAND`.
 
 This is the seam for local dogfooding with command providers or SDK providers for tools such as `gh`, `pi`, `claude`, and other harnesses.

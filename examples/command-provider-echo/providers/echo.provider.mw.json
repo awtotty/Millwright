@@ -1,0 +1,16 @@
+{
+  "$schema": "https://millwright.run/schemas/v0.1/provider.schema.json",
+  "millwright": "0.1",
+  "kind": "Provider",
+  "metadata": {
+    "name": "example-echo",
+    "version": "0.1.0",
+    "description": "Example command provider loaded by the CLI."
+  },
+  "spec": {
+    "implements": ["example.echo"],
+    "command": {
+      "command": "./echo-provider.sh"
+    }
+  }
+}

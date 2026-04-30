@@ -4,7 +4,7 @@ You are drafting the text of a GitHub pull request review.
 
 ## Contract
 
-Write only the review body to stdout. The outer orc factory decides whether to post it.
+Write only the review body to stdout. The outer mw factory decides whether to post it.
 
 Do not:
 

@@ -1,20 +1,20 @@
 # Bootstrap targets
 
-`orc` should bootstrap software factories onto existing execution systems without replacing the standalone local runner.
+`mw` should bootstrap software factories onto existing execution systems without replacing the standalone local runner.
 
 The local runner is a viable way to run factories on a developer machine or trusted workstation. For product, hosted, or production workloads, factories should often run on systems teams already use.
 
 ## Purpose
 
-A bootstrap target turns `orc` protocol artifacts into runnable assets for a host system. SDK adapters may also embed the same protocol behavior directly into an application or workflow runtime.
+A bootstrap target turns `mw` protocol artifacts into runnable assets for a host system. SDK adapters may also embed the same protocol behavior directly into an application or workflow runtime.
 
 Examples:
 
 ```bash
-orc bootstrap github-actions ./orc.factory.json
-orc bootstrap convex ./orc.factory.json
-orc bootstrap docker ./orc.factory.json
-orc bootstrap local ./orc.factory.json
+mw bootstrap github-actions ./mw.factory.json
+mw bootstrap convex ./mw.factory.json
+mw bootstrap docker ./mw.factory.json
+mw bootstrap local ./mw.factory.json
 ```
 
 ## Host systems
@@ -34,16 +34,16 @@ Potential targets:
 ## Delivery paths
 
 ```text
-orc artifacts -> CLI local runner -> local factory execution
-orc artifacts -> Go/TS/etc. SDK -> embedded factory execution
-orc artifacts -> bootstrap target -> generated host-system assets
+millwright artifacts -> CLI local runner -> local factory execution
+millwright artifacts -> Go/TS/etc. SDK -> embedded factory execution
+millwright artifacts -> bootstrap target -> generated host-system assets
 ```
 
 The CLI remains the preferred standalone local interface. SDKs and bootstrap targets are the preferred integration path for existing applications, hosted systems, and workflow platforms.
 
 ## Division of responsibility
 
-`orc` provides:
+`mw` provides:
 
 - blueprint/factory validation
 - input/output contracts
@@ -64,16 +64,16 @@ Host workflow systems provide:
 
 ## Initial bootstrap idea
 
-For a shell-based factory, `orc bootstrap github-actions` could generate:
+For a shell-based factory, `mw bootstrap github-actions` could generate:
 
 ```text
 .github/workflows/<factory-name>.yml
 ```
 
-For a Convex-backed factory, `orc bootstrap convex` could generate or scaffold:
+For a Convex-backed factory, `mw bootstrap convex` could generate or scaffold:
 
 ```text
-convex/orc/<factory-name>.ts
+convex/millwright/<factory-name>.ts
 ```
 
 These targets should preserve the protocol model while using the host system's native workflow primitives.
@@ -82,5 +82,5 @@ These targets should preserve the protocol model while using the host system's n
 
 - Which bootstrap target should come first?
 - Should bootstrap output be generated files, patches, or instructions?
-- How much host-specific provider code should `orc` generate?
+- How much host-specific provider code should `mw` generate?
 - How should generated assets stay linked to source `Factory` artifacts?

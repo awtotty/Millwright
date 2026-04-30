@@ -1,18 +1,18 @@
 # Not a distributed actor system
 
-`orc` may use queues, workers, and distributed execution in some runtimes, but the protocol should not become a distributed actor system.
+`mw` may use queues, workers, and distributed execution in some runtimes, but the protocol should not become a distributed actor system.
 
 ## Difference in center of gravity
 
 A distributed actor system is centered on live addressable processes sending messages to each other.
 
-`orc` is centered on declarative software-production workflows being invoked, executed, audited, and composed.
+`mw` is centered on declarative software-production workflows being invoked, executed, audited, and composed.
 
 ```text
 Actor system:
   actors + mailboxes + messages + supervision + live state
 
-orc:
+millwright:
   blueprints + factories + invocations + runs + artifacts + providers
 ```
 
@@ -30,9 +30,9 @@ Actors may be long-lived
 
 Core concerns include actor identity, mailboxes, message delivery, supervision trees, long-lived state, restart semantics, and location transparency.
 
-## orc model
+## mw model
 
-`orc` starts from a bounded run:
+`mw` starts from a bounded run:
 
 ```text
 Invocation arrives
@@ -46,7 +46,7 @@ A factory is not primarily a live object with arbitrary mutable memory. It is a 
 
 ## Guardrails
 
-To avoid becoming a distributed actor system, `orc` should maintain these guardrails:
+To avoid becoming a distributed actor system, `mw` should maintain these guardrails:
 
 1. No implicit mailboxes in the core protocol.
 2. No required always-on factory identity.
@@ -64,7 +64,7 @@ Factories compose through explicit invocation.
 ```json
 {
   "id": "request_review",
-  "uses": "orc.invocation.create",
+  "uses": "mw.invocation.create",
   "with": {
     "factory": "pr-reviewer",
     "input": {

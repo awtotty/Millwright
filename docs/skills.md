@@ -115,8 +115,8 @@ A future protocol object may make skills portable artifacts:
 
 ```json
 {
-  "$schema": "https://orc.dev/schemas/v0.1/skill.schema.json",
-  "orc": "0.1",
+  "$schema": "https://millwright.run/schemas/v0.1/skill.schema.json",
+  "millwright": "0.1",
   "kind": "Skill",
   "metadata": {
     "name": "code-review",
@@ -178,7 +178,7 @@ Examples:
 - GSD provider maps skill refs to GSD commands, subagents, or `.planning/` procedures.
 - Internal hosted provider maps skill refs to stored agent profiles.
 
-The `orc` blueprint should express skill intent. The factory/provider should decide how to realize that intent.
+The `mw` blueprint should express skill intent. The factory/provider should decide how to realize that intent.
 
 ## Open questions
 

@@ -20,7 +20,7 @@ Runs answer: **what happened this time?**
 
 ## Invocation
 
-A request to start a factory run. An invocation supplies the run input payload and records why/how the run started. Invocations may come from CLI, schedules, webhooks, queues, or other factories, but `orc` does not require a built-in messaging system.
+A request to start a factory run. An invocation supplies the run input payload and records why/how the run started. Invocations may come from CLI, schedules, webhooks, queues, or other factories, but `mw` does not require a built-in messaging system.
 
 ## Input
 

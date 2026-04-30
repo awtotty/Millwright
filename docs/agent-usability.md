@@ -1,6 +1,6 @@
 # Agent usability
 
-`orc` is a protocol for autonomous agent software factories. The protocol, runtime, repository, documentation, schemas, errors, and examples should be designed so agents can use them effectively.
+`millwright` is a protocol for autonomous agent software factories. The protocol, runtime, repository, documentation, schemas, errors, and examples should be designed so agents can use them effectively.
 
 This borrows inspiration from coding-agent-oriented project conventions such as `AGENTS.md`: give agents explicit local instructions, readable structure, and clear names so they can operate with less hidden context.
 
@@ -47,7 +47,7 @@ Prefer protocol objects that are:
 
 - JSON-compatible
 - schema-validatable
-- self-describing through `kind`, `orc`, and `metadata`
+- self-describing through `kind`, `mw`, and `metadata`
 - explicit about input contracts, output contracts, permissions, providers, artifacts, and policies
 - stable enough for agents to edit incrementally
 
@@ -71,12 +71,12 @@ Good error shape:
 Useful commands for agents:
 
 ```bash
-orc schema Blueprint
-orc validate blueprint.orc.json --format json
-orc normalize blueprint.orc.yaml > blueprint.orc.json
-orc explain-error <error-code>
-orc repair blueprint.orc.json
-orc capabilities --format json
+mw schema Blueprint
+mw validate blueprint.mw.json --format json
+mw normalize blueprint.mw.yaml > blueprint.mw.json
+mw explain-error <error-code>
+mw repair blueprint.mw.json
+mw capabilities --format json
 ```
 
 ## Documentation conventions
@@ -94,6 +94,6 @@ Each major concept should eventually have:
 ## Open questions
 
 - Should every package/directory have an `AGENTS.md`?
-- Should `orc schema` output JSON Schema only, or also agent-oriented prose?
+- Should `mw schema` output JSON Schema only, or also agent-oriented prose?
 - Should examples include intentionally broken artifacts plus repair examples?
 - Should the runtime expose a machine-readable help/index endpoint for agents?

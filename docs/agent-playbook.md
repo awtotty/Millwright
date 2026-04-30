@@ -26,13 +26,13 @@ go test ./...
 Validate all examples you touch:
 
 ```bash
-go run ./cmd/orc validate examples/<file>.orc.json
+go run ./cmd/mw validate examples/<file>.mw.json
 ```
 
 For machine-readable errors:
 
 ```bash
-go run ./cmd/orc validate --json examples/<file>.orc.json
+go run ./cmd/mw validate --json examples/<file>.mw.json
 ```
 
 ## Artifact conventions
@@ -57,35 +57,35 @@ go run ./cmd/orc validate --json examples/<file>.orc.json
 
 ### Add a blueprint example
 
-1. Create `examples/name/name.orc.json`.
+1. Create `examples/name/name.mw.json`.
 2. Validate it:
 
 ```bash
-go run ./cmd/orc validate examples/name/name.orc.json
+go run ./cmd/mw validate examples/name/name.mw.json
 ```
 
 3. If executable, run it:
 
 ```bash
-go run ./cmd/orc run examples/name/name.orc.json
+go run ./cmd/mw run examples/name/name.mw.json
 ```
 
 4. Add docs if it demonstrates new behavior.
 
 ### Add a factory example
 
-1. Create `examples/name/name.factory.orc.json`.
+1. Create `examples/name/name.factory.mw.json`.
 2. Ensure `spec.blueprint.ref` resolves relative to the factory file.
 3. Bind all capabilities in `spec.providers`.
 4. Validate and run.
 
 ### Add provider behavior
 
-For user-defined providers, prefer a CLI-loadable `kind: Provider` artifact plus a command implementation under the example or integration being added. Run it with `orc run --provider <provider-file> ...`.
+For user-defined providers, prefer a CLI-loadable `kind: Provider` artifact plus a command implementation under the example or integration being added. Run it with `mw run --provider <provider-file> ...`.
 
 For built-in/reference providers:
 
-1. Update `orc/provider.go` or a new provider file.
+1. Update `millwright/provider.go` or a new provider file.
 2. Register the provider in `NewDefaultProviderRegistry`.
 3. Add tests.
 4. Update provider/capability docs.
@@ -93,17 +93,17 @@ For built-in/reference providers:
 ## Current executable dogfood examples
 
 ```bash
-go run ./cmd/orc run examples/hello-shell/hello-shell.orc.json
-go run ./cmd/orc run --input '{"name":"orc"}' examples/hello-input/hello-input.orc.json
-go run ./cmd/orc run examples/hello-output/hello-output.orc.json
-go run ./cmd/orc run examples/conditionals/conditionals.orc.json
-go run ./cmd/orc run examples/hello-shell/hello-shell.factory.orc.json
+go run ./cmd/mw run examples/hello-shell/hello-shell.mw.json
+go run ./cmd/mw run --input '{"name":"millwright"}' examples/hello-input/hello-input.mw.json
+go run ./cmd/mw run examples/hello-output/hello-output.mw.json
+go run ./cmd/mw run examples/conditionals/conditionals.mw.json
+go run ./cmd/mw run examples/hello-shell/hello-shell.factory.mw.json
 ```
 
 PR review dogfood:
 
 ```bash
-go run ./cmd/orc run \
+go run ./cmd/mw run \
   --input '{"repository":"OWNER/REPO"}' \
-  examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.orc.json
+  examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.mw.json
 ```

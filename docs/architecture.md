@@ -1,6 +1,6 @@
 # Architecture
 
-`orc` separates portable factory intent from provider implementations and host runtime concerns.
+`mw` separates portable factory intent from provider implementations and host runtime concerns.
 
 ## Layers
 
@@ -62,8 +62,8 @@ Runs record what happened: input, trigger, step status, outputs, artifacts, logs
 The Go implementation is structured as:
 
 ```text
-orc/        Go SDK package
-cmd/orc/    thin CLI wrapper
+millwright/        Go SDK package
+cmd/mw/    thin CLI wrapper
 ```
 
 The CLI is the standalone local interface. The SDK is the embedding surface for Go programs, tests, providers, and future adapter/bootstrap tooling.
@@ -117,14 +117,14 @@ It should not become a distributed production workflow platform. Production sche
 Future package boundaries could look like:
 
 ```text
-orc-protocol/            schema, types, spec docs
-orc-sdk-go/              Go SDK
-orc-cli/                 CLI frontend
-orc-bootstrap/           target generators
-orc-provider-shell/      shell.exec provider
-orc-provider-github/     GitHub capabilities
-orc-provider-agent-*     agent harness providers
-orc-sdk-typescript/      TypeScript SDK/builders
+millwright/                    schema, types, spec docs
+millwright-sdk-go/             Go SDK
+mw-cli/                        CLI frontend
+mw-bootstrap/                  target generators
+mw-provider-shell/             shell.exec provider
+mw-provider-github/            GitHub capabilities
+mw-provider-agent-*            agent harness providers
+millwright-sdk-typescript/     TypeScript SDK/builders
 ```
 
 For now this repository keeps the prototype together while the protocol and SDK surfaces stabilize.
