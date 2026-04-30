@@ -14,6 +14,10 @@ schemas/provider.schema.json
 schemas/run.schema.json
 ```
 
+The authoritative schema source is `schemas/` at the repo root. A copy is maintained in `orc/schemas/` for Go embedding — the schemas are compiled into the binary so that `orc validate` and `orc schema` work from any directory without requiring the schema files on disk.
+
+When updating schemas, update the root `schemas/` files and copy them to `orc/schemas/`.
+
 ## Scope
 
 The v0.1 schemas are intentionally useful but not overly strict. They validate the core protocol shape while leaving room for provider-specific config, policy, permissions, observability, and future extension fields where appropriate.

@@ -29,6 +29,25 @@ result, err := runner.RunFile("factory.orc.json", orc.RunOptions{
 })
 ```
 
+To receive step progress callbacks during execution:
+
+```go
+result, err := runner.RunFile("factory.orc.json", orc.RunOptions{
+    StepFunc: func(event orc.StepEvent) {
+        switch event.Phase {
+        case "running":
+            fmt.Println("RUN", event.StepID, event.Uses)
+        case "succeeded":
+            fmt.Println("OK ", event.StepID, event.Uses, event.Duration)
+        case "failed":
+            fmt.Println("FAIL", event.StepID, event.Uses, event.Error)
+        case "skipped":
+            fmt.Println("SKIP", event.StepID, event.Uses)
+        }
+    },
+})
+```
+
 For custom providers:
 
 ```go

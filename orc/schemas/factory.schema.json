@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orc.dev/schemas/v0.1/factory.schema.json",
+  "title": "orc Factory v0.1",
+  "type": "object",
+  "required": ["orc", "kind", "metadata", "spec"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "orc": {
+      "$ref": "./shared.schema.json#/$defs/protocolVersion"
+    },
+    "kind": {
+      "const": "Factory"
+    },
+    "metadata": {
+      "$ref": "./shared.schema.json#/$defs/metadata"
+    },
+    "spec": {
+      "$ref": "#/$defs/factorySpec"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "factorySpec": {
+      "type": "object",
+      "required": ["blueprint", "runtime", "providers"],
+      "properties": {
+        "blueprint": {
+          "$ref": "#/$defs/blueprintRef"
+        },
+        "runtime": {
+          "$ref": "#/$defs/runtime"
+        },
+        "providers": {
+          "$ref": "#/$defs/providerBindings"
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "triggers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trigger"
+          }
+        },
+        "vars": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "policy": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "observability": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "blueprintRef": {
+      "type": "object",
+      "oneOf": [
+        {
+          "required": ["ref"]
+        },
+        {
+          "required": ["package", "version"]
+        }
+      ],
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "package": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "runtime": {
+      "type": "object",
+      "required": ["target"],
+      "properties": {
+        "target": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "providerBindings": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/providerBinding"
+      }
+    },
+    "providerBinding": {
+      "type": "object",
+      "required": ["provider"],
+      "properties": {
+        "provider": {
+          "$ref": "./shared.schema.json#/$defs/providerName"
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "trigger": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "with": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "priority": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

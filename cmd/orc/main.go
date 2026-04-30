@@ -1,8 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/orc-protocol/orc-protocol/orc"
 )
@@ -109,11 +111,33 @@ func run(args []string) error {
 				return err
 			}
 		}
+		options.StepFunc = func(event orc.StepEvent) {
+			switch event.Phase {
+			case "running":
+				fmt.Fprintf(os.Stderr, "  RUN   %s %s\n", event.StepID, event.Uses)
+			case "succeeded":
+				fmt.Fprintf(os.Stderr, "  OK    %s %s (%s)\n", event.StepID, event.Uses, event.Duration.Round(time.Millisecond))
+			case "failed":
+				fmt.Fprintf(os.Stderr, "  FAIL  %s %s (%s): %s\n", event.StepID, event.Uses, event.Duration.Round(time.Millisecond), event.Error)
+			case "skipped":
+				fmt.Fprintf(os.Stderr, "  SKIP  %s %s\n", event.StepID, event.Uses)
+			}
+		}
 		result, err := runner.RunFile(runArgs[0], options)
 		if err != nil {
 			return err
 		}
-		fmt.Printf("created run: %s\n", result.RunDir)
+		if result.Phase == "succeeded" {
+			fmt.Printf("run succeeded: %s\n", result.RunDir)
+		} else if result.Phase != "" {
+			fmt.Printf("run %s: %s\n", result.Phase, result.RunDir)
+		} else {
+			fmt.Printf("created run: %s\n", result.RunDir)
+		}
+		if result.Output != nil && len(result.Output) > 0 {
+			outputJSON, _ := json.MarshalIndent(result.Output, "  ", "  ")
+			fmt.Printf("  output:\n  %s\n", string(outputJSON))
+		}
 		return nil
 	case "schema":
 		if len(args) != 2 {

@@ -17,7 +17,7 @@ go build -o ./bin/orc ./cmd/orc
 
 ## `validate`
 
-Validate an artifact against the appropriate schema.
+Validate an artifact against the appropriate schema. Schemas are embedded in the binary, so `orc validate` works from any directory.
 
 ```bash
 orc validate <artifact>
@@ -64,7 +64,7 @@ orc inspect --json <artifact>
 
 ## `schema`
 
-Print a schema.
+Print a schema. Schemas are embedded in the binary, so `orc schema` works from any directory.
 
 ```bash
 orc schema Blueprint
@@ -85,16 +85,38 @@ orc run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprin
 Examples:
 
 ```bash
-go run ./cmd/orc run examples/hello-shell/hello-shell.orc.json
+orc run examples/hello-shell/hello-shell.orc.json
 
-go run ./cmd/orc run \
+orc run \
   --input '{"name":"orc"}' \
   examples/hello-input/hello-input.orc.json
 
-go run ./cmd/orc run examples/hello-shell/hello-shell.factory.orc.json
+orc run examples/hello-shell/hello-shell.factory.orc.json
 
-go run ./cmd/orc run examples/command-provider-echo/echo.factory.orc.json
+orc run examples/command-provider-echo/echo.factory.orc.json
 ```
+
+Step progress is printed to stderr during execution:
+
+```text
+  RUN   candidate github.pr.review_candidate
+  OK    candidate github.pr.review_candidate (1.69s)
+  RUN   draft_review agent.review
+  OK    draft_review agent.review (45.641s)
+  SKIP  post_review github.pr.review.create
+```
+
+The final result is printed to stdout:
+
+```text
+run succeeded: .orc/runs/run_20260430_210842_hello-output
+  output:
+  {
+    "message": "hello"
+  }
+```
+
+SDK embedders can use `RunOptions.StepFunc` to receive `StepEvent` callbacks for custom progress handling.
 
 Runs are written to:
 

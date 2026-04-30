@@ -2,7 +2,6 @@ package orc
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/santhosh-tekuri/jsonschema/v5"
 )
@@ -66,26 +65,22 @@ func ValidateArtifact(artifact map[string]interface{}) error {
 
 func addSchemaResources(compiler *jsonschema.Compiler) error {
 	resources := map[string]string{
-		"https://orc.dev/schemas/v0.1/shared.schema.json":    "schemas/shared.schema.json",
-		"https://orc.dev/schemas/v0.1/blueprint.schema.json": "schemas/blueprint.schema.json",
-		"https://orc.dev/schemas/v0.1/factory.schema.json":   "schemas/factory.schema.json",
-		"https://orc.dev/schemas/v0.1/provider.schema.json":  "schemas/provider.schema.json",
-		"https://orc.dev/schemas/v0.1/run.schema.json":       "schemas/run.schema.json",
+		"https://orc.dev/schemas/v0.1/shared.schema.json":    "shared.schema.json",
+		"https://orc.dev/schemas/v0.1/blueprint.schema.json": "blueprint.schema.json",
+		"https://orc.dev/schemas/v0.1/factory.schema.json":   "factory.schema.json",
+		"https://orc.dev/schemas/v0.1/provider.schema.json":  "provider.schema.json",
+		"https://orc.dev/schemas/v0.1/run.schema.json":       "run.schema.json",
 	}
-	for id, path := range resources {
-		path, err := FindRepoFile(path)
+	for id, name := range resources {
+		f, err := openSchema(name)
 		if err != nil {
 			return err
 		}
-		file, err := os.Open(path)
-		if err != nil {
-			return err
-		}
-		if err := compiler.AddResource(id, file); err != nil {
-			file.Close()
+		if err := compiler.AddResource(id, f); err != nil {
+			f.Close()
 			return fmt.Errorf("add schema resource %s: %w", id, err)
 		}
-		file.Close()
+		f.Close()
 	}
 	return nil
 }

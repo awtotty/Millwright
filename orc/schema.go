@@ -2,37 +2,14 @@ package orc
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 )
 
-func SchemaPathForKind(kind string) (string, error) {
-	switch kind {
-	case "Blueprint":
-		return "schemas/blueprint.schema.json", nil
-	case "Factory":
-		return "schemas/factory.schema.json", nil
-	case "Provider":
-		return "schemas/provider.schema.json", nil
-	case "Run":
-		return "schemas/run.schema.json", nil
-	case "shared", "Shared":
-		return "schemas/shared.schema.json", nil
-	default:
-		return "", fmt.Errorf("unknown schema kind %q", kind)
-	}
-}
-
 func SchemaCommand(kind string) error {
-	path, err := SchemaPathForKind(kind)
+	name, err := schemaFileForKind(kind)
 	if err != nil {
 		return err
 	}
-	path, err = FindRepoFile(path)
-	if err != nil {
-		return err
-	}
-	data, err := os.ReadFile(path)
+	data, err := schemaFS.ReadFile("schemas/" + name)
 	if err != nil {
 		return err
 	}
@@ -40,21 +17,19 @@ func SchemaCommand(kind string) error {
 	return nil
 }
 
-func FindRepoFile(rel string) (string, error) {
-	wd, err := os.Getwd()
-	if err != nil {
-		return "", err
+func schemaFileForKind(kind string) (string, error) {
+	switch kind {
+	case "Blueprint":
+		return "blueprint.schema.json", nil
+	case "Factory":
+		return "factory.schema.json", nil
+	case "Provider":
+		return "provider.schema.json", nil
+	case "Run":
+		return "run.schema.json", nil
+	case "shared", "Shared":
+		return "shared.schema.json", nil
+	default:
+		return "", fmt.Errorf("unknown schema kind %q; use Blueprint, Factory, Provider, Run, or shared", kind)
 	}
-	for {
-		candidate := filepath.Join(wd, rel)
-		if _, err := os.Stat(candidate); err == nil {
-			return candidate, nil
-		}
-		parent := filepath.Dir(wd)
-		if parent == wd {
-			break
-		}
-		wd = parent
-	}
-	return "", fmt.Errorf("could not find %s from current directory", rel)
 }

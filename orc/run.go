@@ -18,12 +18,31 @@ type RunOptions struct {
 	RunsRoot  string
 	Now       time.Time
 	NoExecute bool
+	StepFunc  StepFunc
 }
 
 type RunResult struct {
 	RunID   string
 	RunDir  string
 	RunPath string
+	Phase   string
+	Output  map[string]interface{}
+}
+
+// StepFunc is a callback invoked for step lifecycle events during a run.
+// If StepFunc is set in RunOptions, it is called for each step transition.
+type StepFunc func(event StepEvent)
+
+// StepEvent represents a step lifecycle transition during a run.
+type StepEvent struct {
+	StepID   string                 // step id
+	Uses     string                 // capability
+	Phase    string                 // running, succeeded, failed, skipped
+	Provider string                 // provider name (if resolved)
+	Duration time.Duration          // time taken (for succeeded/failed)
+	Outputs  map[string]interface{} // step outputs (for succeeded)
+	Error    string                 // error message (for failed)
+	Reason   string                 // skip reason (for skipped)
 }
 
 func RunCommand(blueprintPath string, options RunOptions) error {
@@ -145,8 +164,18 @@ func createRunWithRegistry(artifactPath string, options RunOptions, registry Pro
 	}
 	bindings := providerBindings(factory)
 	factoryVars := extractFactoryVars(factory)
-	if err := executeRun(blueprint, run, runDir, runPath, eventsPath, bindings, registry, factoryVars); err != nil {
+	if err := executeRun(blueprint, run, runDir, runPath, eventsPath, bindings, registry, factoryVars, options.StepFunc); err != nil {
+		result.Phase = "failed"
 		return result, err
+	}
+	// Populate final phase and output from the run record.
+	if status, ok := run["status"].(map[string]interface{}); ok {
+		if phase, ok := status["phase"].(string); ok {
+			result.Phase = phase
+		}
+		if output, ok := status["output"].(map[string]interface{}); ok {
+			result.Output = output
+		}
 	}
 	return result, nil
 }
@@ -217,7 +246,7 @@ func parseRunInput(inputJSON string) (map[string]interface{}, error) {
 	}
 	obj, ok := input.(map[string]interface{})
 	if !ok {
-		return nil, fmt.Errorf("--input must be a JSON object")
+		return nil, fmt.Errorf("--input must be a JSON object, e.g. --input '{\"name\":\"value\"}'")
 	}
 	return obj, nil
 }
@@ -242,7 +271,7 @@ func validateRunInput(blueprint map[string]interface{}, input map[string]interfa
 		return fmt.Errorf("compile input schema: %w", err)
 	}
 	if err := schema.Validate(input); err != nil {
-		return fmt.Errorf("input validation failed: %w", err)
+		return fmt.Errorf("input validation failed: %s", formatSchemaError(err))
 	}
 	return nil
 }
@@ -254,6 +283,26 @@ func metadataString(artifact map[string]interface{}, key, fallback string) strin
 		return fallback
 	}
 	return value
+}
+
+func formatSchemaError(err error) string {
+	msg := err.Error()
+	// Strip the jsonschema URL prefix for readability.
+	msg = strings.Replace(msg, "memory://orc/input.schema.json", "input", 1)
+	msg = strings.Replace(msg, "memory://orc/output.schema.json", "output", 1)
+	msg = strings.Replace(msg, "https://orc.dev/schemas/v0.1/shared.schema.json#/", "", -1)
+	// Make common jsonschema messages more actionable.
+	if strings.Contains(msg, "missing properties") {
+		// Extract property names from the error.
+		if idx := strings.Index(msg, "missing properties:"); idx >= 0 {
+			detail := msg[idx:]
+			return "required field(s) missing: " + strings.TrimPrefix(detail, "missing properties:")
+		}
+	}
+	if strings.Contains(msg, "additionalProperties") || strings.Contains(msg, "additional properties") {
+		return "unexpected field in input or output - check your field names against the schema"
+	}
+	return msg
 }
 
 func makeRunID(now time.Time, blueprintName string) string {
@@ -278,7 +327,7 @@ func writeJSONFile(path string, value interface{}) error {
 	return os.WriteFile(path, append(data, '\n'), 0644)
 }
 
-func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}) error {
+func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, stepFunc StepFunc) error {
 	status := run["status"].(map[string]interface{})
 	status["phase"] = "running"
 	status["started_at"] = time.Now().UTC().Format(time.RFC3339)
@@ -295,7 +344,7 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 	}
 	for _, scheduledStep := range scheduled {
 		step := scheduledStep.Step
-		if err := executeStep(step, run, runDir, eventsPath, bindings, registry, factoryVars); err != nil {
+		if err := executeStep(step, run, runDir, eventsPath, bindings, registry, factoryVars, stepFunc); err != nil {
 			status["phase"] = "failed"
 			status["completed_at"] = time.Now().UTC().Format(time.RFC3339)
 			status["error"] = map[string]interface{}{
@@ -337,7 +386,7 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 	return writeJSONFile(runPath, run)
 }
 
-func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}) error {
+func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, stepFunc StepFunc) error {
 	stepID := stepString(step, "id")
 	stepDir := filepath.Join(runDir, "steps", stepID)
 	if err := os.MkdirAll(stepDir, 0755); err != nil {
@@ -360,6 +409,9 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 				"error":        nil,
 			}
 			steps[stepID] = stepStatus
+			if stepFunc != nil {
+				stepFunc(StepEvent{StepID: stepID, Uses: stepString(step, "uses"), Phase: "skipped", Reason: "condition_false"})
+			}
 			return appendEvent(eventsPath, map[string]interface{}{"type": "step.skipped", "step_id": stepID, "condition": condition, "time": time.Now().UTC().Format(time.RFC3339)})
 		}
 	}
@@ -369,22 +421,28 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 	}
 	step = interpolatedStep
 	uses := stepString(step, "uses")
+	stepStartTime := time.Now()
 	stepStatus := map[string]interface{}{
 		"phase":      "running",
-		"started_at": time.Now().UTC().Format(time.RFC3339),
+		"started_at": stepStartTime.UTC().Format(time.RFC3339),
 		"outputs":    map[string]interface{}{},
 		"artifacts":  map[string]interface{}{},
 		"error":      nil,
 	}
 	steps[stepID] = stepStatus
 	_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.started", "step_id": stepID, "time": time.Now().UTC().Format(time.RFC3339)})
-
+	if stepFunc != nil {
+		stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "running"})
+	}
 	provider, binding, err := registry.Resolve(uses, bindings)
 	if err != nil {
 		stepStatus["phase"] = "failed"
 		stepStatus["completed_at"] = time.Now().UTC().Format(time.RFC3339)
 		stepStatus["error"] = providerError(err)
 		_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.failed", "step_id": stepID, "error": stepStatus["error"], "time": time.Now().UTC().Format(time.RFC3339)})
+		if stepFunc != nil {
+			stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "failed", Error: err.Error()})
+		}
 		return err
 	}
 
@@ -406,10 +464,16 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 		stepStatus["phase"] = "failed"
 		stepStatus["error"] = providerInvokeError(uses, err, result.Outputs)
 		_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.failed", "step_id": stepID, "error": stepStatus["error"], "time": time.Now().UTC().Format(time.RFC3339)})
+		if stepFunc != nil {
+			stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "failed", Provider: provider.Name(), Duration: time.Since(stepStartTime), Error: err.Error()})
+		}
 		return err
 	}
 	stepStatus["phase"] = "succeeded"
 	stepStatus["error"] = nil
+	if stepFunc != nil {
+		stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "succeeded", Provider: provider.Name(), Duration: time.Since(stepStartTime), Outputs: result.Outputs})
+	}
 	return appendEvent(eventsPath, map[string]interface{}{"type": "step.completed", "step_id": stepID, "outputs": result.Outputs, "time": time.Now().UTC().Format(time.RFC3339)})
 }
 
@@ -462,7 +526,16 @@ type ProviderResolutionError struct {
 }
 
 func (e *ProviderResolutionError) Error() string {
-	return e.Message
+	switch e.Code {
+	case "MISSING_PROVIDER_BINDING":
+		return fmt.Sprintf("%s - add a provider binding in your factory for this capability (e.g. \"providers\": {\"%s\": {\"provider\": \"...\"}}\"}", e.Message, strings.SplitN(e.Message, " ", 2)[0])
+	case "UNSUPPORTED_CAPABILITY":
+		return fmt.Sprintf("%s - no provider is registered for this capability. Register a provider or add a provider file to the providers/ directory.", e.Message)
+	case "UNSUPPORTED_PROVIDER":
+		return fmt.Sprintf("%s - the named provider is registered but does not declare support for this capability. Check your provider implements list.", e.Message)
+	default:
+		return e.Message
+	}
 }
 
 func providerError(err error) map[string]interface{} {
@@ -526,7 +599,7 @@ func validateRunOutput(blueprint map[string]interface{}, output map[string]inter
 		return fmt.Errorf("compile output schema: %w", err)
 	}
 	if err := schema.Validate(output); err != nil {
-		return fmt.Errorf("output validation failed: %w", err)
+		return fmt.Errorf("output validation failed: %s", formatSchemaError(err))
 	}
 	return nil
 }
