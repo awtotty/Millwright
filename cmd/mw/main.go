@@ -105,6 +105,13 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
+		if options.InputJSON == "" {
+			defaultInputJSON, err := resolveDefaultInputJSON(target)
+			if err != nil {
+				return err
+			}
+			options.InputJSON = defaultInputJSON
+		}
 		localRunner := runner.NewLocalRunner()
 		for _, dir := range providerDirs {
 			if err := localRunner.RegisterProvidersDir(dir); err != nil {
@@ -182,6 +189,30 @@ func resolveRunTarget(path string) (string, error) {
 	return "", fmt.Errorf("directory run target must contain factory.mw.json or blueprint.mw.json: %s", path)
 }
 
+func resolveDefaultInputJSON(target string) (string, error) {
+	dir := filepath.Dir(target)
+	candidates := []string{"input.json", "input.sample.json"}
+	for _, name := range candidates {
+		path := filepath.Join(dir, name)
+		info, err := os.Stat(path)
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return "", err
+		}
+		if info.IsDir() {
+			continue
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return "", err
+		}
+		return string(data), nil
+	}
+	return "", nil
+}
+
 func printUsage() {
 	fmt.Println(`mw protocol CLI
 
@@ -190,6 +221,7 @@ Usage:
   mw normalize [--check|--write] [--json] <artifact>
   mw inspect [--json] <artifact>
   mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>
+    (if --input is omitted, mw loads input.json or input.sample.json next to the artifact when present)
   mw schema <Blueprint|Factory|Provider|Run|shared>
   mw doctor <factory-or-dir>
 
