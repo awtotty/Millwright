@@ -18,17 +18,32 @@
     {
       "path": "artifacts/invalid/blueprint-missing-workflow.mw.json",
       "kind": "Blueprint",
-      "valid": false
+      "valid": false,
+      "error_contains": "required"
     },
     {
       "path": "artifacts/invalid/blueprint-invalid-retry.mw.json",
       "kind": "Blueprint",
-      "valid": false
+      "valid": false,
+      "error_contains": "max_attempts"
+    },
+    {
+      "path": "artifacts/invalid/blueprint-invalid-retry-delay.mw.json",
+      "kind": "Blueprint",
+      "valid": false,
+      "error_contains": "delay_ms"
     },
     {
       "path": "artifacts/invalid/blueprint-invalid-for-each.mw.json",
       "kind": "Blueprint",
-      "valid": false
+      "valid": false,
+      "error_contains": "oneOf"
+    },
+    {
+      "path": "artifacts/invalid/factory-missing-providers.mw.json",
+      "kind": "Factory",
+      "valid": false,
+      "error_contains": "providers"
     }
   ]
 }

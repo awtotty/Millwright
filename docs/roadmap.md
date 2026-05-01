@@ -102,16 +102,18 @@ Focus: define the cross-SDK behavioral contract before a second SDK exists, so t
 Completed so far:
 
 - `protocol/conformance/artifacts/valid/` created with initial fixtures.
-- `protocol/conformance/artifacts/invalid/` created with initial fixtures.
-- `protocol/conformance/expected.json` added for per-fixture expected `kind` and validity.
+- `protocol/conformance/artifacts/invalid/` expanded with retry-delay and factory-required-field edge cases.
+- `protocol/conformance/expected.json` added for per-fixture expected `kind`, validity, and optional `error_contains` assertions.
 - `protocol/conformance/README.md` added.
+- Initial execution conformance notes added (`protocol/conformance/execution/README.md`).
 - Go SDK conformance test (`sdk/go/conformance_test.go`) added and passing.
+- Initial Go runner execution conformance tests added (`sdk/go/runner/conformance_execution_test.go`) for sequential `for_each` and read-only policy violation behavior.
 
 Remaining work:
 
-- Expand valid/invalid fixture coverage and expected error-category assertions.
+- Expand fixture coverage and tighten expected error-category assertions.
 - Add normalized-output expectations where useful.
-- Add execution fixtures (`{blueprint, input, expected_run_record}`) for runner equivalence once a second runner exists.
+- Promote execution fixtures into language-neutral shared fixture format (`{blueprint, input, expected_run_record}`) as additional runners land.
 
 The suite starts small and grows as new edge cases surface.
 

@@ -4,14 +4,16 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
 type conformanceExpected struct {
 	Fixtures []struct {
-		Path  string `json:"path"`
-		Kind  string `json:"kind"`
-		Valid bool   `json:"valid"`
+		Path          string `json:"path"`
+		Kind          string `json:"kind"`
+		Valid         bool   `json:"valid"`
+		ErrorContains string `json:"error_contains"`
 	} `json:"fixtures"`
 }
 
@@ -52,6 +54,9 @@ func TestConformanceFixtures(t *testing.T) {
 			}
 			if !fixture.Valid && err == nil {
 				t.Fatalf("expected invalid fixture to fail validation")
+			}
+			if !fixture.Valid && err != nil && fixture.ErrorContains != "" && !strings.Contains(err.Error(), fixture.ErrorContains) {
+				t.Fatalf("expected error to contain %q, got: %v", fixture.ErrorContains, err)
 			}
 		})
 	}
