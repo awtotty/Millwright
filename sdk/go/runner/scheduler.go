@@ -1,6 +1,10 @@
-package millwright
+package runner
 
-import "fmt"
+import (
+	"fmt"
+
+	millwright "github.com/millwright-run/millwright/sdk/go"
+)
 
 type ScheduledStep struct {
 	Step  map[string]interface{}
@@ -18,7 +22,7 @@ func ScheduleWorkflow(workflow []interface{}) ([]ScheduledStep, error) {
 		if !ok {
 			return nil, fmt.Errorf("workflow step at index %d must be an object", i)
 		}
-		id := stepString(step, "id")
+		id := millwright.StepString(step, "id")
 		if id == "" {
 			return nil, fmt.Errorf("workflow step at index %d is missing id", i)
 		}
@@ -38,7 +42,7 @@ func ScheduleWorkflow(workflow []interface{}) ([]ScheduledStep, error) {
 	for _, step := range steps {
 		for _, need := range step.Needs {
 			if !seen[need] {
-				return nil, fmt.Errorf("step %q needs unknown step %q", stepString(step.Step, "id"), need)
+				return nil, fmt.Errorf("step %q needs unknown step %q", millwright.StepString(step.Step, "id"), need)
 			}
 		}
 	}
@@ -54,13 +58,13 @@ func stepNeeds(step map[string]interface{}, index int, workflow []interface{}) (
 	if rawNeeds, ok := step["needs"]; ok {
 		list, ok := rawNeeds.([]interface{})
 		if !ok {
-			return nil, fmt.Errorf("step %q needs must be an array", stepString(step, "id"))
+			return nil, fmt.Errorf("step %q needs must be an array", millwright.StepString(step, "id"))
 		}
 		needs := make([]string, 0, len(list))
 		for _, raw := range list {
 			need, ok := raw.(string)
 			if !ok || need == "" {
-				return nil, fmt.Errorf("step %q needs entries must be non-empty strings", stepString(step, "id"))
+				return nil, fmt.Errorf("step %q needs entries must be non-empty strings", millwright.StepString(step, "id"))
 			}
 			needs = append(needs, need)
 		}
@@ -70,7 +74,7 @@ func stepNeeds(step map[string]interface{}, index int, workflow []interface{}) (
 		return []string{}, nil
 	}
 	previous, _ := workflow[index-1].(map[string]interface{})
-	return []string{stepString(previous, "id")}, nil
+	return []string{millwright.StepString(previous, "id")}, nil
 }
 
 func topologicalOrder(steps []ScheduledStep, stepByID map[string]ScheduledStep) ([]ScheduledStep, error) {
@@ -79,7 +83,7 @@ func topologicalOrder(steps []ScheduledStep, stepByID map[string]ScheduledStep) 
 
 	var visit func(ScheduledStep) error
 	visit = func(step ScheduledStep) error {
-		id := stepString(step.Step, "id")
+		id := millwright.StepString(step.Step, "id")
 		switch state[id] {
 		case 1:
 			return fmt.Errorf("workflow dependency cycle detected at step %q", id)

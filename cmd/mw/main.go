@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/millwright-run/millwright/millwright"
+	millwright "github.com/millwright-run/millwright/sdk/go"
+	"github.com/millwright-run/millwright/sdk/go/runner"
 )
 
 func main() {
@@ -66,7 +67,7 @@ func run(args []string) error {
 		return millwright.InspectCommand(inspectArgs[0], options)
 	case "run":
 		runArgs := args[1:]
-		options := millwright.RunOptions{}
+		options := runner.RunOptions{}
 		providerFiles := []string{}
 		providerDirs := []string{}
 		for len(runArgs) > 0 && len(runArgs[0]) > 0 && runArgs[0][0] == '-' {
@@ -99,19 +100,19 @@ func run(args []string) error {
 		if len(runArgs) != 1 {
 			return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>")
 		}
-		runner := millwright.NewLocalRunner()
+		localRunner := runner.NewLocalRunner()
 		for _, dir := range providerDirs {
-			if err := runner.RegisterProvidersDir(dir); err != nil {
+			if err := localRunner.RegisterProvidersDir(dir); err != nil {
 				return err
 			}
 		}
 		for _, file := range providerFiles {
-			if err := runner.RegisterProviderFile(file); err != nil {
+			if err := localRunner.RegisterProviderFile(file); err != nil {
 				return err
 			}
 		}
-		options.StepFunc = millwright.StepLogger(os.Stderr)
-		result, err := runner.RunFile(runArgs[0], options)
+		options.StepFunc = runner.StepLogger(os.Stderr)
+		result, err := localRunner.RunFile(runArgs[0], options)
 		if err != nil {
 			return err
 		}

@@ -9,7 +9,8 @@ The rename from `orc` to **millwright** is complete.
 | Protocol | `millwright` |
 | CLI | `mw` |
 | Go module | `github.com/millwright-run/millwright` |
-| Go SDK package | `millwright/` |
+| Go SDK package | `sdk/go/` (`import millwright "github.com/millwright-run/millwright/sdk/go"`) |
+| Go SDK runner | `sdk/go/runner/` (`import "github.com/millwright-run/millwright/sdk/go/runner"`) |
 | Schema base URL | `https://millwright.run/schemas/v0.1/...` |
 | Artifact examples | `*.mw.json`, `*.mw.yaml` |
 | Protocol version field | `"millwright": "0.1"` |

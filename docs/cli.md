@@ -176,17 +176,19 @@ Common errors and their meaning:
 
 ### SDK integration
 
-Use the Go SDK for programmatic runs:
+Use the Go SDK runner sub-package for programmatic runs:
 
 ```go
-runner := millwright.NewLocalRunner()
-result, err := runner.RunFile("factory.mw.json", millwright.RunOptions{
+import "github.com/millwright-run/millwright/sdk/go/runner"
+
+r := runner.NewLocalRunner()
+result, err := r.RunFile("factory.mw.json", runner.RunOptions{
     InputJSON: `{"repository":"OWNER/REPO"}`,
-    StepFunc:  millwright.StepLogger(os.Stderr),
+    StepFunc:  runner.StepLogger(os.Stderr),
 })
 ```
 
-See [sdk-go.md](sdk-go.md) for the full SDK surface.
+See [sdk-go.md](sdk-go.md) for the full Go SDK surface.
 
 ## Current run support
 

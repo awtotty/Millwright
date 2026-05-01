@@ -24,7 +24,7 @@ The protocol is defined by:
 
 ```text
 docs/
-schemas/
+protocol/schemas/
 examples/
 ```
 
@@ -52,31 +52,36 @@ Provider
 
 They should generate, validate, normalize, or execute the shared protocol model rather than redefining incompatible variants.
 
-## Initial Go layout
+## Go layout
 
-The Go implementation is structured as a reusable SDK plus a thin CLI wrapper:
+The Go SDK is the primary product. The CLI is one consumer of it.
 
 ```text
-go.mod
-millwright/           public Go SDK package
-cmd/mw/main.go       CLI wrapper around the SDK
+go.mod              module path: github.com/millwright-run/millwright
+sdk/go/             Go SDK package — load, validate, normalize, inspect
+sdk/go/runner/      Go SDK runner sub-package — local execution and providers
+cmd/mw/main.go      Reference CLI: a consumer of sdk/go and sdk/go/runner
 ```
 
-The CLI should handle argument parsing, stdout/stderr, and exit codes. Protocol loading, validation, normalization, inspection, provider interfaces, and local run behavior should live in the Go SDK package.
+The CLI handles argument parsing, stdout/stderr, and exit codes. Everything else lives in the SDK so the CLI implementation language stays incidental.
 
 The initial local execution API is:
 
 ```go
-runner := millwright.NewLocalRunner()
-runner.RegisterProvider(myProvider)
-result, err := runner.RunFile("factory.mw.json", millwright.RunOptions{
+import (
+    millwright "github.com/millwright-run/millwright/sdk/go"
+    "github.com/millwright-run/millwright/sdk/go/runner"
+)
+
+r := runner.NewLocalRunner()
+r.RegisterProvider(myProvider)
+result, err := r.RunFile("factory.mw.json", runner.RunOptions{
     InputJSON: `{"repository":"OWNER/REPO"}`,
 })
+_ = millwright.ValidateArtifact // artifact-only callers can use sdk/go directly
 ```
 
-`CreateRun` remains available as a convenience wrapper around the default local runner, but embedders should prefer `NewLocalRunner().RunFile(...)` when they need custom providers.
-
-This can split into deeper packages later if necessary.
+`CreateRun` remains available as a convenience wrapper around the default local runner, but embedders should prefer `runner.NewLocalRunner().RunFile(...)` when they need custom providers.
 
 ## Scope boundary
 
@@ -129,7 +134,7 @@ go build -o ./bin/mw ./cmd/mw
 
 ## Provider interface
 
-The initial runtime has a minimal provider interface in `millwright/provider.go`.
+The local runner has a minimal provider interface in `sdk/go/runner/provider.go`.
 
 Current built-in provider:
 

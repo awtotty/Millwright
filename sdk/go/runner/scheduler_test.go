@@ -1,6 +1,10 @@
-package millwright
+package runner
 
-import "testing"
+import (
+	"testing"
+
+	millwright "github.com/millwright-run/millwright/sdk/go"
+)
 
 func TestScheduleWorkflowDefaultNeedsPreviousStep(t *testing.T) {
 	ordered, err := ScheduleWorkflow([]interface{}{
@@ -80,7 +84,7 @@ func assertStepOrder(t *testing.T, ordered []ScheduledStep, want []string) {
 		t.Fatalf("expected %d steps, got %d", len(want), len(ordered))
 	}
 	for i, wantID := range want {
-		if got := stepString(ordered[i].Step, "id"); got != wantID {
+		if got := millwright.StepString(ordered[i].Step, "id"); got != wantID {
 			t.Fatalf("step %d: expected %s, got %s", i, wantID, got)
 		}
 	}

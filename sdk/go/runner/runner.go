@@ -1,13 +1,15 @@
-package millwright
+package runner
 
 import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	millwright "github.com/millwright-run/millwright/sdk/go"
 )
 
 // LocalRunner executes mw Blueprint and Factory artifacts using an in-process
-// provider registry. It is the primary SDK entrypoint for local execution; the
+// provider registry. It is the primary Go entrypoint for local execution; the
 // CLI is a thin wrapper around this type.
 type LocalRunner struct {
 	registry ProviderRegistry
@@ -74,11 +76,11 @@ func (r *LocalRunner) registerProvidersDir(dir string, ifAbsent bool, ignoreMiss
 			continue
 		}
 		path := filepath.Join(dir, name)
-		artifact, err := LoadArtifact(path)
+		artifact, err := millwright.LoadArtifact(path)
 		if err != nil {
 			return err
 		}
-		kind, err := Kind(artifact)
+		kind, err := millwright.Kind(artifact)
 		if err != nil || kind != "Provider" {
 			continue
 		}

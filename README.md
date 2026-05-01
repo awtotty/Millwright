@@ -24,6 +24,10 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 
 ## Repository map
 
+- [`protocol/schemas/`](protocol/schemas/) — canonical language-neutral JSON Schemas (cross-SDK contract)
+- [`sdk/go/`](sdk/go/) — Go SDK: load, validate, normalize, inspect
+- [`sdk/go/runner/`](sdk/go/runner/) — Go SDK runner sub-package: in-process local execution
+- [`cmd/mw/`](cmd/mw/) — reference Go CLI consuming `sdk/go`
 - [`docs/vision.md`](docs/vision.md) — product/protocol vision
 - [`docs/quickstart.md`](docs/quickstart.md) — fastest path to validate, inspect, normalize, and run examples
 - [`docs/roadmap.md`](docs/roadmap.md) — lightweight direction and sequencing
@@ -104,7 +108,36 @@ mw capabilities
 mw doctor
 ```
 
-## Build
+## Install locally
+
+Install or update the `mw` command from this checkout:
+
+```bash
+./install.sh
+mw validate ./examples/hello-shell/hello-shell.mw.json
+```
+
+By default this installs to `$HOME/.local/bin/mw`. Override with an argument or `MW_INSTALL_DIR`:
+
+```bash
+./install.sh /usr/local/bin
+MW_INSTALL_DIR=/usr/local/bin ./install.sh
+```
+
+Uninstall removes only the installed `mw` binary:
+
+```bash
+./uninstall.sh
+```
+
+To update, pull a newer checkout and run install again:
+
+```bash
+git pull --ff-only
+./install.sh
+```
+
+## Build without installing
 
 ```bash
 go build -o ./bin/mw ./cmd/mw

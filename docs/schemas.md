@@ -7,16 +7,16 @@ Schemas are part of the agent interface: agents should be able to generate artif
 ## Current schemas
 
 ```text
-schemas/shared.schema.json
-schemas/blueprint.schema.json
-schemas/factory.schema.json
-schemas/provider.schema.json
-schemas/run.schema.json
+protocol/schemas/shared.schema.json
+protocol/schemas/blueprint.schema.json
+protocol/schemas/factory.schema.json
+protocol/schemas/provider.schema.json
+protocol/schemas/run.schema.json
 ```
 
-The authoritative schema source is `schemas/` at the repo root. A copy is maintained in `millwright/schemas/` for Go embedding — the schemas are compiled into the binary so that `mw validate` and `mw schema` work from any directory without requiring the schema files on disk.
+The authoritative schema source is `protocol/schemas/`. A copy is maintained in `sdk/go/schemas/` for Go embedding — the schemas are compiled into the binary so that `mw validate` and `mw schema` work from any directory without requiring schema files on disk.
 
-When updating schemas, update the root `schemas/` files and copy them to `millwright/schemas/`.
+When updating schemas, update `protocol/schemas/` and copy the same files to `sdk/go/schemas/`.
 
 ## Scope
 
@@ -24,7 +24,7 @@ The v0.1 schemas are intentionally useful but not overly strict. They validate t
 
 Validated strongly:
 
-- shared envelope fields: `mw`, `kind`, `metadata`, `spec`
+- shared envelope fields: `millwright`, `kind`, `metadata`, `spec`
 - `kind: Blueprint` vs `kind: Factory` vs `kind: Provider`
 - `metadata.name`
 - `Blueprint.spec.workflow`

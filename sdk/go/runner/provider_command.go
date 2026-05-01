@@ -1,4 +1,4 @@
-package millwright
+package runner
 
 import (
 	"bytes"
@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	millwright "github.com/millwright-run/millwright/sdk/go"
 )
 
 type CommandProvider struct {
@@ -33,15 +35,15 @@ type CommandProviderRequest struct {
 }
 
 func NewCommandProviderFromFile(path string) (Provider, error) {
-	artifact, err := LoadArtifact(path)
+	artifact, err := millwright.LoadArtifact(path)
 	if err != nil {
 		return nil, err
 	}
-	artifact = NormalizeArtifact(artifact)
-	if err := ValidateArtifact(artifact); err != nil {
+	artifact = millwright.NormalizeArtifact(artifact)
+	if err := millwright.ValidateArtifact(artifact); err != nil {
 		return nil, err
 	}
-	kind, err := Kind(artifact)
+	kind, err := millwright.Kind(artifact)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +59,7 @@ func NewCommandProviderFromFile(path string) (Provider, error) {
 }
 
 func commandProviderFromArtifact(artifact map[string]interface{}) (*CommandProvider, error) {
-	name := metadataString(artifact, "name", "")
+	name := millwright.MetadataString(artifact, "name", "")
 	if strings.TrimSpace(name) == "" {
 		return nil, fmt.Errorf("provider metadata.name is required")
 	}

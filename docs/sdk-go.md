@@ -1,17 +1,25 @@
 # Go SDK
 
-The Go implementation is a reusable SDK plus a thin CLI wrapper.
+The Go SDK is a primary product of this repository. It provides artifact loading, validation, normalization, and inspection, along with a local runner sub-package for executing blueprints and factories in-process.
 
 ```text
-millwright/      Go SDK package
-cmd/mw/         CLI wrapper around the SDK
+sdk/go/             Go SDK package — artifacts, schemas, validation, normalization, inspection
+sdk/go/runner/      Go SDK runner sub-package — in-process local execution and providers
+cmd/mw/             Reference CLI: one consumer of the Go SDK
 ```
 
-The SDK is a reference implementation. The protocol remains language-neutral and schema-first.
+The CLI is one consumer of this SDK; it is not the SDK. A future TypeScript or Rust CLI consuming a TypeScript or Rust SDK would be equivalent. The protocol stays language-neutral; SDKs are per-language products.
 
-## Intended public surface
+## Imports
 
-Use these APIs as the main embedding surface:
+```go
+import (
+    millwright "github.com/millwright-run/millwright/sdk/go"
+    "github.com/millwright-run/millwright/sdk/go/runner"
+)
+```
+
+## Artifact SDK surface
 
 ```go
 artifact, err := millwright.LoadArtifact("factory.mw.json")
@@ -20,11 +28,11 @@ normalized := millwright.NormalizeArtifact(artifact)
 inspection, err := millwright.InspectArtifact(artifact)
 ```
 
-For local execution:
+## Local execution
 
 ```go
-runner := millwright.NewLocalRunner()
-result, err := runner.RunFile("factory.mw.json", millwright.RunOptions{
+r := runner.NewLocalRunner()
+result, err := r.RunFile("factory.mw.json", runner.RunOptions{
     InputJSON: `{"repository":"OWNER/REPO"}`,
 })
 ```
@@ -32,40 +40,41 @@ result, err := runner.RunFile("factory.mw.json", millwright.RunOptions{
 To receive step progress callbacks during execution:
 
 ```go
-result, err := runner.RunFile("factory.mw.json", millwright.RunOptions{
-    StepFunc: millwright.StepLogger(os.Stderr),
+result, err := r.RunFile("factory.mw.json", runner.RunOptions{
+    StepFunc: runner.StepLogger(os.Stderr),
 })
 ```
 
-`StepLogger` writes progress to an `io.Writer`. Pass `os.Stderr` for the standard CLI format, `io.Discard` to suppress progress, or a custom writer for integration. You can also provide your own `StepFunc` for custom handling:
+`StepLogger` writes progress to an `io.Writer`. Pass `os.Stderr` for the standard CLI format, `io.Discard` to suppress progress, or a custom writer for integration. You can also provide your own `StepFunc`:
 
 ```go
-result, err := runner.RunFile("factory.mw.json", millwright.RunOptions{
-    StepFunc: func(event millwright.StepEvent) {
+result, err := r.RunFile("factory.mw.json", runner.RunOptions{
+    StepFunc: func(event runner.StepEvent) {
         log.Println(event.StepID, event.Phase, event.Uses, event.Duration)
     },
 })
-
-For custom providers:
-
-```go
-runner := millwright.NewLocalRunner()
-runner.RegisterProvider(MyProvider{})
-result, err := runner.RunFile("factory.mw.json", millwright.RunOptions{})
 ```
 
-Custom providers are expected to live outside the SDK: in application code, separate Go modules, generated adapter code, internal packages, or command provider executables. Defining a provider should not require changing `mw` itself.
-
-The SDK also discovers command providers from a `providers/` directory next to the artifact passed to `RunFile`. Explicit provider registration remains available and overrides factory-local providers:
+## Custom providers
 
 ```go
-runner := millwright.NewLocalRunner()
-err := runner.RegisterProviderFile("providers/acme-review.provider.mw.json")
-err = runner.RegisterProvidersDir("providers")
-result, err := runner.RunFile("factory.mw.json", millwright.RunOptions{})
+r := runner.NewLocalRunner()
+r.RegisterProvider(MyProvider{})
+result, err := r.RunFile("factory.mw.json", runner.RunOptions{})
 ```
 
-`CreateRun` remains available as a convenience wrapper around the default local runner, but embedders should prefer `NewLocalRunner().RunFile(...)` when they need provider registration or runner-specific configuration.
+Custom providers can live in application code, internal packages, generated adapter code, separate modules, or command provider executables. Defining a provider should not require changing `mw` itself.
+
+The local runner also discovers command providers from a `providers/` directory next to the artifact passed to `RunFile`. Explicit provider registration remains available and overrides factory-local providers:
+
+```go
+r := runner.NewLocalRunner()
+err := r.RegisterProviderFile("providers/acme-review.provider.mw.json")
+err = r.RegisterProvidersDir("providers")
+result, err := r.RunFile("factory.mw.json", runner.RunOptions{})
+```
+
+`CreateRun` remains available as a convenience wrapper around the default local runner, but embedders should prefer `runner.NewLocalRunner().RunFile(...)` when they need provider registration or runner-specific configuration.
 
 ## Provider example
 
@@ -80,13 +89,13 @@ func (ReviewProvider) Supports(capability string) bool {
     return capability == "agent.review"
 }
 
-func (ReviewProvider) Invoke(ctx millwright.ProviderContext, input map[string]interface{}) (millwright.ProviderResult, error) {
+func (ReviewProvider) Invoke(ctx runner.ProviderContext, input map[string]interface{}) (runner.ProviderResult, error) {
     model, _ := ctx.ProviderConfig["model"].(string)
     if model == "" {
         model = "default-review-model"
     }
     body := "Review body generated by " + model
-    return millwright.ProviderResult{
+    return runner.ProviderResult{
         Outputs: map[string]interface{}{
             "body": body,
         },
@@ -98,9 +107,9 @@ func (ReviewProvider) Invoke(ctx millwright.ProviderContext, input map[string]in
 Register the provider before running:
 
 ```go
-runner := millwright.NewLocalRunner()
-runner.RegisterProvider(ReviewProvider{})
-_, err := runner.RunFile("review.factory.mw.json", millwright.RunOptions{})
+r := runner.NewLocalRunner()
+r.RegisterProvider(ReviewProvider{})
+_, err := r.RunFile("review.factory.mw.json", runner.RunOptions{})
 ```
 
 A factory can bind a required capability to that provider:
@@ -122,10 +131,10 @@ A factory can bind a required capability to that provider:
 
 ## CLI relationship
 
-The CLI should handle only:
+`cmd/mw` is a thin convenience CLI that wraps `sdk/go` and `sdk/go/runner`. It handles only:
 
 - argument parsing
 - stdout/stderr formatting
 - exit codes
 
-Protocol behavior should live in the SDK package so Go programs, tests, provider adapters, and future bootstrap tooling can reuse it.
+The CLI implementation language is incidental; equivalent CLIs in other languages consuming their own SDKs would be welcome and would parse the same `protocol/schemas/` artifacts.

@@ -41,7 +41,7 @@ func openSchema(name string) (io.ReadCloser, error) {
 		return f, nil
 	}
 	// Fall back to filesystem (allows development overrides).
-	path, pathErr := FindRepoFile("schemas/" + name)
+	path, pathErr := FindRepoFile("protocol/schemas/" + name)
 	if pathErr != nil {
 		return nil, fmt.Errorf("schema %s not found in embedded schemas or filesystem: embedded: %v; filesystem: %v", name, err, pathErr)
 	}

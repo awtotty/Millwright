@@ -1,4 +1,4 @@
-package millwright
+package runner
 
 import (
 	"os"
@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	millwright "github.com/millwright-run/millwright/sdk/go"
 )
 
 func TestCommandProviderInvokeUsesJSONStdinStdout(t *testing.T) {
@@ -214,7 +216,7 @@ func TestCommandProviderConfigCwdRelativePath(t *testing.T) {
 }
 
 func TestNewCommandProviderFromFile(t *testing.T) {
-	path, err := FindRepoFile("examples/command-provider-echo/providers/echo.provider.mw.json")
+	path, err := millwright.FindRepoFile("examples/command-provider-echo/providers/echo.provider.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}

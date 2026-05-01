@@ -1,4 +1,4 @@
-package millwright
+package runner
 
 import (
 	"os"
@@ -6,10 +6,12 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	millwright "github.com/millwright-run/millwright/sdk/go"
 )
 
 func TestCreateRunEmptyInputBlueprint(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/hello-shell/hello-shell.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/hello-shell.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +30,7 @@ func TestCreateRunEmptyInputBlueprint(t *testing.T) {
 	assertFileExists(t, filepath.Join(result.RunDir, "events.jsonl"))
 
 	run := loadTestArtifact(t, filepath.Join(result.RunDir, "run.json"))
-	if err := ValidateArtifact(run); err != nil {
+	if err := millwright.ValidateArtifact(run); err != nil {
 		t.Fatalf("generated run should validate: %v", err)
 	}
 	if got := run["kind"]; got != "Run" {
@@ -61,13 +63,13 @@ func TestCreateRunRequiredInput(t *testing.T) {
 	if got := input["issue_url"]; got != "https://github.com/acme/web/issues/42" {
 		t.Fatalf("unexpected issue_url: %#v", got)
 	}
-	if err := ValidateArtifact(run); err != nil {
+	if err := millwright.ValidateArtifact(run); err != nil {
 		t.Fatalf("generated run should validate: %v", err)
 	}
 }
 
 func TestCreateRunNoExecuteLeavesRunPending(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/hello-shell/hello-shell.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/hello-shell.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +85,7 @@ func TestCreateRunNoExecuteLeavesRunPending(t *testing.T) {
 }
 
 func TestCreateRunShellExecSuccess(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/hello-shell/hello-shell.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/hello-shell.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +108,7 @@ func TestCreateRunShellExecSuccess(t *testing.T) {
 }
 
 func TestCreateRunInterpolatesInput(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/hello-input/hello-input.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-input/hello-input.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +162,7 @@ func TestCreateRunMissingInterpolationFails(t *testing.T) {
 }
 
 func TestCreateRunMaterializesOutput(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/hello-output/hello-output.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-output/hello-output.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +210,7 @@ func TestCreateRunOutputValidationFailure(t *testing.T) {
 }
 
 func TestCreateRunOmittedOutputDefaultsToEmpty(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/hello-shell/hello-shell.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/hello-shell.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -388,7 +390,7 @@ func TestCreateRunUnsupportedCapability(t *testing.T) {
 }
 
 func TestCreateRunFactoryResolvesBlueprint(t *testing.T) {
-	factoryPath, err := FindRepoFile("examples/hello-shell/hello-shell.factory.mw.json")
+	factoryPath, err := millwright.FindRepoFile("examples/hello-shell/hello-shell.factory.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -561,7 +563,7 @@ func assertFileExists(t *testing.T, path string) {
 
 func loadTestArtifact(t *testing.T, path string) map[string]interface{} {
 	t.Helper()
-	artifact, err := LoadArtifact(path)
+	artifact, err := millwright.LoadArtifact(path)
 	if err != nil {
 		t.Fatal(err)
 	}

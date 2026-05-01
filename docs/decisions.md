@@ -457,9 +457,9 @@ Status: Accepted
 Initial schemas:
 
 ```text
-schemas/shared.schema.json
-schemas/blueprint.schema.json
-schemas/factory.schema.json
+protocol/schemas/shared.schema.json
+protocol/schemas/blueprint.schema.json
+protocol/schemas/factory.schema.json
 ```
 
 The v0.1 schemas should be strict about the shared envelope and core blueprint/factory shape, but permissive for provider-specific config, permissions, policy, observability, artifacts, and capability-specific step inputs.
@@ -537,27 +537,30 @@ Future language ports and SDKs are expected. Possible SDKs include Go, TypeScrip
 - Protocol correctness can remain anchored in JSON Schema and docs while the implementation evolves.
 - Keeping the protocol language-neutral leaves room for multiple SDKs and independent implementations.
 
-## D020 — The Go CLI is a thin wrapper around the Go SDK
+## D020 — SDKs are primary; CLIs are disposable consumers
 
 Status: Accepted
 
-The Go implementation should be structured as a reusable Go SDK plus a thin CLI wrapper.
+Each language gets its own SDK as a primary product. CLIs are convenience consumers of an SDK in some language; they are not the product. The protocol stays language-neutral.
+
+For Go specifically:
 
 ```text
-millwright/      public Go SDK package
-cmd/mw/         command-line wrapper
+sdk/go/         Go SDK package — artifact load, validate, normalize, inspect
+sdk/go/runner/  Go SDK runner sub-package — in-process local execution
+cmd/mw/         Go reference CLI: a consumer of sdk/go and sdk/go/runner
 ```
 
-The CLI should handle argument parsing, stdout/stderr, and exit codes. Protocol loading, validation, normalization, inspection, provider interfaces, and local run behavior should live in the Go SDK package.
+The CLI handles argument parsing, stdout/stderr, and exit codes. Everything else lives in the SDK so the CLI implementation language stays incidental — a future TypeScript or Rust CLI consuming a TypeScript or Rust SDK would be equivalent.
 
-Local factory running is a first-class standalone use case for developer machines and trusted workstations. The reusable SDK is the primary Go integration surface for embedding that behavior into other tools.
+The split between `sdk/go/` and `sdk/go/runner/` is a Go-internal organization choice. Other-language SDKs decide independently whether to ship a runner.
 
 ### Rationale
 
-- Makes local runner functionality embeddable in Go systems.
-- Keeps the CLI small and replaceable.
-- Aligns with the broader SDK-first direction.
-- Provides a reference SDK without making Go the protocol source of truth.
+- Go users get an importable, `go get`-able SDK as the primary integration surface.
+- The CLI is replaceable without disturbing SDKs or the protocol.
+- Other-language SDKs are peers, not afterthoughts.
+- Cross-SDK behavior is anchored by `protocol/` schemas and (eventually) conformance fixtures.
 
 ## D019 — `mw` is not a distributed production workflow platform
 
@@ -779,3 +782,22 @@ Provider names identify an implementation, not a capability: `gh-cli`, `claude-c
 - Consistent naming makes blueprints readable and providers discoverable.
 - Separating read/write capabilities makes side effects visible at the capability name level.
 - Collapsing deep nesting into composite operations keeps expression references short and prevents complex conditional branching for common domain patterns.
+
+## D028 — Single Go module for now; revisit when release coordination demands it
+
+Status: Accepted
+
+The repository ships as a single Go module (`github.com/millwright-run/millwright`). All Go packages — `sdk/go`, `sdk/go/runner`, `cmd/mw` — version and tag together.
+
+A multi-module layout (separate `go.mod` for `sdk/go`, allowing it to version independently of the CLI) is intentionally deferred. Multi-module monorepos carry real operational cost: each module needs its own tag namespace, replace directives multiply, and tooling (`go install`, `go get`, IDEs, `pkg.go.dev`) is friendlier to single-module repos.
+
+The trigger to revisit is concrete release-coordination pain: e.g., wanting to ship a SDK patch without re-tagging the CLI, or a downstream consumer asking for a stable SDK contract while the CLI churns. Until then, single-module is simpler and equally functional.
+
+When other-language SDKs land (TypeScript under `sdk/typescript/`, etc.), they exist as their own package-manager artifacts (`package.json`, etc.) and are unaffected by Go module structure. They can version on their own cadence regardless of the Go module decision.
+
+### Rationale
+
+- Lower operational overhead until coordination pain is real.
+- Single-module repos are friendlier to `go get` and to `pkg.go.dev`.
+- Multi-module split is a one-way migration in spirit, but easy enough to do later if and when the trigger appears.
+- TypeScript and other SDKs use their own ecosystem's versioning; the Go choice does not bind them.

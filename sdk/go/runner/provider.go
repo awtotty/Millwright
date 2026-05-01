@@ -1,4 +1,4 @@
-package millwright
+package runner
 
 import (
 	"bytes"
@@ -65,21 +65,21 @@ func (r ProviderRegistry) Resolve(capability string, bindings map[string]Provide
 	if bindings != nil {
 		binding = bindings[capability]
 		if binding.Provider == "" {
-			return nil, ProviderBinding{}, &ProviderResolutionError{Code: "MISSING_PROVIDER_BINDING", Message: fmt.Sprintf("missing provider binding for capability %s", capability)}
+			return nil, ProviderBinding{}, &ProviderResolutionError{Code: "MISSING_PROVIDER_BINDING", Capability: capability, Message: fmt.Sprintf("missing provider binding for capability %s", capability)}
 		}
 	} else if capability == "shell.exec" {
 		binding.Provider = "local-shell"
 	}
 
 	if binding.Provider == "" {
-		return nil, ProviderBinding{}, &ProviderResolutionError{Code: "UNSUPPORTED_CAPABILITY", Message: fmt.Sprintf("unsupported capability %s", capability)}
+		return nil, ProviderBinding{}, &ProviderResolutionError{Code: "UNSUPPORTED_CAPABILITY", Capability: capability, Message: fmt.Sprintf("unsupported capability %s", capability)}
 	}
 	provider := r.providers[binding.Provider]
 	if provider == nil {
-		return nil, ProviderBinding{}, &ProviderResolutionError{Code: "UNSUPPORTED_PROVIDER", Message: fmt.Sprintf("unsupported provider %s for capability %s", binding.Provider, capability)}
+		return nil, ProviderBinding{}, &ProviderResolutionError{Code: "UNSUPPORTED_PROVIDER", Capability: capability, Message: fmt.Sprintf("unsupported provider %s for capability %s", binding.Provider, capability)}
 	}
 	if !provider.Supports(capability) {
-		return nil, ProviderBinding{}, &ProviderResolutionError{Code: "UNSUPPORTED_PROVIDER", Message: fmt.Sprintf("provider %s does not support capability %s", binding.Provider, capability)}
+		return nil, ProviderBinding{}, &ProviderResolutionError{Code: "UNSUPPORTED_PROVIDER", Capability: capability, Message: fmt.Sprintf("provider %s does not support capability %s", binding.Provider, capability)}
 	}
 	return provider, binding, nil
 }

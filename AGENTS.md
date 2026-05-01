@@ -21,6 +21,14 @@ A software factory executes a portable blueprint using real providers, tools, se
 
 ## Repository orientation
 
+Key directories:
+
+- `protocol/schemas/`: canonical language-neutral schemas (cross-SDK contract)
+- `sdk/go/`: Go SDK — load, validate, normalize, inspect
+- `sdk/go/runner/`: Go SDK runner sub-package — in-process local execution
+- `cmd/mw/`: reference Go CLI (one consumer of `sdk/go`)
+- `examples/`: executable example bundles
+
 Start with these files:
 
 1. `README.md`

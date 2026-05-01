@@ -15,32 +15,24 @@ func normalizeBlueprint(artifact map[string]interface{}) {
 	}
 	if _, ok := spec["input"]; !ok {
 		spec["input"] = map[string]interface{}{
-			"schema": emptyObjectSchema(),
+			"schema": EmptyObjectSchema(),
 		}
 	} else if input, ok := spec["input"].(map[string]interface{}); ok {
 		if _, ok := input["schema"]; !ok {
-			input["schema"] = emptyObjectSchema()
+			input["schema"] = EmptyObjectSchema()
 		}
 	}
 	if _, ok := spec["output"]; !ok {
 		spec["output"] = map[string]interface{}{
-			"schema": emptyObjectSchema(),
+			"schema": EmptyObjectSchema(),
 			"values": map[string]interface{}{},
 		}
 	} else if output, ok := spec["output"].(map[string]interface{}); ok {
 		if _, ok := output["schema"]; !ok {
-			output["schema"] = emptyObjectSchema()
+			output["schema"] = EmptyObjectSchema()
 		}
 		if _, ok := output["values"]; !ok {
 			output["values"] = map[string]interface{}{}
 		}
-	}
-}
-
-func emptyObjectSchema() map[string]interface{} {
-	return map[string]interface{}{
-		"type":                 "object",
-		"properties":           map[string]interface{}{},
-		"additionalProperties": true,
 	}
 }

@@ -1,4 +1,4 @@
-package millwright
+package runner
 
 import "testing"
 

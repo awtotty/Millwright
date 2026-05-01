@@ -1,4 +1,4 @@
-package millwright
+package runner
 
 import (
 	"bytes"
@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	millwright "github.com/millwright-run/millwright/sdk/go"
 
 	"github.com/santhosh-tekuri/jsonschema/v5"
 )
@@ -82,8 +84,8 @@ func createRunWithRegistry(artifactPath string, options RunOptions, registry Pro
 		now = now.UTC()
 	}
 
-	blueprintName := metadataString(blueprint, "name", "blueprint")
-	blueprintVersion := metadataString(blueprint, "version", "")
+	blueprintName := millwright.MetadataString(blueprint, "name", "blueprint")
+	blueprintVersion := millwright.MetadataString(blueprint, "version", "")
 	runID := makeRunID(now, blueprintName)
 	invocationID := "inv_" + runID
 
@@ -133,13 +135,13 @@ func createRunWithRegistry(artifactPath string, options RunOptions, registry Pro
 	if factory != nil {
 		run["spec"].(map[string]interface{})["factory"] = map[string]interface{}{
 			"ref":  artifactPath,
-			"name": metadataString(factory, "name", "factory"),
+			"name": millwright.MetadataString(factory, "name", "factory"),
 		}
 	}
 	if blueprintVersion == "" {
 		delete(run["spec"].(map[string]interface{})["blueprint"].(map[string]interface{}), "version")
 	}
-	if err := ValidateArtifact(run); err != nil {
+	if err := millwright.ValidateArtifact(run); err != nil {
 		return RunResult{}, fmt.Errorf("generated run failed validation: %w", err)
 	}
 
@@ -181,16 +183,16 @@ func createRunWithRegistry(artifactPath string, options RunOptions, registry Pro
 }
 
 func loadRunnableArtifact(artifactPath string) (blueprint map[string]interface{}, factory map[string]interface{}, blueprintPath string, err error) {
-	artifact, err := LoadArtifact(artifactPath)
+	artifact, err := millwright.LoadArtifact(artifactPath)
 	if err != nil {
 		return nil, nil, "", err
 	}
-	artifact = NormalizeArtifact(artifact)
-	kind, err := Kind(artifact)
+	artifact = millwright.NormalizeArtifact(artifact)
+	kind, err := millwright.Kind(artifact)
 	if err != nil {
 		return nil, nil, "", err
 	}
-	if err := ValidateArtifact(artifact); err != nil {
+	if err := millwright.ValidateArtifact(artifact); err != nil {
 		return nil, nil, "", err
 	}
 
@@ -202,19 +204,19 @@ func loadRunnableArtifact(artifactPath string) (blueprint map[string]interface{}
 		if err != nil {
 			return nil, nil, "", err
 		}
-		blueprint, err := LoadArtifact(blueprintPath)
+		blueprint, err := millwright.LoadArtifact(blueprintPath)
 		if err != nil {
 			return nil, nil, "", err
 		}
-		blueprint = NormalizeArtifact(blueprint)
-		blueprintKind, err := Kind(blueprint)
+		blueprint = millwright.NormalizeArtifact(blueprint)
+		blueprintKind, err := millwright.Kind(blueprint)
 		if err != nil {
 			return nil, nil, "", err
 		}
 		if blueprintKind != "Blueprint" {
 			return nil, nil, "", fmt.Errorf("factory blueprint ref must point to a Blueprint, got %s", blueprintKind)
 		}
-		if err := ValidateArtifact(blueprint); err != nil {
+		if err := millwright.ValidateArtifact(blueprint); err != nil {
 			return nil, nil, "", err
 		}
 		return blueprint, artifact, blueprintPath, nil
@@ -256,7 +258,7 @@ func validateRunInput(blueprint map[string]interface{}, input map[string]interfa
 	inputContract, _ := spec["input"].(map[string]interface{})
 	schemaObject, _ := inputContract["schema"].(map[string]interface{})
 	if schemaObject == nil {
-		schemaObject = emptyObjectSchema()
+		schemaObject = millwright.EmptyObjectSchema()
 	}
 	schemaBytes, err := json.Marshal(schemaObject)
 	if err != nil {
@@ -274,15 +276,6 @@ func validateRunInput(blueprint map[string]interface{}, input map[string]interfa
 		return fmt.Errorf("input validation failed: %s", formatSchemaError(err))
 	}
 	return nil
-}
-
-func metadataString(artifact map[string]interface{}, key, fallback string) string {
-	metadata, _ := artifact["metadata"].(map[string]interface{})
-	value, _ := metadata[key].(string)
-	if value == "" {
-		return fallback
-	}
-	return value
 }
 
 func formatSchemaError(err error) string {
@@ -349,7 +342,7 @@ func sanitizeRunPart(value string) string {
 }
 
 func writeJSONFile(path string, value interface{}) error {
-	data, err := MarshalCanonical(value)
+	data, err := millwright.MarshalCanonical(value)
 	if err != nil {
 		return err
 	}
@@ -379,7 +372,7 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 			status["error"] = map[string]interface{}{
 				"code":      "STEP_FAILED",
 				"message":   err.Error(),
-				"step_id":   stepString(step, "id"),
+				"step_id":   millwright.StepString(step, "id"),
 				"retryable": false,
 			}
 			_ = writeJSONFile(runPath, run)
@@ -416,7 +409,7 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 }
 
 func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, stepFunc StepFunc) error {
-	stepID := stepString(step, "id")
+	stepID := millwright.StepString(step, "id")
 	stepDir := filepath.Join(runDir, "steps", stepID)
 	if err := os.MkdirAll(stepDir, 0755); err != nil {
 		return err
@@ -439,7 +432,7 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 			}
 			steps[stepID] = stepStatus
 			if stepFunc != nil {
-				stepFunc(StepEvent{StepID: stepID, Uses: stepString(step, "uses"), Phase: "skipped", Reason: "condition_false"})
+				stepFunc(StepEvent{StepID: stepID, Uses: millwright.StepString(step, "uses"), Phase: "skipped", Reason: "condition_false"})
 			}
 			return appendEvent(eventsPath, map[string]interface{}{"type": "step.skipped", "step_id": stepID, "condition": condition, "time": time.Now().UTC().Format(time.RFC3339)})
 		}
@@ -449,7 +442,7 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 		return err
 	}
 	step = interpolatedStep
-	uses := stepString(step, "uses")
+	uses := millwright.StepString(step, "uses")
 	stepStartTime := time.Now()
 	stepStatus := map[string]interface{}{
 		"phase":      "running",
@@ -515,18 +508,6 @@ func extractFactoryVars(factory map[string]interface{}) map[string]interface{} {
 	return vars
 }
 
-func providerBindingNames(factory map[string]interface{}) map[string]string {
-	bindings := providerBindings(factory)
-	if bindings == nil {
-		return nil
-	}
-	names := map[string]string{}
-	for capability, binding := range bindings {
-		names[capability] = binding.Provider
-	}
-	return names
-}
-
 func providerBindings(factory map[string]interface{}) map[string]ProviderBinding {
 	if factory == nil {
 		return nil
@@ -550,14 +531,15 @@ func providerBindings(factory map[string]interface{}) map[string]ProviderBinding
 }
 
 type ProviderResolutionError struct {
-	Code    string
-	Message string
+	Code       string
+	Message    string
+	Capability string
 }
 
 func (e *ProviderResolutionError) Error() string {
 	switch e.Code {
 	case "MISSING_PROVIDER_BINDING":
-		return fmt.Sprintf("%s - add a provider binding in your factory for this capability (e.g. \"providers\": {\"%s\": {\"provider\": \"...\"}}\"}", e.Message, strings.SplitN(e.Message, " ", 2)[0])
+		return fmt.Sprintf("%s - add a provider binding in your factory for this capability (e.g. \"providers\": {\"%s\": {\"provider\": \"...\"}})", e.Message, e.Capability)
 	case "UNSUPPORTED_CAPABILITY":
 		return fmt.Sprintf("%s - no provider is registered for this capability. Register a provider or add a provider file to the providers/ directory.", e.Message)
 	case "UNSUPPORTED_PROVIDER":
@@ -613,7 +595,7 @@ func validateRunOutput(blueprint map[string]interface{}, output map[string]inter
 	outputContract, _ := spec["output"].(map[string]interface{})
 	schemaObject, _ := outputContract["schema"].(map[string]interface{})
 	if schemaObject == nil {
-		schemaObject = emptyObjectSchema()
+		schemaObject = millwright.EmptyObjectSchema()
 	}
 	schemaBytes, err := json.Marshal(schemaObject)
 	if err != nil {
@@ -646,11 +628,6 @@ func interpolateStep(step, run map[string]interface{}, factoryVars map[string]in
 		out["with"] = interpolated
 	}
 	return out, nil
-}
-
-func stepString(step map[string]interface{}, key string) string {
-	value, _ := step[key].(string)
-	return value
 }
 
 func writeInitialEvents(path string, now time.Time, invocationID, runID string) error {

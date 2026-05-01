@@ -1,9 +1,11 @@
-package millwright
+package runner
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	millwright "github.com/millwright-run/millwright/sdk/go"
 )
 
 type testProvider struct{}
@@ -23,7 +25,7 @@ func (testProvider) Invoke(ctx ProviderContext, input map[string]interface{}) (P
 }
 
 func TestLocalRunnerRunFileUsesDefaultProviders(t *testing.T) {
-	blueprintPath, err := FindRepoFile("examples/hello-shell/hello-shell.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/hello-shell.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}

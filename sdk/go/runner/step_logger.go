@@ -1,4 +1,4 @@
-package millwright
+package runner
 
 import (
 	"fmt"
@@ -7,7 +7,7 @@ import (
 )
 
 // StepLogger returns a StepFunc that writes step progress to w.
-// Use millwright.StepLogger(os.Stderr) for the standard CLI progress output.
+// Use runner.StepLogger(os.Stderr) for the standard CLI progress output.
 // Pass io.Discard to suppress progress output.
 func StepLogger(w io.Writer) StepFunc {
 	return func(event StepEvent) {

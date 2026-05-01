@@ -64,9 +64,9 @@ func InspectArtifact(artifact map[string]interface{}) (InspectResult, error) {
 	}
 	result := InspectResult{
 		Kind:        kind,
-		Name:        metadataString(artifact, "name", ""),
-		Version:     metadataString(artifact, "version", ""),
-		Description: metadataString(artifact, "description", ""),
+		Name:        MetadataString(artifact, "name", ""),
+		Version:     MetadataString(artifact, "version", ""),
+		Description: MetadataString(artifact, "description", ""),
 	}
 	switch kind {
 	case "Blueprint":
@@ -102,11 +102,11 @@ func inspectBlueprint(artifact map[string]interface{}, result *InspectResult) {
 			if !ok {
 				continue
 			}
-			uses := stepString(step, "uses")
+			uses := StepString(step, "uses")
 			if uses != "" {
 				capabilities[uses] = true
 			}
-			result.Steps = append(result.Steps, InspectStep{ID: stepString(step, "id"), Name: stepString(step, "name"), Uses: uses, Needs: inspectNeeds(step)})
+			result.Steps = append(result.Steps, InspectStep{ID: StepString(step, "id"), Name: StepString(step, "name"), Uses: uses, Needs: inspectNeeds(step)})
 		}
 	}
 	for capability := range capabilities {
@@ -125,7 +125,7 @@ func inspectFactory(artifact map[string]interface{}, result *InspectResult) {
 			}
 		}
 	}
-	result.Providers = providerBindingNames(artifact)
+	result.Providers = ProviderBindingNames(artifact)
 	if triggers, ok := spec["triggers"].([]interface{}); ok {
 		for _, raw := range triggers {
 			trigger, ok := raw.(map[string]interface{})

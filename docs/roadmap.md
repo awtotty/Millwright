@@ -39,9 +39,9 @@ Focus: make the basic model concrete and dogfoodable.
   - Blueprint, Factory, Run, Provider, shared envelope/types
 - Canonical examples in JSON.
 - Optional YAML projection support.
-- Go SDK package `millwright/`.
+- Go SDK package `sdk/go/`.
 - Thin Go CLI wrapper `cmd/mw/`.
-- Standalone local runner:
+- Local runner sub-package `sdk/go/runner/`:
   - local run directory layout
   - invocation/run/output records
   - events/logs
@@ -77,17 +77,32 @@ Focus: make providers and local factory runs more reliable and extensible withou
 Focus: improve local developer experience, error messages, and reliability for real factory use.
 
 - Step progress output: RUN/OK/FAIL/SKIP labels with duration on stderr, final result on stdout.
-- `StepLogger(w io.Writer)` SDK function for reusable progress formatting.
+- `StepLogger(w io.Writer)` runner function for reusable progress formatting.
 - Better error messages: provider resolution with actionable suggestions, input validation with human-readable type mismatch and missing field errors, `--input` examples, unknown schema kind suggestions.
-- Embedded schemas: `mw validate` and `mw schema` work from any directory without requiring `schemas/` on disk.
+- Embedded schemas: `mw validate` and `mw schema` work from any directory without requiring schema files on disk.
 - Default output schema fix: `additionalProperties: true` when no explicit output schema is declared.
 - Provider `cwd` and `env` config: factory binding config overlays provider artifact defaults.
 - Command provider relative path documentation: `./` prefix convention for scripts next to the provider file.
 - CLI usage guide with step progress examples and error reference table.
 
-## v0.4 — TypeScript SDK
+## v0.4 — Conformance fixtures
 
-Focus: validate cross-language SDK direction and improve application integration.
+Focus: define the cross-SDK behavioral contract before a second SDK exists, so the TypeScript SDK has a target to test against on day one.
+
+Planned work:
+
+- `protocol/conformance/artifacts/valid/` — canonical artifacts that MUST validate.
+- `protocol/conformance/artifacts/invalid/` — artifacts that MUST fail validation, each with the error category they should trigger.
+- `protocol/conformance/expected.json` — per-fixture expected `kind`, validity, and (eventually) normalized output.
+- `protocol/conformance/README.md` — how SDKs consume the suite.
+- Go SDK conformance test (`sdk/go/conformance_test.go`) walking the fixtures and asserting; the Go SDK becomes the reference implementation.
+- Later, when a second runner appears: execution fixtures (`{blueprint, input, expected_run_record}`) for runner equivalence.
+
+The suite starts small (5–10 fixtures covering current shapes) and grows as new edge cases surface.
+
+## v0.5 — TypeScript SDK
+
+Focus: validate cross-language SDK direction and improve application integration. Built against `protocol/schemas/` and verified against `protocol/conformance/`.
 
 Potential work:
 
@@ -96,8 +111,9 @@ Potential work:
 - Provider interface for JS/TS runtimes.
 - Adapter helpers for Convex or Node-based services.
 - Examples that compile to canonical JSON artifacts.
+- Optional TS local runner (per-language decision; deferred to v0.6 if not needed in v0.5).
 
-## v0.5 — First host adapter/bootstrap target
+## v0.6 — First host adapter/bootstrap target
 
 Focus: prove that `mw` artifacts can be hosted by an existing execution system.
 

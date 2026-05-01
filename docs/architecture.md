@@ -57,16 +57,19 @@ github.pr.review.create    -> acme-github-app
 
 Runs record what happened: input, trigger, step status, outputs, artifacts, logs, events, and final run output.
 
-## SDK/CLI split
+## SDK-primary, CLI as a consumer
 
-The Go implementation is structured as:
+SDKs are the primary product per language. The CLI is one consumer of an SDK; it is not the SDK.
+
+The Go SDK is structured as:
 
 ```text
-millwright/        Go SDK package
-cmd/mw/    thin CLI wrapper
+sdk/go/         Go artifact SDK package — load, validate, normalize, inspect
+sdk/go/runner/  Go SDK runner sub-package — in-process local execution and providers
+cmd/mw/         Reference CLI: a consumer of sdk/go and sdk/go/runner
 ```
 
-The CLI is the standalone local interface. The SDK is the embedding surface for Go programs, tests, providers, and future adapter/bootstrap tooling.
+A future TypeScript or Rust SDK is its own product under `sdk/typescript/`, `sdk/rust/`, etc., with its own optional runner and its own optional CLI under `cmd/`. The protocol stays language-neutral; runner behavior is anchored by the conformance fixtures in `protocol/`.
 
 ## Execution lifecycle
 
@@ -114,17 +117,14 @@ It should not become a distributed production workflow platform. Production sche
 
 ## Package sketch
 
-Future package boundaries could look like:
+Current repository boundaries are:
 
 ```text
-millwright/                    schema, types, spec docs
-millwright-sdk-go/             Go SDK
-mw-cli/                        CLI frontend
-mw-bootstrap/                  target generators
-mw-provider-shell/             shell.exec provider
-mw-provider-github/            GitHub capabilities
-mw-provider-agent-*            agent harness providers
-millwright-sdk-typescript/     TypeScript SDK/builders
+protocol/schemas/        language-neutral JSON Schemas (cross-SDK contract)
+sdk/go/                  Go SDK — artifact load, validate, normalize, inspect
+sdk/go/runner/           Go SDK runner sub-package — in-process execution
+cmd/mw/                  Go reference CLI: consumes sdk/go
+sdk/typescript/          planned TypeScript SDK
 ```
 
-For now this repository keeps the prototype together while the protocol and SDK surfaces stabilize.
+The split between `sdk/go/` and `sdk/go/runner/` is a Go-internal organization choice, not a protocol requirement. Other-language SDKs need only the artifact surface; whether they ship a runner is a per-language decision driven by their users' needs.
