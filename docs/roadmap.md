@@ -110,7 +110,23 @@ Planned work:
 
 The suite starts small (5–10 fixtures covering current shapes) and grows as new edge cases surface.
 
-## v0.5 — TypeScript SDK
+## v0.5 — Agent authoring reliability
+
+Focus: make natural-language-to-artifact generation reliably produce runnable, safe factory bundles.
+
+Planned work:
+
+- Capability contract hardening for commonly used domains (explicit, stable input/output shapes and error semantics).
+- Semantic linting beyond schema validation (likely-bad patterns, missing safety gates, weak capability bindings).
+- Stronger machine-actionable failure taxonomy for agent repair loops.
+- Golden intent-to-artifact bundle set (canonical examples mapping common NL intents to robust blueprint/factory/provider layouts).
+- Capability risk metadata direction (read/write/side-effect hints) to reduce heuristic policy decisions.
+
+Outcome target:
+
+- An agent can generate a first-pass bundle from natural language and succeed with only bounded repair iterations.
+
+## v0.6 — TypeScript SDK
 
 Focus: validate cross-language SDK direction and improve application integration. Built against `protocol/schemas/` and verified against `protocol/conformance/`.
 
@@ -121,9 +137,9 @@ Potential work:
 - Provider interface for JS/TS runtimes.
 - Adapter helpers for Convex or Node-based services.
 - Examples that compile to canonical JSON artifacts.
-- Optional TS local runner (per-language decision; deferred to v0.6 if not needed in v0.5).
+- Optional TS local runner (per-language decision; deferred to v0.7 if not needed in v0.6).
 
-## v0.6 — First host adapter/bootstrap target
+## v0.7 — First host adapter/bootstrap target
 
 Focus: prove that `mw` artifacts can be hosted by an existing execution system.
 
