@@ -39,7 +39,7 @@ Start with these files:
 6. `docs/decisions.md`
 7. `docs/blueprints.md`
 8. `docs/factories.md`
-9. `examples/hello-shell/hello-shell.mw.json`
+9. `examples/hello-shell/blueprint.mw.json`
 10. `examples/pr-review-latest-gh-cli/README.md`
 
 ## Design tone

@@ -106,11 +106,11 @@ It should avoid becoming responsible for:
 ## Initial CLI commands
 
 ```bash
-go run ./cmd/mw validate ./examples/hello-shell/hello-shell.mw.json
-go run ./cmd/mw normalize ./examples/hello-shell/hello-shell.mw.json
-go run ./cmd/mw run ./examples/hello-shell/hello-shell.mw.json
-go run ./cmd/mw run --input '{"name":"millwright"}' ./examples/hello-input/hello-input.mw.json
-go run ./cmd/mw run ./examples/command-provider-echo/echo.factory.mw.json
+go run ./cmd/mw validate ./examples/hello-shell/blueprint.mw.json
+go run ./cmd/mw normalize ./examples/hello-shell/blueprint.mw.json
+go run ./cmd/mw run ./examples/hello-shell/blueprint.mw.json
+go run ./cmd/mw run --input '{"name":"millwright"}' ./examples/hello-input/blueprint.mw.json
+go run ./cmd/mw run ./examples/command-provider-echo/factory.mw.json
 go run ./cmd/mw schema Blueprint
 go run ./cmd/mw schema Factory
 go run ./cmd/mw schema Run
@@ -120,7 +120,7 @@ Build a local binary:
 
 ```bash
 go build -o ./bin/mw ./cmd/mw
-./bin/mw validate ./examples/hello-shell/hello-shell.mw.json
+./bin/mw validate ./examples/hello-shell/blueprint.mw.json
 ```
 
 ## Implementation principles

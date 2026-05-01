@@ -25,7 +25,7 @@ func (testProvider) Invoke(ctx ProviderContext, input map[string]interface{}) (P
 }
 
 func TestLocalRunnerRunFileUsesDefaultProviders(t *testing.T) {
-	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/hello-shell.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/blueprint.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}

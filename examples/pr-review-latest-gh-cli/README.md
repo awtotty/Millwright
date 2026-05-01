@@ -15,8 +15,8 @@ The domain-specific `github.pr.review_candidate` capability keeps common GitHub 
 ## Files
 
 ```text
-examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.mw.json
-examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.mw.json
+examples/pr-review-latest-gh-cli/blueprint.mw.json
+examples/pr-review-latest-gh-cli/factory.mw.json
 examples/pr-review-latest-gh-cli/skills/pr-review-draft.md
 examples/pr-review-latest-gh-cli/providers/gh-cli.provider.mw.json
 examples/pr-review-latest-gh-cli/providers/claude-cli.provider.mw.json
@@ -83,7 +83,7 @@ By default, `post_review` is false, so the factory does not post the generated r
 ```bash
 go run ./cmd/mw run \
   --input '{"repository":"OWNER/REPO"}' \
-  examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.mw.json
+  examples/pr-review-latest-gh-cli/factory.mw.json
 ```
 
 Inspect structured output and logs:

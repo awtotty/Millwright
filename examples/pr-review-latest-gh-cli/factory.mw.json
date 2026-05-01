@@ -9,7 +9,7 @@
   },
   "spec": {
     "blueprint": {
-      "ref": "./pr-review-latest-gh-cli.mw.json"
+      "ref": "./blueprint.mw.json"
     },
     "runtime": {
       "target": "local"

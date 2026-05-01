@@ -18,4 +18,13 @@ Each example lives in its own directory. Nontrivial examples are self-contained 
 
 ## Convention
 
+Each example bundle uses role-based filenames:
+
+- `blueprint.mw.json`
+- `factory.mw.json` (when needed)
+- `providers/*.provider.mw.json` (+ optional scripts)
+- `skills/` (optional)
+
 Use `providers/` next to a factory for command provider artifacts. The local runner discovers these automatically when running that factory.
+
+`mw run` also accepts an example directory directly. It resolves `factory.mw.json` first, then `blueprint.mw.json`.

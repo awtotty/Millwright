@@ -58,41 +58,41 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`docs/runs.md`](docs/runs.md) — runtime-generated run records and state
 - [`docs/security.md`](docs/security.md) — permissions, isolation, trust
 - [`examples/README.md`](examples/README.md) — example index and bundle conventions
-- [`examples/hello-shell/hello-shell.factory.mw.json`](examples/hello-shell/hello-shell.factory.mw.json) — executable local shell factory
-- [`examples/hello-shell/hello-shell.mw.json`](examples/hello-shell/hello-shell.mw.json) — minimal executable shell blueprint
-- [`examples/github-pr-latest-gh-cli/github-pr-latest-gh-cli.mw.json`](examples/github-pr-latest-gh-cli/github-pr-latest-gh-cli.mw.json) — read-only GitHub PR blueprint using command-provider capabilities
-- [`examples/github-pr-latest-gh-cli/github-pr-latest-gh-cli.factory.mw.json`](examples/github-pr-latest-gh-cli/github-pr-latest-gh-cli.factory.mw.json) — local factory binding GitHub PR capabilities to a factory-local command provider
-- [`examples/hello-input/hello-input.mw.json`](examples/hello-input/hello-input.mw.json) — executable shell blueprint with input interpolation
-- [`examples/hello-output/hello-output.mw.json`](examples/hello-output/hello-output.mw.json) — executable shell blueprint with run output materialization
-- [`examples/conditionals/conditionals.mw.json`](examples/conditionals/conditionals.mw.json) — executable shell blueprint with step-level `if` conditionals
-- [`examples/shell-output-file/shell-output-file.mw.json`](examples/shell-output-file/shell-output-file.mw.json) — executable shell blueprint with structured `output_file` step output
-- [`examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.mw.json`](examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.mw.json) — executable provider-based PR review blueprint using factory-local GitHub and Claude command providers
-- [`examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.mw.json`](examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.mw.json) — local factory for provider-based PR review dogfood
+- [`examples/hello-shell/factory.mw.json`](examples/hello-shell/factory.mw.json) — executable local shell factory
+- [`examples/hello-shell/blueprint.mw.json`](examples/hello-shell/blueprint.mw.json) — minimal executable shell blueprint
+- [`examples/github-pr-latest-gh-cli/blueprint.mw.json`](examples/github-pr-latest-gh-cli/blueprint.mw.json) — read-only GitHub PR blueprint using command-provider capabilities
+- [`examples/github-pr-latest-gh-cli/factory.mw.json`](examples/github-pr-latest-gh-cli/factory.mw.json) — local factory binding GitHub PR capabilities to a factory-local command provider
+- [`examples/hello-input/blueprint.mw.json`](examples/hello-input/blueprint.mw.json) — executable shell blueprint with input interpolation
+- [`examples/hello-output/blueprint.mw.json`](examples/hello-output/blueprint.mw.json) — executable shell blueprint with run output materialization
+- [`examples/conditionals/blueprint.mw.json`](examples/conditionals/blueprint.mw.json) — executable shell blueprint with step-level `if` conditionals
+- [`examples/shell-output-file/blueprint.mw.json`](examples/shell-output-file/blueprint.mw.json) — executable shell blueprint with structured `output_file` step output
+- [`examples/pr-review-latest-gh-cli/blueprint.mw.json`](examples/pr-review-latest-gh-cli/blueprint.mw.json) — executable provider-based PR review blueprint using factory-local GitHub and Claude command providers
+- [`examples/pr-review-latest-gh-cli/factory.mw.json`](examples/pr-review-latest-gh-cli/factory.mw.json) — local factory for provider-based PR review dogfood
 - [`examples/pr-review-latest-gh-cli/README.md`](examples/pr-review-latest-gh-cli/README.md) — provider-based PR review setup instructions and limitations
 - [`examples/command-provider-echo/providers/echo.provider.mw.json`](examples/command-provider-echo/providers/echo.provider.mw.json) — CLI-loadable command provider example
-- [`examples/command-provider-echo/echo.factory.mw.json`](examples/command-provider-echo/echo.factory.mw.json) — factory-local command provider bundle example
+- [`examples/command-provider-echo/factory.mw.json`](examples/command-provider-echo/factory.mw.json) — factory-local command provider bundle example
 
 ## Early CLI shape
 
 Implemented prototype commands:
 
 ```bash
-go run ./cmd/mw validate ./examples/hello-shell/hello-shell.mw.json
-go run ./cmd/mw validate --json ./examples/hello-shell/hello-shell.mw.json
-go run ./cmd/mw normalize ./examples/hello-shell/hello-shell.mw.json
-go run ./cmd/mw normalize --check --json ./examples/hello-shell/hello-shell.mw.json
-go run ./cmd/mw normalize --write ./examples/hello-shell/hello-shell.mw.json
-go run ./cmd/mw inspect ./examples/hello-shell/hello-shell.factory.mw.json
-go run ./cmd/mw inspect --json ./examples/hello-output/hello-output.mw.json
-go run ./cmd/mw run ./examples/hello-shell/hello-shell.mw.json
-go run ./cmd/mw run ./examples/hello-shell/hello-shell.factory.mw.json
-go run ./cmd/mw run --input '{"repository":"OWNER/REPO"}' ./examples/github-pr-latest-gh-cli/github-pr-latest-gh-cli.factory.mw.json
-go run ./cmd/mw run --input '{"repository":"OWNER/REPO"}' ./examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.mw.json
-go run ./cmd/mw run ./examples/command-provider-echo/echo.factory.mw.json
-go run ./cmd/mw run --input '{"name":"millwright"}' ./examples/hello-input/hello-input.mw.json
-go run ./cmd/mw run ./examples/hello-output/hello-output.mw.json
-go run ./cmd/mw run --input '{"run_extra":false}' ./examples/conditionals/conditionals.mw.json
-go run ./cmd/mw run ./examples/shell-output-file/shell-output-file.mw.json
+go run ./cmd/mw validate ./examples/hello-shell/blueprint.mw.json
+go run ./cmd/mw validate --json ./examples/hello-shell/blueprint.mw.json
+go run ./cmd/mw normalize ./examples/hello-shell/blueprint.mw.json
+go run ./cmd/mw normalize --check --json ./examples/hello-shell/blueprint.mw.json
+go run ./cmd/mw normalize --write ./examples/hello-shell/blueprint.mw.json
+go run ./cmd/mw inspect ./examples/hello-shell/factory.mw.json
+go run ./cmd/mw inspect --json ./examples/hello-output/blueprint.mw.json
+go run ./cmd/mw run ./examples/hello-shell/blueprint.mw.json
+go run ./cmd/mw run ./examples/hello-shell/factory.mw.json
+go run ./cmd/mw run --input '{"repository":"OWNER/REPO"}' ./examples/github-pr-latest-gh-cli/factory.mw.json
+go run ./cmd/mw run --input '{"repository":"OWNER/REPO"}' ./examples/pr-review-latest-gh-cli/factory.mw.json
+go run ./cmd/mw run ./examples/command-provider-echo/factory.mw.json
+go run ./cmd/mw run --input '{"name":"millwright"}' ./examples/hello-input/blueprint.mw.json
+go run ./cmd/mw run ./examples/hello-output/blueprint.mw.json
+go run ./cmd/mw run --input '{"run_extra":false}' ./examples/conditionals/blueprint.mw.json
+go run ./cmd/mw run ./examples/shell-output-file/blueprint.mw.json
 go run ./cmd/mw schema Blueprint
 go run ./cmd/mw schema Provider
 ```
@@ -114,7 +114,7 @@ Install or update the `mw` command from this checkout:
 
 ```bash
 ./install.sh
-mw validate ./examples/hello-shell/hello-shell.mw.json
+mw validate ./examples/hello-shell/blueprint.mw.json
 ```
 
 By default this installs to `$HOME/.local/bin/mw`. Override with an argument or `MW_INSTALL_DIR`:
@@ -141,7 +141,7 @@ git pull --ff-only
 
 ```bash
 go build -o ./bin/mw ./cmd/mw
-./bin/mw validate ./examples/hello-shell/hello-shell.mw.json
+./bin/mw validate ./examples/hello-shell/blueprint.mw.json
 ```
 
 ## Test

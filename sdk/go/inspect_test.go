@@ -3,7 +3,7 @@ package millwright
 import "testing"
 
 func TestInspectBlueprint(t *testing.T) {
-	path, err := FindRepoFile("examples/hello-output/hello-output.mw.json")
+	path, err := FindRepoFile("examples/hello-output/blueprint.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestInspectBlueprint(t *testing.T) {
 }
 
 func TestInspectFactory(t *testing.T) {
-	path, err := FindRepoFile("examples/hello-shell/hello-shell.factory.mw.json")
+	path, err := FindRepoFile("examples/hello-shell/factory.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestInspectFactory(t *testing.T) {
 	if result.Kind != "Factory" || result.Name != "hello-shell-local" {
 		t.Fatalf("unexpected inspect result: %#v", result)
 	}
-	if result.Blueprint["ref"] != "./hello-shell.mw.json" {
+	if result.Blueprint["ref"] != "./blueprint.mw.json" {
 		t.Fatalf("unexpected blueprint ref: %#v", result.Blueprint)
 	}
 	if result.Providers["shell.exec"] != "local-shell" {

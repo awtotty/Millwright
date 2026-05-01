@@ -11,7 +11,7 @@ import (
 )
 
 func TestCreateRunEmptyInputBlueprint(t *testing.T) {
-	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/hello-shell.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/blueprint.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestCreateRunRequiredInput(t *testing.T) {
 }
 
 func TestCreateRunNoExecuteLeavesRunPending(t *testing.T) {
-	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/hello-shell.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/blueprint.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestCreateRunNoExecuteLeavesRunPending(t *testing.T) {
 }
 
 func TestCreateRunShellExecSuccess(t *testing.T) {
-	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/hello-shell.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/blueprint.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestCreateRunShellExecSuccess(t *testing.T) {
 }
 
 func TestCreateRunInterpolatesInput(t *testing.T) {
-	blueprintPath, err := millwright.FindRepoFile("examples/hello-input/hello-input.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-input/blueprint.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestCreateRunMissingInterpolationFails(t *testing.T) {
 }
 
 func TestCreateRunMaterializesOutput(t *testing.T) {
-	blueprintPath, err := millwright.FindRepoFile("examples/hello-output/hello-output.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-output/blueprint.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func TestCreateRunOutputValidationFailure(t *testing.T) {
 }
 
 func TestCreateRunOmittedOutputDefaultsToEmpty(t *testing.T) {
-	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/hello-shell.mw.json")
+	blueprintPath, err := millwright.FindRepoFile("examples/hello-shell/blueprint.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -390,7 +390,7 @@ func TestCreateRunUnsupportedCapability(t *testing.T) {
 }
 
 func TestCreateRunFactoryResolvesBlueprint(t *testing.T) {
-	factoryPath, err := millwright.FindRepoFile("examples/hello-shell/hello-shell.factory.mw.json")
+	factoryPath, err := millwright.FindRepoFile("examples/hello-shell/factory.mw.json")
 	if err != nil {
 		t.Fatal(err)
 	}

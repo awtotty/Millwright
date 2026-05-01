@@ -57,25 +57,25 @@ go run ./cmd/mw validate --json examples/<file>.mw.json
 
 ### Add a blueprint example
 
-1. Create `examples/name/name.mw.json`.
+1. Create `examples/name/blueprint.mw.json`.
 2. Validate it:
 
 ```bash
-go run ./cmd/mw validate examples/name/name.mw.json
+go run ./cmd/mw validate examples/name/blueprint.mw.json
 ```
 
 3. If executable, run it:
 
 ```bash
-go run ./cmd/mw run examples/name/name.mw.json
+go run ./cmd/mw run examples/name/blueprint.mw.json
 ```
 
 4. Add docs if it demonstrates new behavior.
 
 ### Add a factory example
 
-1. Create `examples/name/name.factory.mw.json`.
-2. Ensure `spec.blueprint.ref` resolves relative to the factory file.
+1. Create `examples/name/factory.mw.json`.
+2. Ensure `spec.blueprint.ref` resolves relative to the factory file (usually `./blueprint.mw.json`).
 3. Bind all capabilities in `spec.providers`.
 4. Validate and run.
 
@@ -93,11 +93,11 @@ For built-in/reference providers:
 ## Current executable dogfood examples
 
 ```bash
-go run ./cmd/mw run examples/hello-shell/hello-shell.mw.json
-go run ./cmd/mw run --input '{"name":"millwright"}' examples/hello-input/hello-input.mw.json
-go run ./cmd/mw run examples/hello-output/hello-output.mw.json
-go run ./cmd/mw run examples/conditionals/conditionals.mw.json
-go run ./cmd/mw run examples/hello-shell/hello-shell.factory.mw.json
+go run ./cmd/mw run examples/hello-shell/blueprint.mw.json
+go run ./cmd/mw run --input '{"name":"millwright"}' examples/hello-input/blueprint.mw.json
+go run ./cmd/mw run examples/hello-output/blueprint.mw.json
+go run ./cmd/mw run examples/conditionals/blueprint.mw.json
+go run ./cmd/mw run examples/hello-shell/factory.mw.json
 ```
 
 PR review dogfood:
@@ -105,5 +105,5 @@ PR review dogfood:
 ```bash
 go run ./cmd/mw run \
   --input '{"repository":"OWNER/REPO"}' \
-  examples/pr-review-latest-gh-cli/pr-review-latest-gh-cli.factory.mw.json
+  examples/pr-review-latest-gh-cli/factory.mw.json
 ```

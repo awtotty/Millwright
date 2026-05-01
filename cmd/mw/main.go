@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	millwright "github.com/millwright-run/millwright/sdk/go"
 	"github.com/millwright-run/millwright/sdk/go/runner"
@@ -74,21 +75,21 @@ func run(args []string) error {
 			switch runArgs[0] {
 			case "--input":
 				if len(runArgs) < 2 {
-					return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>")
+					return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>")
 				}
 				options.InputJSON = runArgs[1]
 				runArgs = runArgs[2:]
 				continue
 			case "--provider":
 				if len(runArgs) < 2 {
-					return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>")
+					return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>")
 				}
 				providerFiles = append(providerFiles, runArgs[1])
 				runArgs = runArgs[2:]
 				continue
 			case "--providers-dir":
 				if len(runArgs) < 2 {
-					return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>")
+					return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>")
 				}
 				providerDirs = append(providerDirs, runArgs[1])
 				runArgs = runArgs[2:]
@@ -98,7 +99,11 @@ func run(args []string) error {
 			}
 		}
 		if len(runArgs) != 1 {
-			return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>")
+			return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>")
+		}
+		target, err := resolveRunTarget(runArgs[0])
+		if err != nil {
+			return err
 		}
 		localRunner := runner.NewLocalRunner()
 		for _, dir := range providerDirs {
@@ -112,7 +117,7 @@ func run(args []string) error {
 			}
 		}
 		options.StepFunc = runner.StepLogger(os.Stderr)
-		result, err := localRunner.RunFile(runArgs[0], options)
+		result, err := localRunner.RunFile(target, options)
 		if err != nil {
 			return err
 		}
@@ -141,6 +146,30 @@ func run(args []string) error {
 	}
 }
 
+func resolveRunTarget(path string) (string, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "", fmt.Errorf("run target not found: %s", path)
+		}
+		return "", err
+	}
+	if !info.IsDir() {
+		return path, nil
+	}
+
+	factoryPath := filepath.Join(path, "factory.mw.json")
+	if info, err := os.Stat(factoryPath); err == nil && !info.IsDir() {
+		return factoryPath, nil
+	}
+	blueprintPath := filepath.Join(path, "blueprint.mw.json")
+	if info, err := os.Stat(blueprintPath); err == nil && !info.IsDir() {
+		return blueprintPath, nil
+	}
+
+	return "", fmt.Errorf("directory run target must contain factory.mw.json or blueprint.mw.json: %s", path)
+}
+
 func printUsage() {
 	fmt.Println(`mw protocol CLI
 
@@ -148,19 +177,20 @@ Usage:
   mw validate [--json] <artifact>
   mw normalize [--check|--write] [--json] <artifact>
   mw inspect [--json] <artifact>
-  mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>
+  mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>
   mw schema <Blueprint|Factory|Provider|Run|shared>
 
 Examples:
-  mw validate examples/hello-shell/hello-shell.mw.json
-  mw validate --json examples/hello-shell/hello-shell.mw.json
-  mw normalize examples/hello-shell/hello-shell.mw.json
-  mw normalize --check --json examples/hello-shell/hello-shell.mw.json
-  mw normalize --write examples/hello-shell/hello-shell.mw.json
-  mw inspect examples/hello-shell/hello-shell.factory.mw.json
-  mw inspect --json examples/hello-output/hello-output.mw.json
-  mw run examples/hello-shell/hello-shell.mw.json
-  mw run --input '{"name":"millwright"}' examples/hello-input/hello-input.mw.json
-  mw run examples/command-provider-echo/echo.factory.mw.json
+  mw validate examples/hello-shell/blueprint.mw.json
+  mw validate --json examples/hello-shell/blueprint.mw.json
+  mw normalize examples/hello-shell/blueprint.mw.json
+  mw normalize --check --json examples/hello-shell/blueprint.mw.json
+  mw normalize --write examples/hello-shell/blueprint.mw.json
+  mw inspect examples/hello-shell/factory.mw.json
+  mw inspect --json examples/hello-output/blueprint.mw.json
+  mw run examples/hello-shell/blueprint.mw.json
+  mw run --input '{"name":"millwright"}' examples/hello-input/blueprint.mw.json
+  mw run examples/command-provider-echo/factory.mw.json
+  mw run examples/hello-shell
   mw schema Blueprint`)
 }

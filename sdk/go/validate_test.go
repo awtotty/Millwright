@@ -7,17 +7,17 @@ import (
 
 func TestValidateExamples(t *testing.T) {
 	examples := []string{
-		"examples/hello-shell/hello-shell.mw.json",
-		"examples/hello-shell/hello-shell.factory.mw.json",
-		"examples/hello-input/hello-input.mw.json",
-		"examples/hello-output/hello-output.mw.json",
-		"examples/conditionals/conditionals.mw.json",
-		"examples/shell-output-file/shell-output-file.mw.json",
+		"examples/hello-shell/blueprint.mw.json",
+		"examples/hello-shell/factory.mw.json",
+		"examples/hello-input/blueprint.mw.json",
+		"examples/hello-output/blueprint.mw.json",
+		"examples/conditionals/blueprint.mw.json",
+		"examples/shell-output-file/blueprint.mw.json",
 		"examples/command-provider-echo/providers/echo.provider.mw.json",
 		"examples/github-pr-latest-gh-cli/providers/gh-cli.provider.mw.json",
 		"examples/pr-review-latest-gh-cli/providers/claude-cli.provider.mw.json",
-		"examples/command-provider-echo/echo.mw.json",
-		"examples/command-provider-echo/echo.factory.mw.json",
+		"examples/command-provider-echo/blueprint.mw.json",
+		"examples/command-provider-echo/factory.mw.json",
 	}
 
 	for _, example := range examples {

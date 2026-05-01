@@ -9,7 +9,7 @@
   },
   "spec": {
     "blueprint": {
-      "ref": "./hello-shell.mw.json"
+      "ref": "./blueprint.mw.json"
     },
     "runtime": {
       "target": "local"
