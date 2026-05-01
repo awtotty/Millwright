@@ -2,6 +2,28 @@
 
 This guide helps humans and agents start using the current `mw` prototype.
 
+## 0. Install `mw`
+
+Install from this checkout:
+
+```bash
+./install.sh
+mw validate examples/hello-shell/hello-shell.mw.json
+```
+
+Update after pulling changes:
+
+```bash
+git pull --ff-only
+./install.sh
+```
+
+Uninstall:
+
+```bash
+./uninstall.sh
+```
+
 ## 1. Validate artifacts
 
 ```bash
