@@ -95,20 +95,25 @@ Focus: keep local factories viable without turning the runner into a production 
 - `mw doctor <factory-or-dir>` preflight checks for local factory bundles (artifact validation, required env-backed secrets, provider command presence).
 - Adapter guidance clarified: protocol/SDK own semantics; host adapters own durable retries, scheduling, queues, and production orchestration.
 
-## v0.4 — Conformance fixtures
+## v0.4 — Conformance fixtures 🚧 In progress
 
 Focus: define the cross-SDK behavioral contract before a second SDK exists, so the TypeScript SDK has a target to test against on day one.
 
-Planned work:
+Completed so far:
 
-- `protocol/conformance/artifacts/valid/` — canonical artifacts that MUST validate.
-- `protocol/conformance/artifacts/invalid/` — artifacts that MUST fail validation, each with the error category they should trigger.
-- `protocol/conformance/expected.json` — per-fixture expected `kind`, validity, and (eventually) normalized output.
-- `protocol/conformance/README.md` — how SDKs consume the suite.
-- Go SDK conformance test (`sdk/go/conformance_test.go`) walking the fixtures and asserting; the Go SDK becomes the reference implementation.
-- Later, when a second runner appears: execution fixtures (`{blueprint, input, expected_run_record}`) for runner equivalence.
+- `protocol/conformance/artifacts/valid/` created with initial fixtures.
+- `protocol/conformance/artifacts/invalid/` created with initial fixtures.
+- `protocol/conformance/expected.json` added for per-fixture expected `kind` and validity.
+- `protocol/conformance/README.md` added.
+- Go SDK conformance test (`sdk/go/conformance_test.go`) added and passing.
 
-The suite starts small (5–10 fixtures covering current shapes) and grows as new edge cases surface.
+Remaining work:
+
+- Expand valid/invalid fixture coverage and expected error-category assertions.
+- Add normalized-output expectations where useful.
+- Add execution fixtures (`{blueprint, input, expected_run_record}`) for runner equivalence once a second runner exists.
+
+The suite starts small and grows as new edge cases surface.
 
 ## v0.5 — Agent authoring reliability
 

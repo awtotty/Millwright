@@ -1,0 +1,43 @@
+{
+  "$schema": "https://millwright.run/schemas/v0.1/blueprint.schema.json",
+  "millwright": "0.1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "conformance-for-each-retry"
+  },
+  "spec": {
+    "input": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false
+      }
+    },
+    "workflow": [
+      {
+        "id": "loop",
+        "for_each": "${input.items}",
+        "as": "item",
+        "do": [
+          {
+            "id": "echo",
+            "uses": "shell.exec",
+            "retry": {
+              "max_attempts": 2,
+              "delay_ms": 10
+            },
+            "with": {
+              "command": "echo ${item}"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

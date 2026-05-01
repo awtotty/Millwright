@@ -38,4 +38,9 @@ Whether an SDK ships a runner is a per-language decision driven by what that lan
 
 ## Conformance
 
-A planned `protocol/conformance/` directory will hold language-neutral fixtures (valid/invalid artifact bundles + expected validation results, and eventually run-execution fixtures) that every SDK runs against to prove behavioral equivalence. See [docs/roadmap.md](../docs/roadmap.md).
+`protocol/conformance/` holds language-neutral fixtures (valid/invalid artifacts + expected validation results) that SDKs run to prove baseline behavioral equivalence. See:
+
+- `protocol/conformance/README.md`
+- `protocol/conformance/expected.json`
+
+Execution-level conformance fixtures are planned as follow-up milestones. See [docs/roadmap.md](../docs/roadmap.md).

@@ -1,0 +1,63 @@
+package millwright
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+type conformanceExpected struct {
+	Fixtures []struct {
+		Path  string `json:"path"`
+		Kind  string `json:"kind"`
+		Valid bool   `json:"valid"`
+	} `json:"fixtures"`
+}
+
+func TestConformanceFixtures(t *testing.T) {
+	expectedPath, err := FindRepoFile("protocol/conformance/expected.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := osReadFile(expectedPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var expected conformanceExpected
+	if err := json.Unmarshal(data, &expected); err != nil {
+		t.Fatalf("parse expected.json: %v", err)
+	}
+	base := filepath.Dir(expectedPath)
+
+	for _, fixture := range expected.Fixtures {
+		fixture := fixture
+		t.Run(fixture.Path, func(t *testing.T) {
+			path := filepath.Join(base, fixture.Path)
+			artifact, err := LoadArtifact(path)
+			if err != nil {
+				t.Fatalf("load fixture: %v", err)
+			}
+			artifact = NormalizeArtifact(artifact)
+			kind, err := Kind(artifact)
+			if err != nil {
+				t.Fatalf("kind: %v", err)
+			}
+			if kind != fixture.Kind {
+				t.Fatalf("kind mismatch: got %q want %q", kind, fixture.Kind)
+			}
+			err = ValidateArtifact(artifact)
+			if fixture.Valid && err != nil {
+				t.Fatalf("expected valid fixture, got error: %v", err)
+			}
+			if !fixture.Valid && err == nil {
+				t.Fatalf("expected invalid fixture to fail validation")
+			}
+		})
+	}
+}
+
+// indirection for tests
+var osReadFile = func(path string) ([]byte, error) {
+	return os.ReadFile(path)
+}

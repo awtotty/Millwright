@@ -1,0 +1,34 @@
+{
+  "fixtures": [
+    {
+      "path": "artifacts/valid/blueprint-minimal.mw.json",
+      "kind": "Blueprint",
+      "valid": true
+    },
+    {
+      "path": "artifacts/valid/blueprint-for-each-retry.mw.json",
+      "kind": "Blueprint",
+      "valid": true
+    },
+    {
+      "path": "artifacts/valid/factory-read-only.mw.json",
+      "kind": "Factory",
+      "valid": true
+    },
+    {
+      "path": "artifacts/invalid/blueprint-missing-workflow.mw.json",
+      "kind": "Blueprint",
+      "valid": false
+    },
+    {
+      "path": "artifacts/invalid/blueprint-invalid-retry.mw.json",
+      "kind": "Blueprint",
+      "valid": false
+    },
+    {
+      "path": "artifacts/invalid/blueprint-invalid-for-each.mw.json",
+      "kind": "Blueprint",
+      "valid": false
+    }
+  ]
+}
