@@ -168,7 +168,7 @@ A runtime/factory must bind these capabilities to concrete providers before exec
 
 ## Workflow
 
-`workflow` is an array of steps. A normal execution step has an `id` and a `uses` capability. Future control-flow steps may use other fields such as `for_each` and `do`.
+`workflow` is an array of steps. A normal execution step has an `id` and a `uses` capability. Basic control-flow steps can use `for_each` and `do` for sequential local expansion.
 
 ```json
 {
@@ -193,7 +193,7 @@ Required for normal execution steps:
 - `id`: unique step identifier within the blueprint
 - `uses`: capability used by the step
 
-Required for proposed future `for_each` control steps:
+Required for `for_each` control steps:
 
 - `id`
 - `for_each`
@@ -210,9 +210,9 @@ Optional:
 - `retry`: portable retry policy
 - `outputs`: expected step output schema or type hints
 
-### Proposed `for_each`
+### `for_each`
 
-The v0.1 schema permits a strawman `for_each` shape so future examples can pressure-test factory composition:
+The v0.1 schema permits a minimal `for_each` shape for portable intent. The Go local runner supports sequential expansion/execution; host adapters may map this to host-native fan-out primitives:
 
 ```json
 {

@@ -166,7 +166,8 @@ func createRunWithRegistry(artifactPath string, options RunOptions, registry Pro
 	}
 	bindings := providerBindings(factory)
 	factoryVars := extractFactoryVars(factory)
-	if err := executeRun(blueprint, run, runDir, runPath, eventsPath, bindings, registry, factoryVars, options.StepFunc); err != nil {
+	policy := extractRunPolicy(factory)
+	if err := executeRun(blueprint, run, runDir, runPath, eventsPath, bindings, registry, factoryVars, policy, options.StepFunc); err != nil {
 		result.Phase = "failed"
 		return result, err
 	}
@@ -349,7 +350,7 @@ func writeJSONFile(path string, value interface{}) error {
 	return os.WriteFile(path, append(data, '\n'), 0644)
 }
 
-func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, stepFunc StepFunc) error {
+func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, policy RunPolicy, stepFunc StepFunc) error {
 	status := run["status"].(map[string]interface{})
 	status["phase"] = "running"
 	status["started_at"] = time.Now().UTC().Format(time.RFC3339)
@@ -366,7 +367,7 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 	}
 	for _, scheduledStep := range scheduled {
 		step := scheduledStep.Step
-		if err := executeStep(step, run, runDir, eventsPath, bindings, registry, factoryVars, stepFunc); err != nil {
+		if err := executeStep(step, run, runDir, eventsPath, bindings, registry, factoryVars, policy, stepFunc); err != nil {
 			status["phase"] = "failed"
 			status["completed_at"] = time.Now().UTC().Format(time.RFC3339)
 			status["error"] = map[string]interface{}{
@@ -408,12 +409,8 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 	return writeJSONFile(runPath, run)
 }
 
-func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, stepFunc StepFunc) error {
+func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, policy RunPolicy, stepFunc StepFunc) error {
 	stepID := millwright.StepString(step, "id")
-	stepDir := filepath.Join(runDir, "steps", stepID)
-	if err := os.MkdirAll(stepDir, 0755); err != nil {
-		return err
-	}
 	steps := run["status"].(map[string]interface{})["steps"].(map[string]interface{})
 	if condition, _ := step["if"].(string); strings.TrimSpace(condition) != "" {
 		shouldRun, err := EvaluatePredicate(condition, expressionContextWithVars(run, factoryVars))
@@ -437,12 +434,37 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 			return appendEvent(eventsPath, map[string]interface{}{"type": "step.skipped", "step_id": stepID, "condition": condition, "time": time.Now().UTC().Format(time.RFC3339)})
 		}
 	}
+	if _, ok := step["for_each"]; ok {
+		return executeForEachStep(step, run, runDir, eventsPath, bindings, registry, factoryVars, policy, stepFunc)
+	}
+
+	stepDir := filepath.Join(runDir, "steps", stepID)
+	if err := os.MkdirAll(stepDir, 0755); err != nil {
+		return err
+	}
 	interpolatedStep, err := interpolateStep(step, run, factoryVars)
 	if err != nil {
 		return err
 	}
 	step = interpolatedStep
 	uses := millwright.StepString(step, "uses")
+	if policy.ReadOnly && capabilityIsWrite(uses, policy) {
+		err := fmt.Errorf("step %q uses write-capable capability %q while factory policy.read_only=true", stepID, uses)
+		stepStatus := map[string]interface{}{
+			"phase":        "failed",
+			"completed_at": time.Now().UTC().Format(time.RFC3339),
+			"outputs":      map[string]interface{}{},
+			"artifacts":    map[string]interface{}{},
+			"error": map[string]interface{}{
+				"code":      "READ_ONLY_POLICY_VIOLATION",
+				"message":   err.Error(),
+				"retryable": false,
+			},
+		}
+		steps[stepID] = stepStatus
+		_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.failed", "step_id": stepID, "error": stepStatus["error"], "time": time.Now().UTC().Format(time.RFC3339)})
+		return err
+	}
 	stepStartTime := time.Now()
 	stepStatus := map[string]interface{}{
 		"phase":      "running",
@@ -469,27 +491,39 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 	}
 
 	with, _ := step["with"].(map[string]interface{})
-	result, err := provider.Invoke(ProviderContext{Capability: uses, StepID: stepID, RunDir: runDir, StepDir: stepDir, FactoryVars: factoryVars, ProviderConfig: binding.Config}, with)
+	maxAttempts, delay := parseStepRetry(step)
+	var result ProviderResult
+	var invokeErr error
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		result, invokeErr = provider.Invoke(ProviderContext{Capability: uses, StepID: stepID, RunDir: runDir, StepDir: stepDir, FactoryVars: factoryVars, ProviderConfig: binding.Config}, with)
+		if invokeErr == nil {
+			break
+		}
+		if attempt < maxAttempts && delay > 0 {
+			time.Sleep(delay)
+		}
+	}
 	if result.Outputs == nil {
 		result.Outputs = map[string]interface{}{}
 	}
 	if result.Artifacts == nil {
 		result.Artifacts = map[string]interface{}{}
 	}
+	stepStatus["attempts"] = maxAttempts
 	_ = os.WriteFile(filepath.Join(stepDir, "logs.txt"), []byte(result.Logs), 0644)
 	_ = writeJSONFile(filepath.Join(stepDir, "output.json"), result.Outputs)
 	stepStatus["provider"] = provider.Name()
 	stepStatus["outputs"] = result.Outputs
 	stepStatus["artifacts"] = result.Artifacts
 	stepStatus["completed_at"] = time.Now().UTC().Format(time.RFC3339)
-	if err != nil {
+	if invokeErr != nil {
 		stepStatus["phase"] = "failed"
-		stepStatus["error"] = providerInvokeError(uses, err, result.Outputs)
+		stepStatus["error"] = providerInvokeError(uses, invokeErr, result.Outputs)
 		_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.failed", "step_id": stepID, "error": stepStatus["error"], "time": time.Now().UTC().Format(time.RFC3339)})
 		if stepFunc != nil {
-			stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "failed", Provider: provider.Name(), Duration: time.Since(stepStartTime), Error: err.Error()})
+			stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "failed", Provider: provider.Name(), Duration: time.Since(stepStartTime), Error: invokeErr.Error()})
 		}
-		return err
+		return invokeErr
 	}
 	stepStatus["phase"] = "succeeded"
 	stepStatus["error"] = nil
@@ -497,6 +531,35 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 		stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "succeeded", Provider: provider.Name(), Duration: time.Since(stepStartTime), Outputs: result.Outputs})
 	}
 	return appendEvent(eventsPath, map[string]interface{}{"type": "step.completed", "step_id": stepID, "outputs": result.Outputs, "time": time.Now().UTC().Format(time.RFC3339)})
+}
+
+func parseStepRetry(step map[string]interface{}) (int, time.Duration) {
+	retry, _ := step["retry"].(map[string]interface{})
+	if retry == nil {
+		return 1, 0
+	}
+	maxAttempts := intFromValue(retry["max_attempts"], 1)
+	if maxAttempts < 1 {
+		maxAttempts = 1
+	}
+	delayMs := intFromValue(retry["delay_ms"], 0)
+	if delayMs < 0 {
+		delayMs = 0
+	}
+	return maxAttempts, time.Duration(delayMs) * time.Millisecond
+}
+
+func intFromValue(value interface{}, fallback int) int {
+	switch v := value.(type) {
+	case int:
+		return v
+	case int64:
+		return int(v)
+	case float64:
+		return int(v)
+	default:
+		return fallback
+	}
 }
 
 func extractFactoryVars(factory map[string]interface{}) map[string]interface{} {
@@ -611,6 +674,48 @@ func validateRunOutput(blueprint map[string]interface{}, output map[string]inter
 	}
 	if err := schema.Validate(output); err != nil {
 		return fmt.Errorf("output validation failed: %s", formatSchemaError(err))
+	}
+	return nil
+}
+
+func executeForEachStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, policy RunPolicy, stepFunc StepFunc) error {
+	stepID := millwright.StepString(step, "id")
+	alias, _ := step["as"].(string)
+	if strings.TrimSpace(alias) == "" {
+		alias = "item"
+	}
+	expr, _ := step["for_each"].(string)
+	items, err := resolveForEachItems(expr, expressionContextWithVars(run, factoryVars))
+	if err != nil {
+		return err
+	}
+	rawDo, _ := step["do"].([]interface{})
+	if len(rawDo) == 0 {
+		return fmt.Errorf("step %q for_each must include non-empty do", stepID)
+	}
+	for i, item := range items {
+		itemContext := expressionContextWithVars(run, factoryVars)
+		itemContext[alias] = item
+		itemContext["index"] = i
+		for j, rawChild := range rawDo {
+			child, ok := rawChild.(map[string]interface{})
+			if !ok {
+				return fmt.Errorf("step %q do[%d] must be an object", stepID, j)
+			}
+			childCopy := cloneMap(child)
+			childID := millwright.StepString(childCopy, "id")
+			childCopy["id"] = fmt.Sprintf("%s_%d_%s", stepID, i, childID)
+			if with, ok := childCopy["with"]; ok {
+				interpolated, ierr := InterpolateValue(with, itemContext)
+				if ierr != nil {
+					return ierr
+				}
+				childCopy["with"] = interpolated
+			}
+			if err := executeStep(childCopy, run, runDir, eventsPath, bindings, registry, factoryVars, policy, stepFunc); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

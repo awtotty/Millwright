@@ -256,6 +256,92 @@ func TestCreateRunExecutesDependencyOrder(t *testing.T) {
 	}
 }
 
+func TestCreateRunForEachExpandsAndRuns(t *testing.T) {
+	path := writeTempBlueprint(t, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Blueprint",
+		"metadata":   map[string]interface{}{"name": "foreach"},
+		"spec": map[string]interface{}{
+			"input": map[string]interface{}{"schema": map[string]interface{}{"type": "object", "properties": map[string]interface{}{"items": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}}}, "required": []interface{}{"items"}}},
+			"workflow": []interface{}{
+				map[string]interface{}{
+					"id":       "loop",
+					"for_each": "${input.items}",
+					"as":       "item",
+					"do": []interface{}{
+						map[string]interface{}{"id": "echo", "uses": "shell.exec", "with": map[string]interface{}{"command": "echo ${item}"}},
+					},
+				},
+			},
+		},
+	})
+	result, err := CreateRun(path, RunOptions{RunsRoot: filepath.Join(t.TempDir(), ".mw", "runs"), InputJSON: `{"items":["a","b"]}`, Now: fixedRunTime()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := loadTestArtifact(t, result.RunPath)
+	steps := run["status"].(map[string]interface{})["steps"].(map[string]interface{})
+	if _, ok := steps["loop_0_echo"]; !ok {
+		t.Fatalf("expected expanded step loop_0_echo, got %#v", steps)
+	}
+	if _, ok := steps["loop_1_echo"]; !ok {
+		t.Fatalf("expected expanded step loop_1_echo, got %#v", steps)
+	}
+}
+
+func TestCreateRunRetryMaxAttempts(t *testing.T) {
+	path := writeTempBlueprint(t, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Blueprint",
+		"metadata":   map[string]interface{}{"name": "retry"},
+		"spec": map[string]interface{}{
+			"workflow": []interface{}{
+				map[string]interface{}{"id": "retry", "uses": "shell.exec", "retry": map[string]interface{}{"max_attempts": 2}, "with": map[string]interface{}{"command": "if [ ! -f $MW_STEP_DIR/.ok ]; then touch $MW_STEP_DIR/.ok; echo fail >&2; exit 1; fi; echo ok"}},
+			},
+		},
+	})
+	result, err := CreateRun(path, RunOptions{RunsRoot: filepath.Join(t.TempDir(), ".mw", "runs"), Now: fixedRunTime()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := loadTestArtifact(t, result.RunPath)
+	status := run["status"].(map[string]interface{})
+	if status["phase"] != "succeeded" {
+		t.Fatalf("expected succeeded, got %#v", status["phase"])
+	}
+}
+
+func TestCreateRunReadOnlyPolicyBlocksWriteCapability(t *testing.T) {
+	dir := t.TempDir()
+	blueprintPath := filepath.Join(dir, "blueprint.mw.json")
+	if err := writeJSONFile(blueprintPath, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Blueprint",
+		"metadata":   map[string]interface{}{"name": "readonly"},
+		"spec":       map[string]interface{}{"workflow": []interface{}{map[string]interface{}{"id": "write", "uses": "github.pr.review.create", "with": map[string]interface{}{}}}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	factoryPath := filepath.Join(dir, "factory.mw.json")
+	if err := writeJSONFile(factoryPath, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Factory",
+		"metadata":   map[string]interface{}{"name": "readonly-factory"},
+		"spec": map[string]interface{}{
+			"blueprint": map[string]interface{}{"ref": "./blueprint.mw.json"},
+			"runtime":   map[string]interface{}{"target": "local"},
+			"providers": map[string]interface{}{"github.pr.review.create": map[string]interface{}{"provider": "local-shell"}},
+			"policy":    map[string]interface{}{"read_only": true},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := CreateRun(factoryPath, RunOptions{RunsRoot: filepath.Join(t.TempDir(), ".mw", "runs"), Now: fixedRunTime()})
+	if err == nil || !strings.Contains(err.Error(), "read_only=true") {
+		t.Fatalf("expected read-only violation, got %v", err)
+	}
+}
+
 func TestCreateRunSkipsFalseCondition(t *testing.T) {
 	path := writeTempBlueprint(t, map[string]interface{}{
 		"millwright": "0.1",

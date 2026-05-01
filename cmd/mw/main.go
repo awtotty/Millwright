@@ -138,6 +138,18 @@ func run(args []string) error {
 			return fmt.Errorf("usage: mw schema <Blueprint|Factory|Provider|Run|shared>")
 		}
 		return millwright.SchemaCommand(args[1])
+	case "doctor":
+		if len(args) != 2 {
+			return fmt.Errorf("usage: mw doctor <factory-or-dir>")
+		}
+		result, err := runner.Doctor(args[1])
+		if err != nil {
+			return err
+		}
+		for _, check := range result.Checks {
+			fmt.Printf("ok: %s\n", check)
+		}
+		return nil
 	case "help", "--help", "-h":
 		printUsage()
 		return nil
@@ -179,6 +191,7 @@ Usage:
   mw inspect [--json] <artifact>
   mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>
   mw schema <Blueprint|Factory|Provider|Run|shared>
+  mw doctor <factory-or-dir>
 
 Examples:
   mw validate examples/hello-shell/blueprint.mw.json
@@ -192,5 +205,6 @@ Examples:
   mw run --input '{"name":"millwright"}' examples/hello-input/blueprint.mw.json
   mw run examples/command-provider-echo/factory.mw.json
   mw run examples/hello-shell
+  mw doctor examples/command-provider-echo
   mw schema Blueprint`)
 }

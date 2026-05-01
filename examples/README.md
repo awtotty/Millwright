@@ -9,6 +9,7 @@ Each example lives in its own directory. Nontrivial examples are self-contained 
 - [`hello-output/`](hello-output/) — run output materialization.
 - [`conditionals/`](conditionals/) — step-level `if` conditionals.
 - [`shell-output-file/`](shell-output-file/) — structured shell outputs via `with.output_file`.
+- [`for-each-retry-read-only/`](for-each-retry-read-only/) — basic `for_each`, retry, and read-only policy override.
 
 ## Command provider bundles
 

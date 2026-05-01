@@ -126,13 +126,15 @@ Currently implemented:
 - CLI-loadable command providers discovered from factory-local `providers/` directories
 - expression interpolation for known roots
 - sequential topological execution
+- basic `for_each` + `do` sequential expansion
+- basic step retry (`retry.max_attempts`, `retry.delay_ms`)
+- basic read-only gating (`spec.policy.read_only`)
 - run records/events/logs
 
 Not implemented yet:
 
 - production cron scheduling
-- retries/durable execution
-- parallel execution
-- `for_each`
+- durable retries/resume execution
+- parallel `for_each` execution
 - SDK-native GitHub/pi/Claude providers
 - Convex/GitHub Actions bootstrap targets

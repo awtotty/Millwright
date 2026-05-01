@@ -1,0 +1,28 @@
+{
+  "$schema": "https://millwright.run/schemas/v0.1/factory.schema.json",
+  "millwright": "0.1",
+  "kind": "Factory",
+  "metadata": {
+    "name": "for-each-retry-read-only-local",
+    "version": "0.1.0"
+  },
+  "spec": {
+    "blueprint": {
+      "ref": "./blueprint.mw.json"
+    },
+    "runtime": {
+      "target": "local"
+    },
+    "providers": {
+      "shell.exec": {
+        "provider": "local-shell"
+      }
+    },
+    "policy": {
+      "read_only": true,
+      "read_capabilities": [
+        "shell.exec"
+      ]
+    }
+  }
+}

@@ -77,10 +77,10 @@ mw schema shared
 
 ## `run`
 
-Create and execute a local run from a blueprint or factory file.
+Create and execute a local run from a blueprint file, factory file, or example bundle directory.
 
 ```bash
-mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory>
+mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>
 ```
 
 ### Input
@@ -106,6 +106,8 @@ mw run --providers-dir ./providers factory.mw.json
 ```
 
 Factory-local providers are discovered automatically from a `providers/` directory next to the artifact being run. Explicit flags override auto-discovered providers.
+
+If `<blueprint-or-factory-or-dir>` is a directory, `mw run` resolves `factory.mw.json` first, then `blueprint.mw.json`.
 
 ### Step progress
 
@@ -190,6 +192,16 @@ result, err := r.RunFile("factory.mw.json", runner.RunOptions{
 
 See [sdk-go.md](sdk-go.md) for the full Go SDK surface.
 
+## `doctor`
+
+Run local preflight checks for a factory file or bundle directory.
+
+```bash
+mw doctor <factory-or-dir>
+```
+
+Checks include artifact validation, env-backed secret presence, and command-provider executable presence.
+
 ## Current run support
 
 Supported:
@@ -203,6 +215,9 @@ Supported:
 - fallback expressions (`??`)
 - step-level `if` conditionals
 - sequential topological step execution with `needs`
+- basic `for_each` + `do` sequential expansion
+- basic step retry (`retry.max_attempts`, `retry.delay_ms`)
+- basic read-only policy gate (`Factory.spec.policy.read_only`)
 - run output materialization
 - step progress to stderr, run result to stdout
 - embedded schemas for offline validation
@@ -210,7 +225,6 @@ Supported:
 Not supported:
 
 - production scheduling
-- retries
+- durable retries/resume
 - parallel step execution
-- `for_each`
 - long-running provider daemons or plugin registries

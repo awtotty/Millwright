@@ -85,6 +85,16 @@ Focus: improve local developer experience, error messages, and reliability for r
 - Command provider relative path documentation: `./` prefix convention for scripts next to the provider file.
 - CLI usage guide with step progress examples and error reference table.
 
+## v0.3.1 — Local dogfood control-flow and safety ✅ Done
+
+Focus: keep local factories viable without turning the runner into a production orchestrator.
+
+- Basic `for_each` + `do` support in the Go local runner (sequential expansion/execution).
+- Step retry metadata support: `retry.max_attempts`, optional `retry.delay_ms`.
+- Factory read-only policy support in the local runner (`spec.policy.read_only`) with write-capability heuristics and optional capability overrides (`write_capabilities`, `read_capabilities`).
+- `mw doctor <factory-or-dir>` preflight checks for local factory bundles (artifact validation, required env-backed secrets, provider command presence).
+- Adapter guidance clarified: protocol/SDK own semantics; host adapters own durable retries, scheduling, queues, and production orchestration.
+
 ## v0.4 — Conformance fixtures
 
 Focus: define the cross-SDK behavioral contract before a second SDK exists, so the TypeScript SDK has a target to test against on day one.

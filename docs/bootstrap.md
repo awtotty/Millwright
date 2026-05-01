@@ -62,6 +62,16 @@ Host workflow systems provide:
 - production observability
 - deployment lifecycle
 
+### Semantic mapping guidance
+
+Portable semantics should be defined once in protocol/SDK and mapped into host-native primitives by adapters:
+
+- `for_each`: local runner may execute sequentially; adapters should map to host fan-out/map primitives when available.
+- `retry.max_attempts` / `retry.delay_ms`: local runner supports basic in-memory retry; adapters should map to durable retry policies.
+- `policy.read_only`: local runner enforces basic write-capability gates; adapters should map to host policy/permission controls.
+
+This keeps local dogfooding practical while preserving the SDK-first, adapter-oriented architecture.
+
 ## Initial bootstrap idea
 
 For a shell-based factory, `mw bootstrap github-actions` could generate:
