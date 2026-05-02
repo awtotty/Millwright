@@ -117,17 +117,26 @@ Remaining work:
 
 The suite starts small and grows as new edge cases surface.
 
-## v0.5 — Agent authoring reliability
+## v0.5 — Agent authoring reliability 🚧 In progress
 
 Focus: make natural-language-to-artifact generation reliably produce runnable, safe factory bundles.
 
+Completed so far:
+
+- Initial capability contract hardening for dogfood capabilities in `docs/capability-catalog.md`:
+  - `github.pr.review_candidate_for_reviewer`
+  - `sentry.issue.critical.list`
+  - `agent.review`
+- Initial semantic lint command added: `mw lint <artifact-or-dir>`.
+
 Planned work:
 
-- Capability contract hardening for commonly used domains (explicit, stable input/output shapes and error semantics).
-- Semantic linting beyond schema validation (likely-bad patterns, missing safety gates, weak capability bindings).
+- Expand capability contract hardening for commonly used domains (stable input/output/error semantics).
+- Expand semantic lint checks (likely-bad patterns, missing safety gates, weak capability bindings).
 - Stronger machine-actionable failure taxonomy for agent repair loops.
 - Golden intent-to-artifact bundle set (canonical examples mapping common NL intents to robust blueprint/factory/provider layouts).
 - Capability risk metadata direction (read/write/side-effect hints) to reduce heuristic policy decisions.
+- Agent-facing docs packaging in CLI/SDK distributions (schemas, capability contracts, and golden examples shipped together for offline/embedded agent use).
 
 Outcome target:
 

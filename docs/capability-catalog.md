@@ -76,6 +76,107 @@ issue.read
 pull_request.create
 ```
 
+## Dogfood reliability contracts (v0.5 starter)
+
+These contracts are intentionally explicit so agents can generate reliable first-pass artifacts.
+
+### `github.pr.review_candidate_for_reviewer`
+
+Purpose: return all open PR candidates in a repository not yet reviewed by a specific reviewer.
+
+Required input:
+
+```json
+{
+  "repository": "OWNER/REPO",
+  "reviewer": "username"
+}
+```
+
+Optional input:
+
+- `state` (default `open`)
+- `limit` (default `30`)
+- `max_diff_bytes` (default implementation-defined; use to bound token/argument size)
+
+Output shape:
+
+```json
+{
+  "found": true,
+  "status": "review_candidates_found",
+  "candidate_count": 2,
+  "candidates": [
+    {
+      "repository": "OWNER/REPO",
+      "reviewer": "username",
+      "pr_number": 123,
+      "pr_url": "https://...",
+      "pr_title": "...",
+      "pr_author": "...",
+      "diff": "..."
+    }
+  ]
+}
+```
+
+### `sentry.issue.critical.list`
+
+Purpose: list production critical/fatal issues and map them to known repos.
+
+Required input:
+
+```json
+{
+  "organization": "org",
+  "targets": [{ "repo": "fml-inc/fml", "project": "fml" }]
+}
+```
+
+Optional input:
+
+- `max_issues` (default `10`)
+
+Output shape:
+
+```json
+{
+  "organization": "org",
+  "count": 1,
+  "issues": [
+    {
+      "id": "...",
+      "title": "...",
+      "project": "fml",
+      "severity": "critical",
+      "environment": "production",
+      "url": "...",
+      "repo": "fml-inc/fml"
+    }
+  ],
+  "issues_json": "[...]"
+}
+```
+
+### `agent.review`
+
+Purpose: produce a review/plan body from provided context.
+
+Required output fields:
+
+```json
+{
+  "body": "...",
+  "summary": "...",
+  "exit_code": 0
+}
+```
+
+Guidance:
+
+- Keep large context fields bounded before invocation (`diff`, `issues_json`).
+- Treat as read-only reasoning capability unless explicitly paired with write capabilities.
+
 ## GitHub PR capabilities
 
 ### `github.pr.list`

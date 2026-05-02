@@ -202,6 +202,21 @@ mw doctor <factory-or-dir>
 
 Checks include artifact validation, env-backed secret presence, and command-provider executable presence.
 
+## `lint`
+
+Run semantic lint checks for a blueprint, factory, or bundle directory.
+
+```bash
+mw lint <artifact-or-dir>
+```
+
+Current lint checks focus on agent-authoring reliability and local safety heuristics, such as:
+
+- external capability steps without retry
+- potential large payload context usage (`diff`, `issues_json`)
+- local factories without `policy.read_only=true`
+- write-capable bindings while not read-only
+
 ## Current run support
 
 Supported:

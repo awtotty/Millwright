@@ -157,6 +157,28 @@ func run(args []string) error {
 			fmt.Printf("ok: %s\n", check)
 		}
 		return nil
+	case "lint":
+		if len(args) != 2 {
+			return fmt.Errorf("usage: mw lint <artifact-or-dir>")
+		}
+		result, err := runner.Lint(args[1])
+		if err != nil {
+			return err
+		}
+		if len(result.Errors) == 0 && len(result.Warnings) == 0 {
+			fmt.Println("ok: no lint issues")
+			return nil
+		}
+		for _, w := range result.Warnings {
+			fmt.Printf("warn: %s\n", w)
+		}
+		for _, e := range result.Errors {
+			fmt.Printf("error: %s\n", e)
+		}
+		if len(result.Errors) > 0 {
+			return fmt.Errorf("lint failed with %d error(s)", len(result.Errors))
+		}
+		return nil
 	case "help", "--help", "-h":
 		printUsage()
 		return nil
@@ -224,6 +246,7 @@ Usage:
     (if --input is omitted, mw loads input.json or input.sample.json next to the artifact when present)
   mw schema <Blueprint|Factory|Provider|Run|shared>
   mw doctor <factory-or-dir>
+  mw lint <artifact-or-dir>
 
 Examples:
   mw validate examples/hello-shell/blueprint.mw.json
@@ -238,5 +261,6 @@ Examples:
   mw run examples/command-provider-echo/factory.mw.json
   mw run examples/hello-shell
   mw doctor examples/command-provider-echo
+  mw lint /workspace/.millwright/pr-review-sweep
   mw schema Blueprint`)
 }
