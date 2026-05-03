@@ -1,10 +1,22 @@
-# Execution conformance (initial)
+# Execution conformance
 
-These fixtures capture baseline local-runner behavior for semantics recently added in v0.3.1.
+Language-neutral execution fixtures live under `execution/fixtures/*`.
 
-Current scope (Go local runner reference):
+Each fixture directory contains:
 
-- `for_each` expands sequentially and executes child steps in deterministic order.
-- `policy.read_only` blocks write-capable capabilities with `READ_ONLY_POLICY_VIOLATION`.
+- `blueprint.mw.json` (required)
+- `factory.mw.json` (optional; used when policy/bindings matter)
+- `input.json` (optional)
+- `expected.json` (required)
 
-As additional runners are implemented, these fixtures should be consumed across runtimes.
+`expected.json` fields:
+
+- `expect_success` (bool)
+- `expected_step_ids` (optional array of step ids that must exist in run record)
+- `run_error_code` (optional)
+- `step_error_codes` (optional map of `step_id -> code`)
+
+Current fixtures:
+
+- `for-each-sequential`: verifies deterministic expanded step ids for `for_each`.
+- `read-only-violation`: verifies `READ_ONLY_POLICY_VIOLATION` step error and `STEP_FAILED` run error.

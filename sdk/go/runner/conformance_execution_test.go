@@ -1,93 +1,86 @@
 package runner
 
 import (
+	"encoding/json"
+	"os"
 	"path/filepath"
 	"testing"
+
+	millwright "github.com/millwright-run/millwright/sdk/go"
 )
 
-func TestExecutionConformance_ForEachSequential(t *testing.T) {
-	path := writeTempBlueprint(t, map[string]interface{}{
-		"millwright": "0.1",
-		"kind":       "Blueprint",
-		"metadata":   map[string]interface{}{"name": "conformance-exec-foreach"},
-		"spec": map[string]interface{}{
-			"input": map[string]interface{}{"schema": map[string]interface{}{
-				"type":       "object",
-				"properties": map[string]interface{}{"items": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}}},
-				"required":   []interface{}{"items"},
-			}},
-			"workflow": []interface{}{
-				map[string]interface{}{
-					"id":       "loop",
-					"for_each": "${input.items}",
-					"as":       "item",
-					"do": []interface{}{
-						map[string]interface{}{"id": "echo", "uses": "shell.exec", "with": map[string]interface{}{"command": "echo ${item}"}},
-					},
-				},
-			},
-		},
-	})
-	result, err := CreateRun(path, RunOptions{RunsRoot: filepath.Join(t.TempDir(), ".mw", "runs"), InputJSON: `{"items":["one","two","three"]}`, Now: fixedRunTime()})
+type executionExpected struct {
+	ExpectSuccess   bool              `json:"expect_success"`
+	ExpectedStepIDs []string          `json:"expected_step_ids"`
+	RunErrorCode    string            `json:"run_error_code"`
+	StepErrorCodes  map[string]string `json:"step_error_codes"`
+}
+
+func TestExecutionConformanceFixtures(t *testing.T) {
+	fixturesRoot, err := millwright.FindRepoFile("protocol/conformance/execution/fixtures")
 	if err != nil {
 		t.Fatal(err)
 	}
-	run := loadTestArtifact(t, result.RunPath)
-	steps := run["status"].(map[string]interface{})["steps"].(map[string]interface{})
-	if _, ok := steps["loop_0_echo"]; !ok {
-		t.Fatalf("missing loop_0_echo")
+	entries, err := os.ReadDir(fixturesRoot)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, ok := steps["loop_1_echo"]; !ok {
-		t.Fatalf("missing loop_1_echo")
-	}
-	if _, ok := steps["loop_2_echo"]; !ok {
-		t.Fatalf("missing loop_2_echo")
-	}
-}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		t.Run(name, func(t *testing.T) {
+			dir := filepath.Join(fixturesRoot, name)
+			target := filepath.Join(dir, "blueprint.mw.json")
+			if _, err := os.Stat(filepath.Join(dir, "factory.mw.json")); err == nil {
+				target = filepath.Join(dir, "factory.mw.json")
+			}
+			inputJSON := ""
+			if input, err := os.ReadFile(filepath.Join(dir, "input.json")); err == nil {
+				inputJSON = string(input)
+			}
+			expectedData, err := os.ReadFile(filepath.Join(dir, "expected.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var expected executionExpected
+			if err := json.Unmarshal(expectedData, &expected); err != nil {
+				t.Fatal(err)
+			}
 
-func TestExecutionConformance_ReadOnlyViolationCode(t *testing.T) {
-	dir := t.TempDir()
-	blueprintPath := filepath.Join(dir, "blueprint.mw.json")
-	if err := writeJSONFile(blueprintPath, map[string]interface{}{
-		"millwright": "0.1",
-		"kind":       "Blueprint",
-		"metadata":   map[string]interface{}{"name": "conformance-readonly"},
-		"spec": map[string]interface{}{
-			"workflow": []interface{}{
-				map[string]interface{}{"id": "write", "uses": "github.pr.review.create", "with": map[string]interface{}{}},
-			},
-		},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	factoryPath := filepath.Join(dir, "factory.mw.json")
-	if err := writeJSONFile(factoryPath, map[string]interface{}{
-		"millwright": "0.1",
-		"kind":       "Factory",
-		"metadata":   map[string]interface{}{"name": "conformance-readonly-factory"},
-		"spec": map[string]interface{}{
-			"blueprint": map[string]interface{}{"ref": "./blueprint.mw.json"},
-			"runtime":   map[string]interface{}{"target": "local"},
-			"providers": map[string]interface{}{"github.pr.review.create": map[string]interface{}{"provider": "local-shell"}},
-			"policy":    map[string]interface{}{"read_only": true},
-		},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	result, err := CreateRun(factoryPath, RunOptions{RunsRoot: filepath.Join(t.TempDir(), ".mw", "runs"), Now: fixedRunTime()})
-	if err == nil {
-		t.Fatal("expected read-only policy violation")
-	}
-	run := loadTestArtifact(t, result.RunPath)
-	status := run["status"].(map[string]interface{})
-	errObj := status["error"].(map[string]interface{})
-	if got := errObj["code"]; got != "STEP_FAILED" {
-		t.Fatalf("expected run error code STEP_FAILED, got %#v", got)
-	}
-	steps := status["steps"].(map[string]interface{})
-	step := steps["write"].(map[string]interface{})
-	stepErr := step["error"].(map[string]interface{})
-	if got := stepErr["code"]; got != "READ_ONLY_POLICY_VIOLATION" {
-		t.Fatalf("expected step error code READ_ONLY_POLICY_VIOLATION, got %#v", got)
+			result, runErr := CreateRun(target, RunOptions{RunsRoot: filepath.Join(t.TempDir(), ".mw", "runs"), InputJSON: inputJSON, Now: fixedRunTime()})
+			if expected.ExpectSuccess && runErr != nil {
+				t.Fatalf("expected success, got error: %v", runErr)
+			}
+			if !expected.ExpectSuccess && runErr == nil {
+				t.Fatalf("expected failure")
+			}
+
+			run := loadTestArtifact(t, result.RunPath)
+			status := run["status"].(map[string]interface{})
+			steps := status["steps"].(map[string]interface{})
+			for _, stepID := range expected.ExpectedStepIDs {
+				if _, ok := steps[stepID]; !ok {
+					t.Fatalf("missing expected step id %q", stepID)
+				}
+			}
+			if expected.RunErrorCode != "" {
+				errObj, _ := status["error"].(map[string]interface{})
+				if got := errObj["code"]; got != expected.RunErrorCode {
+					t.Fatalf("run error code mismatch: got %#v want %q", got, expected.RunErrorCode)
+				}
+			}
+			for stepID, wantCode := range expected.StepErrorCodes {
+				step, ok := steps[stepID].(map[string]interface{})
+				if !ok {
+					t.Fatalf("missing expected step %q", stepID)
+				}
+				stepErr, _ := step["error"].(map[string]interface{})
+				if got := stepErr["code"]; got != wantCode {
+					t.Fatalf("step %q error code mismatch: got %#v want %q", stepID, got, wantCode)
+				}
+			}
+		})
 	}
 }

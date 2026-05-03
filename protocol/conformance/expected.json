@@ -19,31 +19,50 @@
       "path": "artifacts/invalid/blueprint-missing-workflow.mw.json",
       "kind": "Blueprint",
       "valid": false,
+      "error_code": "REQUIRED_FIELD_MISSING",
       "error_contains": "required"
     },
     {
       "path": "artifacts/invalid/blueprint-invalid-retry.mw.json",
       "kind": "Blueprint",
       "valid": false,
+      "error_code": "VALIDATION_FAILED",
       "error_contains": "max_attempts"
     },
     {
       "path": "artifacts/invalid/blueprint-invalid-retry-delay.mw.json",
       "kind": "Blueprint",
       "valid": false,
+      "error_code": "VALIDATION_FAILED",
       "error_contains": "delay_ms"
     },
     {
       "path": "artifacts/invalid/blueprint-invalid-for-each.mw.json",
       "kind": "Blueprint",
       "valid": false,
+      "error_code": "BLUEPRINT_STEP_MISSING_USES",
       "error_contains": "oneOf"
     },
     {
       "path": "artifacts/invalid/factory-missing-providers.mw.json",
       "kind": "Factory",
       "valid": false,
+      "error_code": "REQUIRED_FIELD_MISSING",
       "error_contains": "providers"
+    },
+    {
+      "path": "artifacts/invalid/blueprint-step-missing-uses.mw.json",
+      "kind": "Blueprint",
+      "valid": false,
+      "error_code": "BLUEPRINT_STEP_MISSING_USES",
+      "error_contains": "uses"
+    },
+    {
+      "path": "artifacts/invalid/blueprint-plural-inputs.mw.json",
+      "kind": "Blueprint",
+      "valid": false,
+      "error_code": "BLUEPRINT_PLURAL_INPUTS_OUTPUTS_NOT_ALLOWED",
+      "error_contains": "inputs"
     }
   ]
 }

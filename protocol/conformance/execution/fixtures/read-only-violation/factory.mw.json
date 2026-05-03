@@ -1,0 +1,13 @@
+{
+  "millwright": "0.1",
+  "kind": "Factory",
+  "metadata": { "name": "conformance-readonly-factory" },
+  "spec": {
+    "blueprint": { "ref": "./blueprint.mw.json" },
+    "runtime": { "target": "local" },
+    "providers": {
+      "github.pr.review.create": { "provider": "local-shell" }
+    },
+    "policy": { "read_only": true }
+  }
+}

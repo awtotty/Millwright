@@ -13,6 +13,7 @@ type conformanceExpected struct {
 		Path          string `json:"path"`
 		Kind          string `json:"kind"`
 		Valid         bool   `json:"valid"`
+		ErrorCode     string `json:"error_code"`
 		ErrorContains string `json:"error_contains"`
 	} `json:"fixtures"`
 }
@@ -55,8 +56,16 @@ func TestConformanceFixtures(t *testing.T) {
 			if !fixture.Valid && err == nil {
 				t.Fatalf("expected invalid fixture to fail validation")
 			}
-			if !fixture.Valid && err != nil && fixture.ErrorContains != "" && !strings.Contains(err.Error(), fixture.ErrorContains) {
-				t.Fatalf("expected error to contain %q, got: %v", fixture.ErrorContains, err)
+			if !fixture.Valid && err != nil {
+				if fixture.ErrorCode != "" {
+					cliErr := ErrorFromValidation(err)
+					if cliErr.Code != fixture.ErrorCode {
+						t.Fatalf("expected error code %q, got %q (err=%v)", fixture.ErrorCode, cliErr.Code, err)
+					}
+				}
+				if fixture.ErrorContains != "" && !strings.Contains(err.Error(), fixture.ErrorContains) {
+					t.Fatalf("expected error to contain %q, got: %v", fixture.ErrorContains, err)
+				}
 			}
 		})
 	}

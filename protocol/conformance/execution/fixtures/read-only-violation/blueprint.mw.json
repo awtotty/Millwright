@@ -1,0 +1,10 @@
+{
+  "millwright": "0.1",
+  "kind": "Blueprint",
+  "metadata": { "name": "conformance-readonly" },
+  "spec": {
+    "workflow": [
+      { "id": "write", "uses": "github.pr.review.create", "with": {} }
+    ]
+  }
+}

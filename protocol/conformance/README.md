@@ -6,7 +6,7 @@ This directory defines language-neutral conformance fixtures for millwright SDKs
 
 - `artifacts/valid/`: artifacts that MUST validate.
 - `artifacts/invalid/`: artifacts that MUST fail validation.
-- `expected.json`: expected result per fixture (`kind`, `valid`, optional `error_contains`).
+- `expected.json`: expected result per fixture (`kind`, `valid`, optional `error_code`, optional `error_contains`).
 
 ## How SDKs should use this
 
@@ -20,4 +20,4 @@ For each fixture:
 ## Notes
 
 - These fixtures lock validation behavior first.
-- Initial execution-level conformance notes now live in `execution/README.md`; cross-runner fixture consumption is expanded as additional runners land.
+- Execution fixtures now live in `execution/fixtures/*` with language-neutral `expected.json` assertions documented in `execution/README.md`.
