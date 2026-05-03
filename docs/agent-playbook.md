@@ -90,6 +90,20 @@ For built-in/reference providers:
 3. Add tests.
 4. Update provider/capability docs.
 
+## Fast check loop for agent-authored bundles
+
+```bash
+./scripts/check-agent-workflows.sh
+# strict lint mode:
+MW_STRICT_LINT=true ./scripts/check-agent-workflows.sh
+```
+
+You can also pass explicit directories:
+
+```bash
+./scripts/check-agent-workflows.sh examples /workspace/.millwright
+```
+
 ## Current executable dogfood examples
 
 ```bash
