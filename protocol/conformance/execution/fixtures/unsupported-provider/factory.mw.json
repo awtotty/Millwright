@@ -1,0 +1,12 @@
+{
+  "millwright": "0.1",
+  "kind": "Factory",
+  "metadata": { "name": "conformance-unsupported-provider-factory" },
+  "spec": {
+    "blueprint": { "ref": "./blueprint.mw.json" },
+    "runtime": { "target": "local" },
+    "providers": {
+      "agent.review": { "provider": "not-registered" }
+    }
+  }
+}

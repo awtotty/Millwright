@@ -1,0 +1,12 @@
+{
+  "millwright": "0.1",
+  "kind": "Factory",
+  "metadata": { "name": "invalid-factory-binding-missing-provider" },
+  "spec": {
+    "blueprint": { "ref": "./blueprint.mw.json" },
+    "runtime": { "target": "local" },
+    "providers": {
+      "shell.exec": {}
+    }
+  }
+}

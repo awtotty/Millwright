@@ -96,6 +96,14 @@ func inferValidationPath(message string) string {
 
 func inferValidationCode(message, path string) string {
 	lower := strings.ToLower(message)
+	if strings.Contains(lower, "minimum") {
+		if strings.Contains(path, "/retry/max_attempts") {
+			return "BLUEPRINT_RETRY_MAX_ATTEMPTS_INVALID"
+		}
+		if strings.Contains(path, "/retry/delay_ms") {
+			return "BLUEPRINT_RETRY_DELAY_MS_INVALID"
+		}
+	}
 	if strings.Contains(lower, "missing properties") || strings.Contains(lower, "missing property") {
 		if strings.Contains(message, "uses") {
 			return "BLUEPRINT_STEP_MISSING_USES"
@@ -127,6 +135,10 @@ func suggestionForValidation(code string) string {
 		return "Use one of the supported kinds: Blueprint, Factory, or Run."
 	case "BLUEPRINT_PLURAL_INPUTS_OUTPUTS_NOT_ALLOWED":
 		return "Use singular spec.input and spec.output. Step-level outputs may still use the plural field name outputs."
+	case "BLUEPRINT_RETRY_MAX_ATTEMPTS_INVALID":
+		return "Set step.retry.max_attempts to an integer >= 1."
+	case "BLUEPRINT_RETRY_DELAY_MS_INVALID":
+		return "Set step.retry.delay_ms to an integer >= 0."
 	case "UNKNOWN_FIELD":
 		return "Remove the unknown field or check the schema with `mw schema <kind>`."
 	case "REQUIRED_FIELD_MISSING":

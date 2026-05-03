@@ -3,12 +3,14 @@
     {
       "path": "artifacts/valid/blueprint-minimal.mw.json",
       "kind": "Blueprint",
-      "valid": true
+      "valid": true,
+      "normalized_path": "artifacts/valid/blueprint-minimal.normalized.mw.json"
     },
     {
       "path": "artifacts/valid/blueprint-for-each-retry.mw.json",
       "kind": "Blueprint",
-      "valid": true
+      "valid": true,
+      "normalized_path": "artifacts/valid/blueprint-for-each-retry.normalized.mw.json"
     },
     {
       "path": "artifacts/valid/factory-read-only.mw.json",
@@ -26,14 +28,14 @@
       "path": "artifacts/invalid/blueprint-invalid-retry.mw.json",
       "kind": "Blueprint",
       "valid": false,
-      "error_code": "VALIDATION_FAILED",
+      "error_code": "BLUEPRINT_RETRY_MAX_ATTEMPTS_INVALID",
       "error_contains": "max_attempts"
     },
     {
       "path": "artifacts/invalid/blueprint-invalid-retry-delay.mw.json",
       "kind": "Blueprint",
       "valid": false,
-      "error_code": "VALIDATION_FAILED",
+      "error_code": "BLUEPRINT_RETRY_DELAY_MS_INVALID",
       "error_contains": "delay_ms"
     },
     {
@@ -63,6 +65,41 @@
       "valid": false,
       "error_code": "BLUEPRINT_PLURAL_INPUTS_OUTPUTS_NOT_ALLOWED",
       "error_contains": "inputs"
+    },
+    {
+      "path": "artifacts/invalid/blueprint-invalid-for-each-type.mw.json",
+      "kind": "Blueprint",
+      "valid": false,
+      "error_code": "VALIDATION_FAILED",
+      "error_contains": "for_each"
+    },
+    {
+      "path": "artifacts/invalid/blueprint-loop-missing-do.mw.json",
+      "kind": "Blueprint",
+      "valid": false,
+      "error_code": "BLUEPRINT_STEP_MISSING_USES",
+      "error_contains": "oneOf"
+    },
+    {
+      "path": "artifacts/invalid/factory-binding-missing-provider.mw.json",
+      "kind": "Factory",
+      "valid": false,
+      "error_code": "REQUIRED_FIELD_MISSING",
+      "error_contains": "provider"
+    },
+    {
+      "path": "artifacts/invalid/factory-blueprint-ref-empty.mw.json",
+      "kind": "Factory",
+      "valid": false,
+      "error_code": "VALIDATION_FAILED",
+      "error_contains": "minLength"
+    },
+    {
+      "path": "artifacts/invalid/factory-runtime-missing-target.mw.json",
+      "kind": "Factory",
+      "valid": false,
+      "error_code": "REQUIRED_FIELD_MISSING",
+      "error_contains": "target"
     }
   ]
 }

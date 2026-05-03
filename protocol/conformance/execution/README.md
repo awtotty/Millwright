@@ -19,4 +19,7 @@ Each fixture directory contains:
 Current fixtures:
 
 - `for-each-sequential`: verifies deterministic expanded step ids for `for_each`.
+- `for-each-empty`: verifies empty `for_each` inputs complete successfully without child step entries.
 - `read-only-violation`: verifies `READ_ONLY_POLICY_VIOLATION` step error and `STEP_FAILED` run error.
+- `missing-provider-binding`: verifies `MISSING_PROVIDER_BINDING` step error and `STEP_FAILED` run error.
+- `unsupported-provider`: verifies `UNSUPPORTED_PROVIDER` step error and `STEP_FAILED` run error.

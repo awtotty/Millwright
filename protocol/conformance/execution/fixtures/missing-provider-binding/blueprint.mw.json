@@ -1,0 +1,10 @@
+{
+  "millwright": "0.1",
+  "kind": "Blueprint",
+  "metadata": { "name": "conformance-missing-provider-binding" },
+  "spec": {
+    "workflow": [
+      { "id": "agent", "uses": "agent.review", "with": { "prompt": "hi" } }
+    ]
+  }
+}

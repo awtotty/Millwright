@@ -1,0 +1,12 @@
+{
+  "millwright": "0.1",
+  "kind": "Factory",
+  "metadata": { "name": "invalid-factory-runtime-missing-target" },
+  "spec": {
+    "blueprint": { "ref": "./blueprint.mw.json" },
+    "runtime": {},
+    "providers": {
+      "shell.exec": { "provider": "local-shell" }
+    }
+  }
+}

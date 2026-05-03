@@ -95,7 +95,7 @@ Focus: keep local factories viable without turning the runner into a production 
 - `mw doctor <factory-or-dir>` preflight checks for local factory bundles (artifact validation, required env-backed secrets, provider command presence).
 - Adapter guidance clarified: protocol/SDK own semantics; host adapters own durable retries, scheduling, queues, and production orchestration.
 
-## v0.4 — Conformance fixtures 🚧 In progress
+## v0.4 — Conformance fixtures ✅ Done
 
 Focus: define the cross-SDK behavioral contract before a second SDK exists, so the TypeScript SDK has a target to test against on day one.
 
@@ -104,19 +104,21 @@ Completed so far:
 - `protocol/conformance/artifacts/valid/` created with initial fixtures.
 - `protocol/conformance/artifacts/invalid/` expanded with retry-delay, missing-uses, plural-inputs, and factory-required-field edge cases.
 - `protocol/conformance/expected.json` now includes per-fixture `kind`, validity, optional `error_code`, and optional `error_contains` assertions.
+- Validation error taxonomy tightened for retry field constraints (`BLUEPRINT_RETRY_MAX_ATTEMPTS_INVALID`, `BLUEPRINT_RETRY_DELAY_MS_INVALID`) and asserted in conformance.
 - `protocol/conformance/README.md` added and updated.
 - Execution fixture format established under `protocol/conformance/execution/fixtures/*` with language-neutral `expected.json` assertions (`expect_success`, `expected_step_ids`, `run_error_code`, `step_error_codes`).
 - Go SDK conformance test (`sdk/go/conformance_test.go`) added and now asserts expected validation error codes.
 - Go runner execution conformance test (`sdk/go/runner/conformance_execution_test.go`) now consumes shared execution fixtures.
 
-Remaining work:
+v0.4 delivered:
 
-- Continue expanding fixture coverage for additional edge cases.
-- Tighten/standardize validation error taxonomy where current expectations still rely on generic `VALIDATION_FAILED`.
-- Add normalized-output expectations where useful.
-- Add more execution fixtures beyond the initial `for_each` and read-only policy behaviors.
+- Expanded valid/invalid artifact fixture coverage, including retry constraints, loop-shape validation, and factory binding/runtime edge cases.
+- Conformance expectations now include optional `error_code`, `error_contains`, and `normalized_path` assertions.
+- Normalized-output assertions are active for core valid blueprint fixtures.
+- Language-neutral execution fixture format is established under `protocol/conformance/execution/fixtures/*`.
+- Execution baseline now covers `for_each` sequential and empty behavior, read-only policy violation, missing provider binding, and unsupported provider.
 
-The suite starts small and grows as new edge cases surface.
+The suite should continue growing as new protocol semantics are added.
 
 ## v0.5 — Agent authoring reliability 🚧 In progress
 

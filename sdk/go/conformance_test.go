@@ -10,11 +10,12 @@ import (
 
 type conformanceExpected struct {
 	Fixtures []struct {
-		Path          string `json:"path"`
-		Kind          string `json:"kind"`
-		Valid         bool   `json:"valid"`
-		ErrorCode     string `json:"error_code"`
-		ErrorContains string `json:"error_contains"`
+		Path           string `json:"path"`
+		Kind           string `json:"kind"`
+		Valid          bool   `json:"valid"`
+		NormalizedPath string `json:"normalized_path"`
+		ErrorCode      string `json:"error_code"`
+		ErrorContains  string `json:"error_contains"`
 	} `json:"fixtures"`
 }
 
@@ -55,6 +56,25 @@ func TestConformanceFixtures(t *testing.T) {
 			}
 			if !fixture.Valid && err == nil {
 				t.Fatalf("expected invalid fixture to fail validation")
+			}
+			if fixture.Valid && fixture.NormalizedPath != "" {
+				normalizedPath := filepath.Join(base, fixture.NormalizedPath)
+				expectedNormalized, err := LoadArtifact(normalizedPath)
+				if err != nil {
+					t.Fatalf("load normalized fixture: %v", err)
+				}
+				expectedNormalized = NormalizeArtifact(expectedNormalized)
+				gotBytes, err := MarshalCanonical(artifact)
+				if err != nil {
+					t.Fatalf("marshal normalized artifact: %v", err)
+				}
+				wantBytes, err := MarshalCanonical(expectedNormalized)
+				if err != nil {
+					t.Fatalf("marshal expected normalized artifact: %v", err)
+				}
+				if string(gotBytes) != string(wantBytes) {
+					t.Fatalf("normalized artifact mismatch for %s", fixture.Path)
+				}
 			}
 			if !fixture.Valid && err != nil {
 				if fixture.ErrorCode != "" {

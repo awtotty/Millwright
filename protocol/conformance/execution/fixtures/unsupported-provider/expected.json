@@ -1,0 +1,7 @@
+{
+  "expect_success": false,
+  "run_error_code": "STEP_FAILED",
+  "step_error_codes": {
+    "agent": "UNSUPPORTED_PROVIDER"
+  }
+}

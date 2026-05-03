@@ -6,7 +6,7 @@ This directory defines language-neutral conformance fixtures for millwright SDKs
 
 - `artifacts/valid/`: artifacts that MUST validate.
 - `artifacts/invalid/`: artifacts that MUST fail validation.
-- `expected.json`: expected result per fixture (`kind`, `valid`, optional `error_code`, optional `error_contains`).
+- `expected.json`: expected result per fixture (`kind`, `valid`, optional `normalized_path`, optional `error_code`, optional `error_contains`).
 
 ## How SDKs should use this
 
