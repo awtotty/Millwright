@@ -111,6 +111,22 @@ go run ./cmd/mw run \
   examples/pr-review-latest-gh-cli/factory.mw.json
 ```
 
+## 8. Package agent assets (optional)
+
+Bundle schemas, conformance fixtures, contracts, key docs, and examples for offline/embedded agent use:
+
+```bash
+./scripts/package-agent-assets.sh
+# custom output directory:
+./scripts/package-agent-assets.sh ./dist/my-agent-assets
+```
+
+Verify package shape:
+
+```bash
+./scripts/check-agent-assets-package.sh
+```
+
 ## Current limitations
 
 The Go implementation includes a standalone local runner for trusted machines. It is useful for local factories, but it is not a distributed production workflow platform.

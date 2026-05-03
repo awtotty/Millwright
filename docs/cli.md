@@ -216,9 +216,13 @@ mw lint --json <artifact-or-dir>
 Current lint checks focus on agent-authoring reliability and local safety heuristics, such as:
 
 - external capability steps without retry
+- capability usage not declared in `spec.requires.capabilities`
+- write-capable steps without explicit `if` gates
 - potential large payload context usage (`diff`, `issues_json`)
 - local factories without `policy.read_only=true`
 - write-capable bindings while not read-only
+
+See `docs/lint-rules.md` for stable lint issue codes.
 
 ## Current run support
 

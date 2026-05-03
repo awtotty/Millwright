@@ -120,30 +120,26 @@ v0.4 delivered:
 
 The suite should continue growing as new protocol semantics are added.
 
-## v0.5 — Agent authoring reliability 🚧 In progress
+## v0.5 — Agent authoring reliability ✅ Done
 
 Focus: make natural-language-to-artifact generation reliably produce runnable, safe factory bundles.
 
-Completed so far:
+Completed:
 
-- Initial capability contract hardening for dogfood capabilities in `docs/capability-catalog.md`:
-  - `github.pr.review_candidate_for_reviewer`
-  - `sentry.issue.critical.list`
-  - `agent.review`
-- Initial semantic lint command added: `mw lint <artifact-or-dir>`.
+- Capability contract hardening for dogfood capabilities in `docs/capability-catalog.md`.
+- Machine-readable capability contract starter added: `protocol/contracts/capabilities.json` (including risk metadata).
+- Semantic lint command delivered with structured output: `mw lint --json <artifact-or-dir>`.
+- Lint coverage expanded for retries, missing provider bindings, read-only safety, requires/capability contract drift, write-step gating, and large payload heuristics.
+- Stable lint rule reference added: `docs/lint-rules.md`.
+- Golden intent-to-artifact mapping added: `docs/golden-intents.md`.
+- Agent-facing packaging scripts added:
+  - `scripts/package-agent-assets.sh`
+  - `scripts/check-agent-assets-package.sh`
+- Quickcheck loop now includes package verification via `scripts/check-agent-workflows.sh`.
 
-Planned work:
+Outcome:
 
-- Expand capability contract hardening for commonly used domains (stable input/output/error semantics).
-- Expand semantic lint checks (likely-bad patterns, missing safety gates, weak capability bindings).
-- Stronger machine-actionable failure taxonomy for agent repair loops.
-- Golden intent-to-artifact bundle set (canonical examples mapping common NL intents to robust blueprint/factory/provider layouts).
-- Capability risk metadata direction (read/write/side-effect hints) to reduce heuristic policy decisions.
-- Agent-facing docs packaging in CLI/SDK distributions (schemas, capability contracts, and golden examples shipped together for offline/embedded agent use).
-
-Outcome target:
-
-- An agent can generate a first-pass bundle from natural language and succeed with only bounded repair iterations.
+- Agents have a deterministic generate→lint→repair loop, explicit capability contracts, and portable packaged assets for offline/embedded use.
 
 ## v0.6 — TypeScript SDK
 

@@ -40,4 +40,7 @@ for base in "${paths[@]}"; do
   done < <(find "$base" -type f \( -name 'factory.mw.json' -o -name 'blueprint.mw.json' \) -print0)
 done
 
+echo "==> package check"
+./scripts/check-agent-assets-package.sh
+
 echo "ok: agent workflow checks passed"

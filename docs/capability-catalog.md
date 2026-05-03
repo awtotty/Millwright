@@ -2,6 +2,10 @@
 
 This catalog sketches candidate capability contracts. It is not a normative schema yet. The goal is to make common software-factory operations easier to express than large shell scripts while preserving provider portability.
 
+Machine-readable starter contracts for agent/runtime consumption live at:
+
+- `protocol/contracts/capabilities.json`
+
 Capabilities describe intent. Providers implement them.
 
 ```text
@@ -577,6 +581,10 @@ A future provider-based PR review blueprint could look like:
 ```
 
 This is illustrative only. It exposes likely needs that are not yet implemented, such as array indexing in expressions and conditional skipping.
+
+## Capability risk metadata direction
+
+The machine-readable contract file includes a starter `risk` field (`read` or `write`) so lint/adapters can reason about safety semantics without only relying on naming heuristics.
 
 ## Open questions
 

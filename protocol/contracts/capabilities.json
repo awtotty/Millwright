@@ -1,0 +1,33 @@
+{
+  "version": "0.1",
+  "capabilities": [
+    {
+      "name": "github.pr.review_candidate_for_reviewer",
+      "risk": "read",
+      "input_required": ["repository", "reviewer"],
+      "input_optional": ["state", "limit", "max_diff_bytes"],
+      "output_required": ["found", "status", "candidate_count", "candidates"]
+    },
+    {
+      "name": "sentry.issue.critical.list",
+      "risk": "read",
+      "input_required": ["organization", "targets"],
+      "input_optional": ["max_issues"],
+      "output_required": ["organization", "count", "issues", "issues_json"]
+    },
+    {
+      "name": "agent.review",
+      "risk": "read",
+      "input_required": [],
+      "input_optional": ["goal", "skills", "context", "output_schema"],
+      "output_required": ["body", "summary", "exit_code"]
+    },
+    {
+      "name": "github.pr.review.create",
+      "risk": "write",
+      "input_required": ["repository", "number", "event", "body"],
+      "input_optional": [],
+      "output_required": ["posted"]
+    }
+  ]
+}

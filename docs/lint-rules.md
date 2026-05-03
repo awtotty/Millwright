@@ -1,0 +1,16 @@
+# Lint rules
+
+`mw lint --json` emits machine-readable issues with stable codes.
+
+## Warnings
+
+- `LOCAL_NOT_READ_ONLY` — local runtime without `spec.policy.read_only=true`.
+- `MISSING_RETRY` — external capability step without `retry.max_attempts >= 2`.
+- `CAPABILITY_NOT_DECLARED_IN_REQUIRES` — step uses capability not declared in `spec.requires.capabilities`.
+- `WRITE_STEP_NOT_GATED` — write-capable step has no explicit `if` gate.
+- `LARGE_PAYLOAD_CONTEXT` — likely large context (`diff`, `issues_json`) passed directly.
+
+## Errors
+
+- `WRITE_CAPABILITY_WITHOUT_READ_ONLY` — write-capable binding used while factory is not read-only.
+- `MISSING_PROVIDER_BINDING` — required capability from blueprint not bound in factory providers.

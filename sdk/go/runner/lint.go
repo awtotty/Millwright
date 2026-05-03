@@ -122,6 +122,16 @@ func lintBlueprint(blueprint map[string]interface{}, result *LintResult) {
 	spec, _ := blueprint["spec"].(map[string]interface{})
 	workflow, _ := spec["workflow"].([]interface{})
 	steps := collectSteps(workflow)
+	requiresCaps := map[string]bool{}
+	requires, _ := spec["requires"].(map[string]interface{})
+	requiresList, _ := requires["capabilities"].([]interface{})
+	for _, raw := range requiresList {
+		cap, _ := raw.(string)
+		if strings.TrimSpace(cap) != "" {
+			requiresCaps[cap] = true
+		}
+	}
+
 	for _, step := range steps {
 		stepID := millwright.StepString(step, "id")
 		uses := millwright.StepString(step, "uses")
@@ -133,12 +143,35 @@ func lintBlueprint(blueprint map[string]interface{}, result *LintResult) {
 			if maxAttempts < 2 {
 				result.Warnings = append(result.Warnings, LintIssue{Code: "MISSING_RETRY", Message: fmt.Sprintf("step %q (%s) has no retry.max_attempts>=2", stepID, uses), Suggestion: "add retry.max_attempts (for example 2) to improve resilience"})
 			}
+			if len(requiresCaps) > 0 && !requiresCaps[uses] {
+				result.Warnings = append(result.Warnings, LintIssue{Code: "CAPABILITY_NOT_DECLARED_IN_REQUIRES", Message: fmt.Sprintf("step %q uses capability %q not declared in spec.requires.capabilities", stepID, uses), Suggestion: "add the capability to spec.requires.capabilities for clearer factory binding contracts"})
+			}
+		}
+		if capabilityLooksWrite(uses) {
+			ifExpr := millwright.StepString(step, "if")
+			if strings.TrimSpace(ifExpr) == "" {
+				result.Warnings = append(result.Warnings, LintIssue{Code: "WRITE_STEP_NOT_GATED", Message: fmt.Sprintf("write-capable step %q (%s) has no if gate", stepID, uses), Suggestion: "add an explicit if gate (for example dry_run / allow_write checks)"})
+			}
 		}
 		with, _ := step["with"].(map[string]interface{})
 		if referencesLargePayload(with) {
 			result.Warnings = append(result.Warnings, LintIssue{Code: "LARGE_PAYLOAD_CONTEXT", Message: fmt.Sprintf("step %q may pass large payloads (diff/issues_json) directly", stepID), Suggestion: "truncate or bound diff/issues_json fields before agent steps"})
 		}
 	}
+}
+
+func capabilityLooksWrite(capability string) bool {
+	c := strings.ToLower(capability)
+	if c == "" {
+		return false
+	}
+	writeMarkers := []string{".create", ".write", ".update", ".delete", ".post", ".merge", ".apply", ".comment"}
+	for _, marker := range writeMarkers {
+		if strings.Contains(c, marker) {
+			return true
+		}
+	}
+	return false
 }
 
 func collectSteps(workflow []interface{}) []map[string]interface{} {
