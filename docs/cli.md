@@ -208,7 +208,10 @@ Run semantic lint checks for a blueprint, factory, or bundle directory.
 
 ```bash
 mw lint <artifact-or-dir>
+mw lint --json <artifact-or-dir>
 ```
+
+`--json` emits structured lint issues with stable codes (`code`, `message`, `suggestion`) for agent repair loops.
 
 Current lint checks focus on agent-authoring reliability and local safety heuristics, such as:
 

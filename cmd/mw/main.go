@@ -158,22 +158,36 @@ func run(args []string) error {
 		}
 		return nil
 	case "lint":
-		if len(args) != 2 {
-			return fmt.Errorf("usage: mw lint <artifact-or-dir>")
+		lintArgs := args[1:]
+		jsonOutput := false
+		if len(lintArgs) > 0 && lintArgs[0] == "--json" {
+			jsonOutput = true
+			lintArgs = lintArgs[1:]
 		}
-		result, err := runner.Lint(args[1])
+		if len(lintArgs) != 1 {
+			return fmt.Errorf("usage: mw lint [--json] <artifact-or-dir>")
+		}
+		result, err := runner.Lint(lintArgs[0])
 		if err != nil {
 			return err
+		}
+		if jsonOutput {
+			payload, _ := json.MarshalIndent(result, "", "  ")
+			fmt.Println(string(payload))
+			if len(result.Errors) > 0 {
+				return fmt.Errorf("lint failed with %d error(s)", len(result.Errors))
+			}
+			return nil
 		}
 		if len(result.Errors) == 0 && len(result.Warnings) == 0 {
 			fmt.Println("ok: no lint issues")
 			return nil
 		}
 		for _, w := range result.Warnings {
-			fmt.Printf("warn: %s\n", w)
+			fmt.Printf("warn [%s]: %s\n", w.Code, w.Message)
 		}
 		for _, e := range result.Errors {
-			fmt.Printf("error: %s\n", e)
+			fmt.Printf("error [%s]: %s\n", e.Code, e.Message)
 		}
 		if len(result.Errors) > 0 {
 			return fmt.Errorf("lint failed with %d error(s)", len(result.Errors))
@@ -246,7 +260,7 @@ Usage:
     (if --input is omitted, mw loads input.json or input.sample.json next to the artifact when present)
   mw schema <Blueprint|Factory|Provider|Run|shared>
   mw doctor <factory-or-dir>
-  mw lint <artifact-or-dir>
+  mw lint [--json] <artifact-or-dir>
 
 Examples:
   mw validate examples/hello-shell/blueprint.mw.json

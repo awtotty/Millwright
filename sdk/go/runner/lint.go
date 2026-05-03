@@ -9,10 +9,16 @@ import (
 	millwright "github.com/millwright-run/millwright/sdk/go"
 )
 
+type LintIssue struct {
+	Code       string `json:"code"`
+	Message    string `json:"message"`
+	Suggestion string `json:"suggestion,omitempty"`
+}
+
 type LintResult struct {
-	Target   string
-	Warnings []string
-	Errors   []string
+	Target   string      `json:"target"`
+	Warnings []LintIssue `json:"warnings"`
+	Errors   []LintIssue `json:"errors"`
 }
 
 func Lint(path string) (LintResult, error) {
@@ -32,7 +38,7 @@ func Lint(path string) (LintResult, error) {
 	if err != nil {
 		return LintResult{}, err
 	}
-	result := LintResult{Target: target}
+	result := LintResult{Target: target, Warnings: []LintIssue{}, Errors: []LintIssue{}}
 
 	switch kind {
 	case "Factory":
@@ -50,6 +56,7 @@ func Lint(path string) (LintResult, error) {
 			return LintResult{}, err
 		}
 		lintFactory(factory, &result)
+		lintFactoryBindings(factory, blueprint, &result)
 		lintBlueprint(blueprint, &result)
 	case "Blueprint":
 		lintBlueprint(artifact, &result)
@@ -84,12 +91,29 @@ func lintFactory(factory map[string]interface{}, result *LintResult) {
 	target, _ := runtime["target"].(string)
 	policy := extractRunPolicy(factory)
 	if strings.EqualFold(target, "local") && !policy.ReadOnly {
-		result.Warnings = append(result.Warnings, "factory runtime.target=local without policy.read_only=true; consider read-only default during dogfooding")
+		result.Warnings = append(result.Warnings, LintIssue{Code: "LOCAL_NOT_READ_ONLY", Message: "factory runtime.target=local without policy.read_only=true", Suggestion: "set spec.policy.read_only=true for safer dogfooding"})
 	}
 	providers, _ := spec["providers"].(map[string]interface{})
 	for capability := range providers {
 		if capabilityIsWrite(capability, policy) && !policy.ReadOnly {
-			result.Warnings = append(result.Warnings, fmt.Sprintf("write-capable capability bound while factory is not read-only: %s", capability))
+			result.Errors = append(result.Errors, LintIssue{Code: "WRITE_CAPABILITY_WITHOUT_READ_ONLY", Message: fmt.Sprintf("write-capable capability bound while factory is not read-only: %s", capability), Suggestion: "set spec.policy.read_only=true or remove write capability during dry runs"})
+		}
+	}
+}
+
+func lintFactoryBindings(factory, blueprint map[string]interface{}, result *LintResult) {
+	factorySpec, _ := factory["spec"].(map[string]interface{})
+	providers, _ := factorySpec["providers"].(map[string]interface{})
+	blueprintSpec, _ := blueprint["spec"].(map[string]interface{})
+	requires, _ := blueprintSpec["requires"].(map[string]interface{})
+	caps, _ := requires["capabilities"].([]interface{})
+	for _, raw := range caps {
+		capability, _ := raw.(string)
+		if strings.TrimSpace(capability) == "" {
+			continue
+		}
+		if _, ok := providers[capability]; !ok {
+			result.Errors = append(result.Errors, LintIssue{Code: "MISSING_PROVIDER_BINDING", Message: fmt.Sprintf("missing provider binding for required capability: %s", capability), Suggestion: "add spec.providers.<capability>.provider in factory"})
 		}
 	}
 }
@@ -107,12 +131,12 @@ func lintBlueprint(blueprint map[string]interface{}, result *LintResult) {
 		if uses != "shell.exec" {
 			maxAttempts, _ := parseStepRetry(step)
 			if maxAttempts < 2 {
-				result.Warnings = append(result.Warnings, fmt.Sprintf("step %q (%s) has no retry.max_attempts>=2; external capabilities are often flaky", stepID, uses))
+				result.Warnings = append(result.Warnings, LintIssue{Code: "MISSING_RETRY", Message: fmt.Sprintf("step %q (%s) has no retry.max_attempts>=2", stepID, uses), Suggestion: "add retry.max_attempts (for example 2) to improve resilience"})
 			}
 		}
 		with, _ := step["with"].(map[string]interface{})
 		if referencesLargePayload(with) {
-			result.Warnings = append(result.Warnings, fmt.Sprintf("step %q may pass large payloads (diff/issues_json) directly; consider truncation/bounding fields", stepID))
+			result.Warnings = append(result.Warnings, LintIssue{Code: "LARGE_PAYLOAD_CONTEXT", Message: fmt.Sprintf("step %q may pass large payloads (diff/issues_json) directly", stepID), Suggestion: "truncate or bound diff/issues_json fields before agent steps"})
 		}
 	}
 }
