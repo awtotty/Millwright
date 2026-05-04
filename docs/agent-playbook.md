@@ -35,6 +35,29 @@ For machine-readable errors:
 go run ./cmd/mw validate --json examples/<file>.mw.json
 ```
 
+## Bundle hygiene loop (before handing off)
+
+For any new/edited factory bundle, run:
+
+```bash
+mw validate <blueprint-or-factory>
+mw lint --json <bundle-or-artifact>
+mw doctor <factory-or-dir>
+mw normalize --check <blueprint-or-factory>
+```
+
+If normalize check fails, rewrite canonical JSON:
+
+```bash
+mw normalize --write <artifact.json>
+```
+
+## Capability intent conventions
+
+- Use `agent.review` for analysis/review output (read-oriented behavior).
+- Use `agent.code` for steps that are intended to modify local workspace files.
+- If a bundle accepts an input field, reference it in the workflow or output (avoid dead input fields).
+
 ## Artifact conventions
 
 - Canonical protocol artifacts are JSON.
