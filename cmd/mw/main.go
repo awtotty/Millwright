@@ -71,35 +71,40 @@ func run(args []string) error {
 		options := runner.RunOptions{}
 		providerFiles := []string{}
 		providerDirs := []string{}
+		verbose := false
 		for len(runArgs) > 0 && len(runArgs[0]) > 0 && runArgs[0][0] == '-' {
 			switch runArgs[0] {
 			case "--input":
 				if len(runArgs) < 2 {
-					return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>")
+					return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--verbose] <blueprint-or-factory-or-dir>")
 				}
 				options.InputJSON = runArgs[1]
 				runArgs = runArgs[2:]
 				continue
 			case "--provider":
 				if len(runArgs) < 2 {
-					return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>")
+					return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--verbose] <blueprint-or-factory-or-dir>")
 				}
 				providerFiles = append(providerFiles, runArgs[1])
 				runArgs = runArgs[2:]
 				continue
 			case "--providers-dir":
 				if len(runArgs) < 2 {
-					return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>")
+					return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--verbose] <blueprint-or-factory-or-dir>")
 				}
 				providerDirs = append(providerDirs, runArgs[1])
 				runArgs = runArgs[2:]
+				continue
+			case "--verbose":
+				verbose = true
+				runArgs = runArgs[1:]
 				continue
 			default:
 				return fmt.Errorf("unknown run flag %q", runArgs[0])
 			}
 		}
 		if len(runArgs) != 1 {
-			return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>")
+			return fmt.Errorf("usage: mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--verbose] <blueprint-or-factory-or-dir>")
 		}
 		target, err := resolveRunTarget(runArgs[0])
 		if err != nil {
@@ -123,7 +128,11 @@ func run(args []string) error {
 				return err
 			}
 		}
-		options.StepFunc = runner.StepLogger(os.Stderr)
+		if verbose {
+			options.StepFunc = runner.VerboseStepLogger(os.Stderr)
+		} else {
+			options.StepFunc = runner.StepLogger(os.Stderr)
+		}
 		result, err := localRunner.RunFile(target, options)
 		if err != nil {
 			return err
@@ -256,7 +265,7 @@ Usage:
   mw validate [--json] <artifact>
   mw normalize [--check|--write] [--json] <artifact>
   mw inspect [--json] <artifact>
-  mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>
+  mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--verbose] <blueprint-or-factory-or-dir>
     (if --input is omitted, mw loads input.json or input.sample.json next to the artifact when present)
   mw schema <Blueprint|Factory|Provider|Run|shared>
   mw doctor <factory-or-dir>
@@ -273,7 +282,7 @@ Examples:
   mw run examples/hello-shell/blueprint.mw.json
   mw run --input '{"name":"millwright"}' examples/hello-input/blueprint.mw.json
   mw run examples/command-provider-echo/factory.mw.json
-  mw run examples/hello-shell
+  mw run --verbose examples/hello-shell
   mw doctor examples/command-provider-echo
   mw lint /workspace/.millwright/bundles/pr-review-sweep
   mw schema Blueprint`)

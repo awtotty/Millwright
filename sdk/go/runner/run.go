@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -466,6 +467,15 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 		return err
 	}
 	stepStartTime := time.Now()
+	tracePath := filepath.Join(stepDir, "trace.log")
+	_ = os.WriteFile(tracePath, []byte(""), 0644)
+	appendStepTrace(stepDir, "STEP_START", map[string]interface{}{
+		"step_id":    stepID,
+		"uses":       uses,
+		"run_dir":    runDir,
+		"step_dir":   stepDir,
+		"started_at": stepStartTime.UTC().Format(time.RFC3339),
+	})
 	stepStatus := map[string]interface{}{
 		"phase":      "running",
 		"started_at": stepStartTime.UTC().Format(time.RFC3339),
@@ -480,6 +490,7 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 	}
 	provider, binding, err := registry.Resolve(uses, bindings)
 	if err != nil {
+		appendStepTrace(stepDir, "PROVIDER_RESOLVE_FAILED", map[string]interface{}{"error": err.Error()})
 		stepStatus["phase"] = "failed"
 		stepStatus["completed_at"] = time.Now().UTC().Format(time.RFC3339)
 		stepStatus["error"] = providerError(err)
@@ -491,13 +502,30 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 	}
 
 	with, _ := step["with"].(map[string]interface{})
+	_ = writeJSONFile(filepath.Join(stepDir, "input.resolved.json"), with)
 	maxAttempts, delay := parseStepRetry(step)
+	appendStepTrace(stepDir, "PROVIDER_RESOLVED", map[string]interface{}{"provider": provider.Name(), "max_attempts": maxAttempts, "delay_ms": int(delay / time.Millisecond)})
+	if stepFunc != nil {
+		stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "provider_resolved", Provider: provider.Name(), Reason: fmt.Sprintf("max_attempts=%d delay_ms=%d", maxAttempts, int(delay/time.Millisecond))})
+	}
 	var result ProviderResult
 	var invokeErr error
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		appendStepTrace(stepDir, "ATTEMPT_START", map[string]interface{}{"attempt": attempt, "at": time.Now().UTC().Format(time.RFC3339)})
+		if stepFunc != nil {
+			stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "attempt_start", Provider: provider.Name(), Reason: fmt.Sprintf("attempt=%d", attempt)})
+		}
 		result, invokeErr = provider.Invoke(ProviderContext{Capability: uses, StepID: stepID, RunDir: runDir, StepDir: stepDir, FactoryVars: factoryVars, ProviderConfig: binding.Config}, with)
 		if invokeErr == nil {
+			appendStepTrace(stepDir, "ATTEMPT_OK", map[string]interface{}{"attempt": attempt})
+			if stepFunc != nil {
+				stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "attempt_ok", Provider: provider.Name(), Reason: fmt.Sprintf("attempt=%d", attempt)})
+			}
 			break
+		}
+		appendStepTrace(stepDir, "ATTEMPT_FAILED", map[string]interface{}{"attempt": attempt, "error": invokeErr.Error()})
+		if stepFunc != nil {
+			stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "attempt_failed", Provider: provider.Name(), Reason: fmt.Sprintf("attempt=%d", attempt), Error: invokeErr.Error()})
 		}
 		if attempt < maxAttempts && delay > 0 {
 			time.Sleep(delay)
@@ -517,6 +545,7 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 	stepStatus["artifacts"] = result.Artifacts
 	stepStatus["completed_at"] = time.Now().UTC().Format(time.RFC3339)
 	if invokeErr != nil {
+		appendStepTrace(stepDir, "STEP_FAILED", map[string]interface{}{"provider": provider.Name(), "error": invokeErr.Error(), "completed_at": time.Now().UTC().Format(time.RFC3339)})
 		stepStatus["phase"] = "failed"
 		stepStatus["error"] = providerInvokeError(uses, invokeErr, result.Outputs)
 		_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.failed", "step_id": stepID, "error": stepStatus["error"], "time": time.Now().UTC().Format(time.RFC3339)})
@@ -525,12 +554,45 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 		}
 		return invokeErr
 	}
+	appendStepTrace(stepDir, "STEP_SUCCEEDED", map[string]interface{}{"provider": provider.Name(), "completed_at": time.Now().UTC().Format(time.RFC3339), "output_keys": sortedMapKeys(result.Outputs), "artifact_keys": sortedMapKeys(result.Artifacts)})
 	stepStatus["phase"] = "succeeded"
 	stepStatus["error"] = nil
 	if stepFunc != nil {
 		stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "succeeded", Provider: provider.Name(), Duration: time.Since(stepStartTime), Outputs: result.Outputs})
 	}
 	return appendEvent(eventsPath, map[string]interface{}{"type": "step.completed", "step_id": stepID, "outputs": result.Outputs, "time": time.Now().UTC().Format(time.RFC3339)})
+}
+
+func appendStepTrace(stepDir, phase string, details map[string]interface{}) {
+	entry := map[string]interface{}{
+		"phase": phase,
+		"time":  time.Now().UTC().Format(time.RFC3339),
+	}
+	for k, v := range details {
+		entry[k] = v
+	}
+	line, err := json.Marshal(entry)
+	if err != nil {
+		return
+	}
+	f, err := os.OpenFile(filepath.Join(stepDir, "trace.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	_, _ = f.Write(append(line, '\n'))
+}
+
+func sortedMapKeys(m map[string]interface{}) []string {
+	if len(m) == 0 {
+		return []string{}
+	}
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 func parseStepRetry(step map[string]interface{}) (int, time.Duration) {

@@ -80,7 +80,7 @@ mw schema shared
 Create and execute a local run from a blueprint file, factory file, or example bundle directory.
 
 ```bash
-mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] <blueprint-or-factory-or-dir>
+mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--verbose] <blueprint-or-factory-or-dir>
 ```
 
 ### Input
@@ -111,7 +111,9 @@ If `<blueprint-or-factory-or-dir>` is a directory, `mw run` resolves `factory.mw
 
 ### Step progress
 
-Step progress is printed to stderr during execution:
+Step progress is printed to stderr during execution.
+Use `--verbose` for provider-resolution and attempt-level trace lines in real time.
+
 
 ```text
   RUN   candidate github.pr.review_candidate
@@ -158,9 +160,11 @@ Each run creates a directory:
   output.json       materialized output
   events.jsonl      append-only event log
   steps/<step-id>/
-    output.json     step outputs
-    logs.txt        provider logs
-  artifacts/        run artifacts
+    input.resolved.json   resolved step input passed to provider
+    output.json           step outputs
+    logs.txt              provider logs (human-facing)
+    trace.log             structured step lifecycle trace (attempts, provider resolution, completion)
+  artifacts/              run artifacts
 ```
 
 ### Error messages
