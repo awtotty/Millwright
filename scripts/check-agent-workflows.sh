@@ -13,8 +13,8 @@ go build -o ./bin/mw ./cmd/mw
 paths=("$@")
 if [ ${#paths[@]} -eq 0 ]; then
   paths=("examples")
-  if [ -d "/workspace/.millwright" ]; then
-    paths+=("/workspace/.millwright")
+  if [ -d "/workspace/.millwright/bundles" ]; then
+    paths+=("/workspace/.millwright/bundles")
   fi
 fi
 

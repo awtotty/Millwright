@@ -143,6 +143,15 @@ Outcome:
 
 ## v0.6 — TypeScript SDK
 
+Additional platform packaging work:
+
+- Migrate local files to common system paths (program files, shared docs/assets, and runtime-state defaults) so installed `mw` binaries use conventional OS locations instead of repo-local layout.
+- Define install-time path conventions for Linux/macOS (and later Windows) with clear separation between:
+  - executable location
+  - shared protocol/docs/examples assets
+  - user-local writable runtime data (runs/logs/cache)
+
+
 Focus: validate cross-language SDK direction and improve application integration. Built against `protocol/schemas/` and verified against `protocol/conformance/`.
 
 Potential work:

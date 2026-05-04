@@ -33,7 +33,7 @@ Expected behavior:
 
 Use:
 
-- `/workspace/.millwright/local-feature-fix-loop/`
+- `/workspace/.millwright/bundles/local-feature-fix-loop/`
 
 Expected behavior:
 
@@ -46,8 +46,8 @@ Expected behavior:
 
 Use:
 
-- `/workspace/.millwright/pr-review-sweep/`
-- `/workspace/.millwright/sentry-critical-to-pr/`
+- `/workspace/.millwright/bundles/pr-review-sweep/`
+- `/workspace/.millwright/bundles/sentry-critical-to-pr/`
 
 These are operational bundles and should remain conservative by default (dry/run-safe settings unless explicitly enabled).
 

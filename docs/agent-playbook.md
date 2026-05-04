@@ -124,7 +124,7 @@ MW_STRICT_LINT=true ./scripts/check-agent-workflows.sh
 You can also pass explicit directories:
 
 ```bash
-./scripts/check-agent-workflows.sh examples /workspace/.millwright
+./scripts/check-agent-workflows.sh examples /workspace/.millwright/bundles
 ```
 
 ## Current executable dogfood examples

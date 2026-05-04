@@ -275,6 +275,6 @@ Examples:
   mw run examples/command-provider-echo/factory.mw.json
   mw run examples/hello-shell
   mw doctor examples/command-provider-echo
-  mw lint /workspace/.millwright/pr-review-sweep
+  mw lint /workspace/.millwright/bundles/pr-review-sweep
   mw schema Blueprint`)
 }
