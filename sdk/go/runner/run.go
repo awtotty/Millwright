@@ -21,6 +21,7 @@ type RunOptions struct {
 	RunsRoot  string
 	Now       time.Time
 	NoExecute bool
+	Verbose   bool
 	StepFunc  StepFunc
 }
 
@@ -168,7 +169,7 @@ func createRunWithRegistry(artifactPath string, options RunOptions, registry Pro
 	bindings := providerBindings(factory)
 	factoryVars := extractFactoryVars(factory)
 	policy := extractRunPolicy(factory)
-	if err := executeRun(blueprint, run, runDir, runPath, eventsPath, bindings, registry, factoryVars, policy, options.StepFunc); err != nil {
+	if err := executeRun(blueprint, run, runDir, runPath, eventsPath, bindings, registry, factoryVars, policy, options.StepFunc, options.Verbose); err != nil {
 		result.Phase = "failed"
 		return result, err
 	}
@@ -351,7 +352,7 @@ func writeJSONFile(path string, value interface{}) error {
 	return os.WriteFile(path, append(data, '\n'), 0644)
 }
 
-func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, policy RunPolicy, stepFunc StepFunc) error {
+func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, policy RunPolicy, stepFunc StepFunc, verbose bool) error {
 	status := run["status"].(map[string]interface{})
 	status["phase"] = "running"
 	status["started_at"] = time.Now().UTC().Format(time.RFC3339)
@@ -368,7 +369,7 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 	}
 	for _, scheduledStep := range scheduled {
 		step := scheduledStep.Step
-		if err := executeStep(step, run, runDir, eventsPath, bindings, registry, factoryVars, policy, stepFunc); err != nil {
+		if err := executeStep(step, run, runDir, eventsPath, bindings, registry, factoryVars, policy, stepFunc, verbose); err != nil {
 			status["phase"] = "failed"
 			status["completed_at"] = time.Now().UTC().Format(time.RFC3339)
 			status["error"] = map[string]interface{}{
@@ -410,7 +411,7 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 	return writeJSONFile(runPath, run)
 }
 
-func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, policy RunPolicy, stepFunc StepFunc) error {
+func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, policy RunPolicy, stepFunc StepFunc, verbose bool) error {
 	stepID := millwright.StepString(step, "id")
 	steps := run["status"].(map[string]interface{})["steps"].(map[string]interface{})
 	if condition, _ := step["if"].(string); strings.TrimSpace(condition) != "" {
@@ -436,7 +437,7 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 		}
 	}
 	if _, ok := step["for_each"]; ok {
-		return executeForEachStep(step, run, runDir, eventsPath, bindings, registry, factoryVars, policy, stepFunc)
+		return executeForEachStep(step, run, runDir, eventsPath, bindings, registry, factoryVars, policy, stepFunc, verbose)
 	}
 
 	stepDir := filepath.Join(runDir, "steps", stepID)
@@ -515,7 +516,8 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 		if stepFunc != nil {
 			stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "attempt_start", Provider: provider.Name(), Reason: fmt.Sprintf("attempt=%d", attempt)})
 		}
-		result, invokeErr = provider.Invoke(ProviderContext{Capability: uses, StepID: stepID, RunDir: runDir, StepDir: stepDir, FactoryVars: factoryVars, ProviderConfig: binding.Config}, with)
+		result, invokeErr = provider.Invoke(ProviderContext{Capability: uses, StepID: stepID, RunDir: runDir, StepDir: stepDir, FactoryVars: factoryVars, ProviderConfig: binding.Config, Verbose: verbose}, with)
+		persistAttempt(stepDir, attempt, result, invokeErr, verbose)
 		if invokeErr == nil {
 			appendStepTrace(stepDir, "ATTEMPT_OK", map[string]interface{}{"attempt": attempt})
 			if stepFunc != nil {
@@ -561,6 +563,22 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 		stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "succeeded", Provider: provider.Name(), Duration: time.Since(stepStartTime), Outputs: result.Outputs})
 	}
 	return appendEvent(eventsPath, map[string]interface{}{"type": "step.completed", "step_id": stepID, "outputs": result.Outputs, "time": time.Now().UTC().Format(time.RFC3339)})
+}
+
+func persistAttempt(stepDir string, attempt int, result ProviderResult, invokeErr error, verbose bool) {
+	if !verbose {
+		return
+	}
+	attemptDir := filepath.Join(stepDir, "attempts", fmt.Sprintf("%02d", attempt))
+	_ = os.MkdirAll(attemptDir, 0755)
+	_ = writeJSONFile(filepath.Join(attemptDir, "provider_outputs.json"), result.Outputs)
+	_ = writeJSONFile(filepath.Join(attemptDir, "provider_artifacts.json"), result.Artifacts)
+	_ = os.WriteFile(filepath.Join(attemptDir, "provider_logs.txt"), []byte(result.Logs), 0644)
+	errMsg := ""
+	if invokeErr != nil {
+		errMsg = invokeErr.Error()
+	}
+	_ = writeJSONFile(filepath.Join(attemptDir, "attempt_meta.json"), map[string]interface{}{"attempt": attempt, "error": errMsg})
 }
 
 func appendStepTrace(stepDir, phase string, details map[string]interface{}) {
@@ -740,7 +758,7 @@ func validateRunOutput(blueprint map[string]interface{}, output map[string]inter
 	return nil
 }
 
-func executeForEachStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, policy RunPolicy, stepFunc StepFunc) error {
+func executeForEachStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, policy RunPolicy, stepFunc StepFunc, verbose bool) error {
 	stepID := millwright.StepString(step, "id")
 	alias, _ := step["as"].(string)
 	if strings.TrimSpace(alias) == "" {
@@ -774,7 +792,7 @@ func executeForEachStep(step, run map[string]interface{}, runDir, eventsPath str
 				}
 				childCopy["with"] = interpolated
 			}
-			if err := executeStep(childCopy, run, runDir, eventsPath, bindings, registry, factoryVars, policy, stepFunc); err != nil {
+			if err := executeStep(childCopy, run, runDir, eventsPath, bindings, registry, factoryVars, policy, stepFunc, verbose); err != nil {
 				return err
 			}
 		}

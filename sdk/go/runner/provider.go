@@ -23,6 +23,7 @@ type ProviderContext struct {
 	StepDir        string
 	FactoryVars    map[string]interface{}
 	ProviderConfig map[string]interface{}
+	Verbose        bool
 }
 
 type ProviderResult struct {

@@ -210,6 +210,9 @@ func (p *CommandProvider) Invoke(ctx ProviderContext, input map[string]interface
 		addCommandProviderDiagnostics(ctx, &result, stdout.String(), stderr.String())
 		return result, fmt.Errorf("command provider %s for capability %s failed: %w", p.name, ctx.Capability, err)
 	}
+	if ctx.Verbose {
+		addCommandProviderDiagnostics(ctx, &result, stdout.String(), stderr.String())
+	}
 	return result, nil
 }
 

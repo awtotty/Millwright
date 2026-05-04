@@ -113,6 +113,7 @@ If `<blueprint-or-factory-or-dir>` is a directory, `mw run` resolves `factory.mw
 
 Step progress is printed to stderr during execution.
 Use `--verbose` for provider-resolution and attempt-level trace lines in real time.
+With `--verbose`, step directories also include per-attempt diagnostics under `attempts/<nn>/`.
 
 
 ```text
@@ -164,6 +165,11 @@ Each run creates a directory:
     output.json           step outputs
     logs.txt              provider logs (human-facing)
     trace.log             structured step lifecycle trace (attempts, provider resolution, completion)
+    attempts/<nn>/        verbose per-attempt diagnostics
+      attempt_meta.json
+      provider_outputs.json
+      provider_artifacts.json
+      provider_logs.txt
   artifacts/              run artifacts
 ```
 

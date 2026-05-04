@@ -128,6 +128,7 @@ func run(args []string) error {
 				return err
 			}
 		}
+		options.Verbose = verbose
 		if verbose {
 			options.StepFunc = runner.VerboseStepLogger(os.Stderr)
 		} else {
