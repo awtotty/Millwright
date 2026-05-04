@@ -30,7 +30,7 @@ mw.blueprint.json   canonical reusable workflow definition
 mw.factory.json     canonical environment/deployment binding
 mw.blueprint.yaml   optional human-friendly blueprint projection
 mw.factory.yaml     optional human-friendly factory projection
-.mw/runs/...        execution state, logs, artifacts
+.millwright/runs/...        execution state, logs, artifacts
 ```
 
 ## D002 — `mw run` supports both blueprints and factories

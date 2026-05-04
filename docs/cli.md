@@ -132,7 +132,7 @@ Steps that fail show the error:
 The final result is printed to stdout:
 
 ```text
-run succeeded: .mw/runs/run_20260430_210842_hello-output
+run succeeded: .millwright/runs/run_20260430_210842_hello-output
   output:
   {
     "message": "hello"
@@ -142,7 +142,7 @@ run succeeded: .mw/runs/run_20260430_210842_hello-output
 Failed runs show the phase and run directory:
 
 ```text
-run failed: .mw/runs/run_20260430_210842_hello-output
+run failed: .millwright/runs/run_20260430_210842_hello-output
 ```
 
 With `NoExecute` (SDK only), the run is created but not executed — useful for dry-run inspection.
@@ -152,7 +152,7 @@ With `NoExecute` (SDK only), the run is created but not executed — useful for 
 Each run creates a directory:
 
 ```text
-.mw/runs/<run-id>/
+.millwright/runs/<run-id>/
   run.json          run record (spec + status)
   invocation.json   invocation metadata
   output.json       materialized output

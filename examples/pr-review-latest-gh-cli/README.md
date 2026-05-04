@@ -89,7 +89,7 @@ go run ./cmd/mw run \
 Inspect structured output and logs:
 
 ```bash
-run=$(find .mw/runs -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
+run=$(find .millwright/runs -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
 cat "$run/output.json"
 cat "$run/steps/candidate/output.json"
 cat "$run/steps/draft_review/output.json"

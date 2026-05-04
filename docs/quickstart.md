@@ -77,7 +77,7 @@ go run ./cmd/mw run examples/hello-shell
 Inspect latest run:
 
 ```bash
-run=$(find .mw/runs -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
+run=$(find .millwright/runs -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
 cat "$run/run.json"
 cat "$run/events.jsonl"
 cat "$run/steps/hello/logs.txt"

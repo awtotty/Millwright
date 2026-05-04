@@ -19,7 +19,7 @@ The rename from `orc` to **millwright** is complete.
 
 - Use **`millwright`** in prose, docs, and protocol references.
 - Use **`mw`** for command-line usage and short examples.
-- Runtime output is stored under `.mw/runs/...`.
+- Runtime output is stored under `.millwright/runs/...`.
 - Local shell provider exports `MW_RUN_DIR`, `MW_STEP_DIR`, and `MW_VAR_*`.
 
 ## Rationale

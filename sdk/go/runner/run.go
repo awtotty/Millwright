@@ -91,7 +91,7 @@ func createRunWithRegistry(artifactPath string, options RunOptions, registry Pro
 
 	runsRoot := options.RunsRoot
 	if runsRoot == "" {
-		runsRoot = filepath.Join(".mw", "runs")
+		runsRoot = filepath.Join(".millwright", "runs")
 	}
 	runDir := filepath.Join(runsRoot, runID)
 	if err := os.MkdirAll(filepath.Join(runDir, "steps"), 0755); err != nil {

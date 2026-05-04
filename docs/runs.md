@@ -222,7 +222,7 @@ Errors should be stable and machine-actionable so agents can repair or explain f
 Local runtime recommendation:
 
 ```text
-.mw/runs/<run-id>/
+.millwright/runs/<run-id>/
   invocation.json
   run.json
   output.json

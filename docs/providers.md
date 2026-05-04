@@ -181,8 +181,8 @@ When invoked, the runner sends a JSON request to the provider command on stdin:
 {
   "capability": "agent.review",
   "step_id": "draft_review",
-  "run_dir": ".mw/runs/...",
-  "step_dir": ".mw/runs/.../steps/draft_review",
+  "run_dir": ".millwright/runs/...",
+  "step_dir": ".millwright/runs/.../steps/draft_review",
   "provider_config": {},
   "factory_vars": {},
   "input": {}

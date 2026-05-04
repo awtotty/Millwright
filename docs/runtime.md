@@ -27,7 +27,7 @@ It is intentionally not a distributed production workflow platform. Hosted sched
 Start with:
 
 - single-process CLI runtime
-- filesystem state under `.mw/runs/<run-id>/`
+- filesystem state under `.millwright/runs/<run-id>/`
 - CLI-created invocations with input payloads
 - sequential execution plus explicit `needs`
 - shell provider
@@ -38,7 +38,7 @@ Start with:
 Example run layout:
 
 ```text
-.mw/runs/2026-04-28T19-30-00Z_issue-to-pr/
+.millwright/runs/2026-04-28T19-30-00Z_issue-to-pr/
   invocation.json
   run.json
   output.json
