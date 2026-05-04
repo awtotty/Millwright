@@ -110,21 +110,21 @@ mw doctor
 
 ## Install locally
 
-Install or update the `mw` command from this checkout:
+Install or update the `millwright` command (with `mw` alias) from this checkout:
 
 ```bash
 ./install.sh
 mw validate ./examples/hello-shell/blueprint.mw.json
 ```
 
-By default this installs to `$HOME/.local/bin/mw`. Override with an argument or `MW_INSTALL_DIR`:
+By default this installs to `$HOME/.local/bin/millwright` and creates `$HOME/.local/bin/mw` as an alias. Override with an argument or `MW_INSTALL_DIR`:
 
 ```bash
 ./install.sh /usr/local/bin
 MW_INSTALL_DIR=/usr/local/bin ./install.sh
 ```
 
-Uninstall removes only the installed `mw` binary:
+Uninstall removes both installed binaries (`millwright` and `mw` alias):
 
 ```bash
 ./uninstall.sh
