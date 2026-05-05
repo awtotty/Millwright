@@ -51,7 +51,7 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`docs/conditionals.md`](docs/conditionals.md) — minimal step-level conditional execution
 - [`docs/providers.md`](docs/providers.md) — provider contracts, naming, safety boundaries, and implementation guidance
 - [`docs/skills.md`](docs/skills.md) — skill references for agent capabilities and future skill artifacts
-- [`docs/runtime.md`](docs/runtime.md) — reference local runner model and scope boundary
+- [`docs/runtime.md`](docs/runtime.md) — Temporal-backed local runtime model and scope boundary
 - [`docs/bootstrap.md`](docs/bootstrap.md) — bootstrapping factories onto existing workflow systems
 - [`docs/implementation.md`](docs/implementation.md) — initial Go implementation direction while preserving language-neutral protocol
 - [`docs/sdk-go.md`](docs/sdk-go.md) — Go SDK embedding and provider examples
@@ -117,17 +117,29 @@ Install or update the `millwright` command (with `mw` alias) from this checkout:
 mw validate ./examples/hello-shell/blueprint.mw.json
 ```
 
-By default this installs to `$HOME/.local/bin/millwright` and creates `$HOME/.local/bin/mw` as an alias. Override with an argument or `MW_INSTALL_DIR`:
+Because Temporal is the default runtime for `mw run`, the installer also installs the Temporal CLI runtime dependency when `temporal` is not already on PATH. Skip that with `--no-temporal`:
+
+```bash
+./install.sh --no-temporal
+```
+
+By default this installs Millwright to `$HOME/.local/bin/millwright` and creates `$HOME/.local/bin/mw` as an alias. Override with an argument or `MW_INSTALL_DIR`:
 
 ```bash
 ./install.sh /usr/local/bin
 MW_INSTALL_DIR=/usr/local/bin ./install.sh
 ```
 
-Uninstall removes both installed binaries (`millwright` and `mw` alias):
+Uninstall removes both installed binaries (`millwright` and `mw` alias). It does not remove Temporal by default because Temporal may be shared with other tools:
 
 ```bash
 ./uninstall.sh
+```
+
+Remove the user-local Temporal CLI install too with:
+
+```bash
+./uninstall.sh --temporal
 ```
 
 To update, pull a newer checkout and run install again:
@@ -152,4 +164,4 @@ go test ./...
 
 ## Status
 
-Prototype phase with a schema-first protocol, an initial Go SDK, a thin CLI/local runner, and a working provider-based PR review dogfood factory.
+Prototype phase with a schema-first protocol, an initial Go SDK, a thin CLI, a Temporal-backed local runtime adapter, and working provider-based dogfood factories.

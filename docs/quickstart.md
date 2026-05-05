@@ -129,7 +129,7 @@ Verify package shape:
 
 ## Current limitations
 
-The Go implementation includes a standalone local runner for trusted machines. It is useful for local factories, but it is not a distributed production workflow platform.
+The Go implementation uses Temporal as the default local runtime for trusted machines. `install.sh` installs the Temporal CLI dependency by default, and for local addresses `mw run` auto-starts the Temporal dev server and worker when needed.
 
 Currently implemented:
 
