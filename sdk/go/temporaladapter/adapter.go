@@ -3,6 +3,10 @@ package temporaladapter
 import (
 	"context"
 	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"strings"
 	"time"
 
 	"github.com/millwright-run/millwright/sdk/go/runner"
@@ -83,6 +87,97 @@ func RunWorker(ctx context.Context, cfg Config) error {
 	defer w.Stop()
 	<-ctx.Done()
 	return nil
+}
+
+func RunLocal(ctx context.Context, cfg Config, req RunRequest) (RunResult, error) {
+	cleanup, err := EnsureLocalRuntime(ctx, cfg)
+	if err != nil {
+		return RunResult{}, err
+	}
+	defer cleanup()
+	return Run(ctx, cfg, req)
+}
+
+func EnsureLocalRuntime(ctx context.Context, cfg Config) (func(), error) {
+	cleanupFns := []func(){}
+	cleanup := func() {
+		for i := len(cleanupFns) - 1; i >= 0; i-- {
+			cleanupFns[i]()
+		}
+	}
+	if !temporalPortReachable(cfg.Address) {
+		if !isLocalAddress(cfg.Address) {
+			return cleanup, fmt.Errorf("temporal server is not reachable at %s", cfg.Address)
+		}
+		serverCtx, cancelServer := context.WithCancel(ctx)
+		cmd := exec.CommandContext(serverCtx, "temporal", "server", "start-dev")
+		cmd.Stdout = os.Stderr
+		cmd.Stderr = os.Stderr
+		if err := cmd.Start(); err != nil {
+			cancelServer()
+			return cleanup, fmt.Errorf("start temporal dev server: %w", err)
+		}
+		cleanupFns = append(cleanupFns, func() {
+			cancelServer()
+			_ = cmd.Wait()
+		})
+		if err := waitForTemporalPort(ctx, cfg.Address, 45*time.Second); err != nil {
+			cleanup()
+			return func() {}, err
+		}
+	}
+	workerCtx, cancelWorker := context.WithCancel(ctx)
+	workerErr := make(chan error, 1)
+	go func() {
+		workerErr <- RunWorker(workerCtx, cfg)
+	}()
+	cleanupFns = append(cleanupFns, cancelWorker)
+	select {
+	case err := <-workerErr:
+		cleanup()
+		if err == nil {
+			err = fmt.Errorf("temporal worker exited before run started")
+		}
+		return func() {}, err
+	case <-time.After(750 * time.Millisecond):
+		return cleanup, nil
+	case <-ctx.Done():
+		cleanup()
+		return func() {}, ctx.Err()
+	}
+}
+
+func temporalPortReachable(address string) bool {
+	conn, err := net.DialTimeout("tcp", address, 750*time.Millisecond)
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
+}
+
+func waitForTemporalPort(ctx context.Context, address string, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if temporalPortReachable(address) {
+			return nil
+		}
+		select {
+		case <-time.After(500 * time.Millisecond):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return fmt.Errorf("temporal dev server did not become reachable at %s within %s", address, timeout)
+}
+
+func isLocalAddress(address string) bool {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		host = address
+	}
+	host = strings.Trim(strings.ToLower(host), "[]")
+	return host == "" || host == "localhost" || host == "127.0.0.1" || host == "::1"
 }
 
 func Run(ctx context.Context, cfg Config, req RunRequest) (RunResult, error) {

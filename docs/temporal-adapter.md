@@ -133,7 +133,7 @@ Temporal-specific runtime config lives in `Factory.spec.runtime`:
 
 CLI flags override factory runtime values. Missing values use CLI defaults.
 
-For the first implementation, `mw temporal run` may run any valid Factory/Blueprint target even if `runtime.target` is `local`. `mw run` dispatches to Temporal when `runtime.target` is `temporal`; otherwise it uses the local Go runner fallback. A future dogfood pass may make Temporal the default when no explicit local target is set.
+For the first implementation, `mw temporal run` may run any valid Factory/Blueprint target even if `runtime.target` is `local`. `mw run` dispatches to Temporal when `runtime.target` is `temporal`; otherwise it uses the local Go runner fallback. For local Temporal addresses, `mw run` auto-starts `temporal server start-dev` and an in-process Millwright worker when needed. A future dogfood pass may make Temporal the default when no explicit local target is set.
 
 ## Execution model v1
 

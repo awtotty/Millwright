@@ -107,7 +107,8 @@ mw run --providers-dir ./providers factory.mw.json
 
 Factory-local providers are discovered automatically from a `providers/` directory next to the artifact being run. Explicit flags override auto-discovered providers.
 
-Temporal factories can set runtime connection defaults in `spec.runtime`:
+Temporal factories can set runtime connection defaults in `spec.runtime`. For local addresses, `mw run` auto-starts `temporal server start-dev` and a Millwright worker when needed, so a separate worker process is optional for local development.
+
 
 ```json
 {

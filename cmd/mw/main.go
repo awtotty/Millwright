@@ -394,7 +394,7 @@ func runTemporalRequest(target, blueprintPath string, blueprint, factory map[str
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 24*time.Hour)
 	defer cancel()
-	return temporaladapter.Run(ctx, cfg, req)
+	return temporaladapter.RunLocal(ctx, cfg, req)
 }
 
 func printRunResult(runDir, phase string, output map[string]interface{}) {
