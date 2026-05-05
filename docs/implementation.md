@@ -43,8 +43,8 @@ Each SDK should be self-contained for its ecosystem. TypeScript users should not
 ```text
 go.mod                    module path: github.com/millwright-run/millwright
 sdk/go/                   Go artifact SDK: load, validate, normalize, inspect
-sdk/go/runner/            temporary shared execution/reference helpers
-sdk/go/temporaladapter/   Go Temporal adapter used by mw run
+sdk/go/execution/            temporary shared execution/reference helpers
+sdk/go/adapters/temporal/   Go Temporal adapter used by mw run
 cmd/mw/main.go            Reference CLI
 ```
 

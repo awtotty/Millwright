@@ -13,7 +13,9 @@
 //	normalized := millwright.NormalizeArtifact(artifact)
 //	inspection, err := millwright.InspectArtifact(normalized)
 //
-// In-process execution of blueprints and factories is provided by the runner
-// sub-package: github.com/millwright-run/millwright/sdk/go/runner. Embedders
-// that only need to read or validate artifacts do not need to import runner.
+// Go execution/reference helpers are provided by
+// github.com/millwright-run/millwright/sdk/go/execution. The default local
+// runtime adapter is Temporal under
+// github.com/millwright-run/millwright/sdk/go/adapters/temporal. Embedders
+// that only need artifact APIs do not need to import those packages.
 package millwright

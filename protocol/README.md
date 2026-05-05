@@ -35,7 +35,7 @@ An SDK MAY provide:
 - builders/typed constructors for artifacts
 - bootstrap/adapter generation for host systems
 
-Each SDK should be self-contained for its ecosystem. The Go SDK currently includes shared execution/reference helpers under `sdk/go/runner/` and a Temporal adapter under `sdk/go/temporaladapter/`; these are planned to move to `sdk/go/execution/` and `sdk/go/adapters/temporal/`.
+Each SDK should be self-contained for its ecosystem. The Go SDK currently includes shared execution/reference helpers under `sdk/go/execution/` and a Temporal adapter under `sdk/go/adapters/temporal/`; these are planned to move to `sdk/go/execution/` and `sdk/go/adapters/temporal/`.
 
 ## Conformance
 

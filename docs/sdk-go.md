@@ -6,7 +6,7 @@ Import paths:
 
 ```go
 import millwright "github.com/millwright-run/millwright/sdk/go"
-import "github.com/millwright-run/millwright/sdk/go/temporaladapter" // planned: sdk/go/adapters/temporal
+import temporal "github.com/millwright-run/millwright/sdk/go/adapters/temporal"
 ```
 
 ## Artifact APIs
@@ -28,8 +28,8 @@ Local execution should use the Temporal adapter. `mw run` does this automaticall
 Programmatic use:
 
 ```go
-cfg := temporaladapter.DefaultConfig()
-result, err := temporaladapter.RunLocal(ctx, cfg, temporaladapter.RunRequest{
+cfg := temporal.DefaultConfig()
+result, err := temporal.RunLocal(ctx, cfg, temporal.RunRequest{
     ArtifactPath: "factory.mw.json",
     BlueprintPath: "blueprint.mw.json",
     Blueprint: blueprint,
@@ -42,7 +42,7 @@ In most integrations, prefer invoking the CLI or embedding the Temporal adapter 
 
 ## Shared execution helpers
 
-The `sdk/go/runner` package currently contains shared execution helpers used by the Temporal adapter and conformance tests. It is planned to move to `sdk/go/execution`:
+The `sdk/go/execution` package contains shared execution helpers used by the Temporal adapter and conformance tests:
 
 - scheduling
 - expression interpolation

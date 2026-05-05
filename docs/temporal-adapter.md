@@ -54,8 +54,8 @@ Current Go implementation:
 ```text
 cmd/mw
   -> sdk/go artifact loading/normalization/validation
-  -> sdk/go/temporaladapter workflow/client/worker
-  -> sdk/go/runner shared execution/reference helpers
+  -> sdk/go/adapters/temporal workflow/client/worker
+  -> sdk/go/execution shared execution/reference helpers
 ```
 
 Planned package restructure:

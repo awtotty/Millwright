@@ -5,4 +5,4 @@
 // conformance tests, but local product execution now goes through the Temporal
 // adapter. New runtime behavior should be implemented as adapters rather than
 // by expanding this package into a custom workflow engine.
-package runner
+package execution

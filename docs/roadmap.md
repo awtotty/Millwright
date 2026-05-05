@@ -38,7 +38,7 @@ Focus: make the basic model concrete and dogfoodable.
 - Optional YAML projection support.
 - Go SDK package `sdk/go/`.
 - Thin Go CLI wrapper `cmd/mw/`.
-- Local runner sub-package `sdk/go/runner/`:
+- Local runner sub-package `sdk/go/execution/`:
   - local run directory layout
   - invocation/run/output records
   - events/logs
@@ -105,7 +105,7 @@ Completed so far:
 - `protocol/conformance/README.md` added and updated.
 - Execution fixture format established under `protocol/conformance/execution/fixtures/*` with language-neutral `expected.json` assertions (`expect_success`, `expected_step_ids`, `run_error_code`, `step_error_codes`).
 - Go SDK conformance test (`sdk/go/conformance_test.go`) added and now asserts expected validation error codes.
-- Go runner execution conformance test (`sdk/go/runner/conformance_execution_test.go`) now consumes shared execution fixtures.
+- Go runner execution conformance test (`sdk/go/execution/conformance_execution_test.go`) now consumes shared execution fixtures.
 
 v0.4 delivered:
 
@@ -155,20 +155,21 @@ Delivered:
 
 Remaining:
 
-- Run existing execution conformance fixtures through the Temporal adapter.
+- Run existing execution conformance fixtures through the Temporal adapter in CI/default workflows (an opt-in Temporal conformance test exists).
 - Harden failure, cancellation, logging, and payload-size behavior.
-- Finish package restructure so the code layout reflects the adapter-first architecture.
 
-## v0.6.1 — Go SDK/package restructure
+## v0.6.1 — Go SDK/package restructure ✅ Done
 
 Focus: keep each SDK standalone for its ecosystem while clarifying that Go execution helpers are shared semantics, not the product local runtime.
 
+Completed:
+
 - Keep each SDK standalone for its ecosystem; TypeScript users should not need Go runtime packages.
-- Move Go shared runtime semantics from `sdk/go/runner/` to `sdk/go/execution/`.
-- Move the Go Temporal adapter from `sdk/go/temporaladapter/` to `sdk/go/adapters/temporal/`.
+- Move Go shared runtime semantics to `sdk/go/execution/`.
+- Move the Go Temporal adapter to `sdk/go/adapters/temporal/`.
 - Rename packages/imports accordingly (`execution`, `temporal`).
-- Keep old in-process execution entrypoints only as temporary reference/conformance support.
-- Add Temporal execution conformance coverage before deleting or unexporting reference runner entrypoints.
+- Keep old in-process execution entrypoints as temporary reference/conformance support.
+- Add opt-in Temporal execution conformance coverage (`MW_TEMPORAL_TEST=1`).
 
 ## v0.6.2 — Platform packaging conventions
 

@@ -9,8 +9,8 @@ import (
 	"time"
 
 	millwright "github.com/millwright-run/millwright/sdk/go"
-	"github.com/millwright-run/millwright/sdk/go/runner"
-	"github.com/millwright-run/millwright/sdk/go/temporaladapter"
+	"github.com/millwright-run/millwright/sdk/go/adapters/temporal"
+	"github.com/millwright-run/millwright/sdk/go/execution"
 )
 
 func main() {
@@ -71,7 +71,7 @@ func run(args []string) error {
 		return millwright.InspectCommand(inspectArgs[0], options)
 	case "run":
 		runArgs := args[1:]
-		options := runner.RunOptions{}
+		options := execution.RunOptions{}
 		providerFiles := []string{}
 		providerDirs := []string{}
 		verbose := false
@@ -120,7 +120,7 @@ func run(args []string) error {
 			}
 			options.InputJSON = defaultInputJSON
 		}
-		blueprint, factory, blueprintPath, err := runner.LoadRunnableArtifact(target)
+		blueprint, factory, blueprintPath, err := execution.LoadRunnableArtifact(target)
 		if err != nil {
 			return err
 		}
@@ -139,7 +139,7 @@ func run(args []string) error {
 		if len(args) != 2 {
 			return fmt.Errorf("usage: mw doctor <factory-or-dir>")
 		}
-		result, err := runner.Doctor(args[1])
+		result, err := execution.Doctor(args[1])
 		if err != nil {
 			return err
 		}
@@ -157,7 +157,7 @@ func run(args []string) error {
 		if len(lintArgs) != 1 {
 			return fmt.Errorf("usage: mw lint [--json] <artifact-or-dir>")
 		}
-		result, err := runner.Lint(lintArgs[0])
+		result, err := execution.Lint(lintArgs[0])
 		if err != nil {
 			return err
 		}
@@ -289,13 +289,13 @@ func runTemporal(args []string) error {
 			return fmt.Errorf("usage: mw temporal worker [--address <host:port>] [--namespace <ns>] [--task-queue <name>]")
 		}
 		fmt.Fprintf(os.Stderr, "starting temporal worker address=%s namespace=%s task_queue=%s\n", cfg.Address, cfg.Namespace, cfg.TaskQueue)
-		return temporaladapter.RunWorker(context.Background(), cfg)
+		return temporal.RunWorker(context.Background(), cfg)
 	case "run":
 		cfg, rem, err := parseTemporalFlags(args[1:])
 		if err != nil {
 			return err
 		}
-		runOptions := runner.RunOptions{}
+		runOptions := execution.RunOptions{}
 		providerFiles := []string{}
 		providerDirs := []string{}
 		verbose := false
@@ -340,7 +340,7 @@ func runTemporal(args []string) error {
 			}
 			runOptions.InputJSON = defaultInputJSON
 		}
-		blueprint, factory, blueprintPath, err := runner.LoadRunnableArtifact(target)
+		blueprint, factory, blueprintPath, err := execution.LoadRunnableArtifact(target)
 		if err != nil {
 			return err
 		}
@@ -356,8 +356,8 @@ func runTemporal(args []string) error {
 	}
 }
 
-func runTemporalRequest(target, blueprintPath string, blueprint, factory map[string]interface{}, inputJSON string, providerFiles, providerDirs []string, verbose bool, cfg temporaladapter.Config) (temporaladapter.RunResult, error) {
-	req := temporaladapter.RunRequest{
+func runTemporalRequest(target, blueprintPath string, blueprint, factory map[string]interface{}, inputJSON string, providerFiles, providerDirs []string, verbose bool, cfg temporal.Config) (temporal.RunResult, error) {
+	req := temporal.RunRequest{
 		ArtifactPath:  target,
 		BlueprintPath: blueprintPath,
 		Blueprint:     blueprint,
@@ -369,7 +369,7 @@ func runTemporalRequest(target, blueprintPath string, blueprint, factory map[str
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 24*time.Hour)
 	defer cancel()
-	return temporaladapter.RunLocal(ctx, cfg, req)
+	return temporal.RunLocal(ctx, cfg, req)
 }
 
 func printRunResult(runDir, phase string, output map[string]interface{}) {
@@ -386,8 +386,8 @@ func printRunResult(runDir, phase string, output map[string]interface{}) {
 	}
 }
 
-func temporalConfigFromFactory(factory map[string]interface{}) temporaladapter.Config {
-	cfg := temporaladapter.DefaultConfig()
+func temporalConfigFromFactory(factory map[string]interface{}) temporal.Config {
+	cfg := temporal.DefaultConfig()
 	if factory == nil {
 		return cfg
 	}
@@ -405,8 +405,8 @@ func temporalConfigFromFactory(factory map[string]interface{}) temporaladapter.C
 	return cfg
 }
 
-func parseTemporalFlags(args []string) (temporaladapter.Config, []string, error) {
-	cfg := temporaladapter.DefaultConfig()
+func parseTemporalFlags(args []string) (temporal.Config, []string, error) {
+	cfg := temporal.DefaultConfig()
 	for len(args) > 0 && len(args[0]) > 0 && args[0][0] == '-' {
 		switch args[0] {
 		case "--address":

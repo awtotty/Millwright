@@ -547,13 +547,13 @@ For Go specifically:
 
 ```text
 sdk/go/         Go SDK package — artifact load, validate, normalize, inspect
-sdk/go/runner/  Go SDK runner sub-package — in-process local execution
-cmd/mw/         Go reference CLI: a consumer of sdk/go and sdk/go/runner
+sdk/go/execution/  Go SDK runner sub-package — in-process local execution
+cmd/mw/         Go reference CLI: a consumer of sdk/go and sdk/go/execution
 ```
 
 The CLI handles argument parsing, stdout/stderr, and exit codes. Everything else lives in the SDK so the CLI implementation language stays incidental — a future TypeScript or Rust CLI consuming a TypeScript or Rust SDK would be equivalent.
 
-The split between `sdk/go/` and `sdk/go/runner/` is a Go-internal organization choice. Other-language SDKs decide independently whether to ship a runner.
+The split between `sdk/go/` and `sdk/go/execution/` is a Go-internal organization choice. Other-language SDKs decide independently whether to ship a runner.
 
 ### Rationale
 
@@ -787,7 +787,7 @@ Provider names identify an implementation, not a capability: `gh-cli`, `claude-c
 
 Status: Accepted
 
-The repository ships as a single Go module (`github.com/millwright-run/millwright`). All Go packages — `sdk/go`, `sdk/go/runner`, `cmd/mw` — version and tag together.
+The repository ships as a single Go module (`github.com/millwright-run/millwright`). All Go packages — `sdk/go`, `sdk/go/execution`, `cmd/mw` — version and tag together.
 
 A multi-module layout (separate `go.mod` for `sdk/go`, allowing it to version independently of the CLI) is intentionally deferred. Multi-module monorepos carry real operational cost: each module needs its own tag namespace, replace directives multiply, and tooling (`go install`, `go get`, IDEs, `pkg.go.dev`) is friendlier to single-module repos.
 

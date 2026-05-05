@@ -1,4 +1,4 @@
-package temporaladapter
+package temporal
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/millwright-run/millwright/sdk/go/runner"
+	"github.com/millwright-run/millwright/sdk/go/execution"
 	"go.temporal.io/sdk/activity"
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/temporal"
@@ -208,13 +208,13 @@ func RunFactoryWorkflow(ctx workflow.Context, req RunRequest) (workflowResult, e
 		return workflowResult{}, err
 	}
 
-	scheduled, err := runner.ScheduleWorkflow(state.Prepared.Workflow)
+	scheduled, err := execution.ScheduleWorkflow(state.Prepared.Workflow)
 	if err != nil {
 		return failRun(ctx, state, "WORKFLOW_SCHEDULE_FAILED", err.Error(), "")
 	}
 
 	for _, s := range scheduled {
-		maxAttempts, delay := runner.StepRetry(s.Step)
+		maxAttempts, delay := execution.StepRetry(s.Step)
 		if maxAttempts > 1 && delay <= 0 {
 			delay = time.Millisecond
 		}

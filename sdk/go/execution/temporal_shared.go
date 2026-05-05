@@ -1,4 +1,4 @@
-package runner
+package execution
 
 import (
 	"fmt"
@@ -180,6 +180,9 @@ func FinalizePreparedRun(prepared *PreparedRun) (map[string]interface{}, error) 
 }
 
 func FailPreparedRun(prepared *PreparedRun, code, message, stepID string) error {
+	if onDisk, err := millwright.LoadArtifact(prepared.RunPath); err == nil {
+		prepared.Run = millwright.NormalizeArtifact(onDisk)
+	}
 	status := prepared.Run["status"].(map[string]interface{})
 	status["phase"] = "failed"
 	status["completed_at"] = time.Now().UTC().Format(time.RFC3339)

@@ -25,7 +25,8 @@ Key directories:
 
 - `protocol/schemas/`: canonical language-neutral schemas (cross-SDK contract)
 - `sdk/go/`: Go SDK — load, validate, normalize, inspect
-- `sdk/go/runner/`: Go SDK runner sub-package — in-process local execution
+- `sdk/go/execution/`: Go shared execution/reference semantics and provider helpers
+- `sdk/go/adapters/temporal/`: Go Temporal runtime adapter
 - `cmd/mw/`: reference Go CLI (one consumer of `sdk/go`)
 - `examples/`: executable example bundles
 
@@ -57,4 +58,4 @@ The protocol should be understandable to both humans and agents. Favor:
 
 ## Current status
 
-This is an active protocol + reference implementation workspace. The local runner and SDK are functional prototypes; schema and runtime details can still evolve.
+This is an active protocol + reference implementation workspace. Temporal is the default local runtime; shared Go execution helpers and SDK surfaces can still evolve.

@@ -108,7 +108,7 @@ For user-defined providers, prefer a CLI-loadable `kind: Provider` artifact plus
 
 For built-in/reference providers:
 
-1. Update the Go execution provider helpers (`sdk/go/runner/` today, planned `sdk/go/execution/`) or a new provider file.
+1. Update the Go execution provider helpers (`sdk/go/execution/` today, planned `sdk/go/execution/`) or a new provider file.
 2. Register the provider in `NewDefaultProviderRegistry`.
 3. Add tests.
 4. Update provider/capability docs.
