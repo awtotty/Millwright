@@ -1,13 +1,16 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	millwright "github.com/millwright-run/millwright/sdk/go"
 	"github.com/millwright-run/millwright/sdk/go/runner"
+	"github.com/millwright-run/millwright/sdk/go/temporaladapter"
 )
 
 func main() {
@@ -117,6 +120,18 @@ func run(args []string) error {
 			}
 			options.InputJSON = defaultInputJSON
 		}
+		blueprint, factory, blueprintPath, err := runner.LoadRunnableArtifact(target)
+		if err != nil {
+			return err
+		}
+		if runtimeTarget(factory) == "temporal" {
+			result, err := runTemporalRequest(target, blueprintPath, blueprint, factory, options.InputJSON, providerFiles, providerDirs, verbose, temporalConfigFromFactory(factory))
+			if err != nil {
+				return err
+			}
+			printRunResult(result.RunDir, result.Phase, result.Output)
+			return nil
+		}
 		localRunner := runner.NewLocalRunner()
 		for _, dir := range providerDirs {
 			if err := localRunner.RegisterProvidersDir(dir); err != nil {
@@ -138,17 +153,7 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		if result.Phase == "succeeded" {
-			fmt.Printf("run succeeded: %s\n", result.RunDir)
-		} else if result.Phase != "" {
-			fmt.Printf("run %s: %s\n", result.Phase, result.RunDir)
-		} else {
-			fmt.Printf("created run: %s\n", result.RunDir)
-		}
-		if result.Output != nil && len(result.Output) > 0 {
-			outputJSON, _ := json.MarshalIndent(result.Output, "  ", "  ")
-			fmt.Printf("  output:\n  %s\n", string(outputJSON))
-		}
+		printRunResult(result.RunDir, result.Phase, result.Output)
 		return nil
 	case "schema":
 		if len(args) != 2 {
@@ -203,6 +208,8 @@ func run(args []string) error {
 			return fmt.Errorf("lint failed with %d error(s)", len(result.Errors))
 		}
 		return nil
+	case "temporal":
+		return runTemporal(args[1:])
 	case "help", "--help", "-h":
 		printUsage()
 		return nil
@@ -271,6 +278,8 @@ Usage:
   mw schema <Blueprint|Factory|Provider|Run|shared>
   mw doctor <factory-or-dir>
   mw lint [--json] <artifact-or-dir>
+  mw temporal worker [--address <host:port>] [--namespace <ns>] [--task-queue <name>]
+  mw temporal run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--verbose] [--address <host:port>] [--namespace <ns>] [--task-queue <name>] <blueprint-or-factory-or-dir>
 
 Examples:
   mw validate examples/hello-shell/blueprint.mw.json
@@ -286,5 +295,179 @@ Examples:
   mw run --verbose examples/hello-shell
   mw doctor examples/command-provider-echo
   mw lint /workspace/.millwright/bundles/pr-review-sweep
-  mw schema Blueprint`)
+  mw schema Blueprint
+  mw temporal worker --task-queue millwright-local
+  mw temporal run --task-queue millwright-local ./.millwright/bundles/local-feature-fix-loop`)
+}
+
+func runTemporal(args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("usage: mw temporal <worker|run>")
+	}
+	switch args[0] {
+	case "worker":
+		cfg, rem, err := parseTemporalFlags(args[1:])
+		if err != nil {
+			return err
+		}
+		if len(rem) != 0 {
+			return fmt.Errorf("usage: mw temporal worker [--address <host:port>] [--namespace <ns>] [--task-queue <name>]")
+		}
+		fmt.Fprintf(os.Stderr, "starting temporal worker address=%s namespace=%s task_queue=%s\n", cfg.Address, cfg.Namespace, cfg.TaskQueue)
+		return temporaladapter.RunWorker(context.Background(), cfg)
+	case "run":
+		cfg, rem, err := parseTemporalFlags(args[1:])
+		if err != nil {
+			return err
+		}
+		runOptions := runner.RunOptions{}
+		providerFiles := []string{}
+		providerDirs := []string{}
+		verbose := false
+		for len(rem) > 0 && len(rem[0]) > 0 && rem[0][0] == '-' {
+			switch rem[0] {
+			case "--input":
+				if len(rem) < 2 {
+					return fmt.Errorf("usage: mw temporal run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--address <host:port>] [--namespace <ns>] [--task-queue <name>] <blueprint-or-factory-or-dir>")
+				}
+				runOptions.InputJSON = rem[1]
+				rem = rem[2:]
+			case "--provider":
+				if len(rem) < 2 {
+					return fmt.Errorf("usage: mw temporal run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--address <host:port>] [--namespace <ns>] [--task-queue <name>] <blueprint-or-factory-or-dir>")
+				}
+				providerFiles = append(providerFiles, rem[1])
+				rem = rem[2:]
+			case "--providers-dir":
+				if len(rem) < 2 {
+					return fmt.Errorf("usage: mw temporal run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--address <host:port>] [--namespace <ns>] [--task-queue <name>] <blueprint-or-factory-or-dir>")
+				}
+				providerDirs = append(providerDirs, rem[1])
+				rem = rem[2:]
+			case "--verbose":
+				verbose = true
+				rem = rem[1:]
+			default:
+				return fmt.Errorf("unknown temporal run flag %q", rem[0])
+			}
+		}
+		if len(rem) != 1 {
+			return fmt.Errorf("usage: mw temporal run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--address <host:port>] [--namespace <ns>] [--task-queue <name>] <blueprint-or-factory-or-dir>")
+		}
+		target, err := resolveRunTarget(rem[0])
+		if err != nil {
+			return err
+		}
+		if runOptions.InputJSON == "" {
+			defaultInputJSON, err := resolveDefaultInputJSON(target)
+			if err != nil {
+				return err
+			}
+			runOptions.InputJSON = defaultInputJSON
+		}
+		blueprint, factory, blueprintPath, err := runner.LoadRunnableArtifact(target)
+		if err != nil {
+			return err
+		}
+		result, err := runTemporalRequest(target, blueprintPath, blueprint, factory, runOptions.InputJSON, providerFiles, providerDirs, verbose, cfg)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("started temporal workflow: %s\n", result.WorkflowID)
+		printRunResult(result.RunDir, result.Phase, result.Output)
+		return nil
+	default:
+		return fmt.Errorf("usage: mw temporal <worker|run>")
+	}
+}
+
+func runTemporalRequest(target, blueprintPath string, blueprint, factory map[string]interface{}, inputJSON string, providerFiles, providerDirs []string, verbose bool, cfg temporaladapter.Config) (temporaladapter.RunResult, error) {
+	req := temporaladapter.RunRequest{
+		ArtifactPath:  target,
+		BlueprintPath: blueprintPath,
+		Blueprint:     blueprint,
+		Factory:       factory,
+		InputJSON:     inputJSON,
+		ProviderFiles: providerFiles,
+		ProviderDirs:  providerDirs,
+		Verbose:       verbose,
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 24*time.Hour)
+	defer cancel()
+	return temporaladapter.Run(ctx, cfg, req)
+}
+
+func printRunResult(runDir, phase string, output map[string]interface{}) {
+	if phase == "succeeded" {
+		fmt.Printf("run succeeded: %s\n", runDir)
+	} else if phase != "" {
+		fmt.Printf("run %s: %s\n", phase, runDir)
+	} else {
+		fmt.Printf("created run: %s\n", runDir)
+	}
+	if output != nil && len(output) > 0 {
+		outputJSON, _ := json.MarshalIndent(output, "  ", "  ")
+		fmt.Printf("  output:\n  %s\n", string(outputJSON))
+	}
+}
+
+func runtimeTarget(factory map[string]interface{}) string {
+	if factory == nil {
+		return "local"
+	}
+	spec, _ := factory["spec"].(map[string]interface{})
+	runtime, _ := spec["runtime"].(map[string]interface{})
+	target, _ := runtime["target"].(string)
+	if target == "" {
+		return "local"
+	}
+	return target
+}
+
+func temporalConfigFromFactory(factory map[string]interface{}) temporaladapter.Config {
+	cfg := temporaladapter.DefaultConfig()
+	if factory == nil {
+		return cfg
+	}
+	spec, _ := factory["spec"].(map[string]interface{})
+	runtime, _ := spec["runtime"].(map[string]interface{})
+	if address, _ := runtime["address"].(string); address != "" {
+		cfg.Address = address
+	}
+	if namespace, _ := runtime["namespace"].(string); namespace != "" {
+		cfg.Namespace = namespace
+	}
+	if taskQueue, _ := runtime["task_queue"].(string); taskQueue != "" {
+		cfg.TaskQueue = taskQueue
+	}
+	return cfg
+}
+
+func parseTemporalFlags(args []string) (temporaladapter.Config, []string, error) {
+	cfg := temporaladapter.DefaultConfig()
+	for len(args) > 0 && len(args[0]) > 0 && args[0][0] == '-' {
+		switch args[0] {
+		case "--address":
+			if len(args) < 2 {
+				return cfg, nil, fmt.Errorf("--address requires a value")
+			}
+			cfg.Address = args[1]
+			args = args[2:]
+		case "--namespace":
+			if len(args) < 2 {
+				return cfg, nil, fmt.Errorf("--namespace requires a value")
+			}
+			cfg.Namespace = args[1]
+			args = args[2:]
+		case "--task-queue":
+			if len(args) < 2 {
+				return cfg, nil, fmt.Errorf("--task-queue requires a value")
+			}
+			cfg.TaskQueue = args[1]
+			args = args[2:]
+		default:
+			return cfg, args, nil
+		}
+	}
+	return cfg, args, nil
 }

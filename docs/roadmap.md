@@ -141,9 +141,30 @@ Outcome:
 
 - Agents have a deterministic generate→lint→repair loop, explicit capability contracts, and portable packaged assets for offline/embedded use.
 
-## v0.6 — TypeScript SDK
+## v0.6 — Temporal adapter spike / local runtime adapter
 
-Additional platform packaging work:
+Focus: prove that Millwright artifacts can run on a real workflow engine without expanding the built-in local runner into a workflow platform.
+
+Primary target:
+
+- Integrated CLI: `mw temporal ...`
+- Local Temporal dev server: `temporal server start-dev`
+- CLI loads/resolves/normalizes artifacts and passes normalized Factory/Blueprint JSON into Temporal workflows.
+- Temporal provides orchestration, activity retries, cancellation, workflow history, and local UI visibility.
+- Millwright remains the protocol/source of truth for artifacts, semantics, capability/provider bindings, and run conventions.
+
+Potential work:
+
+- Add `sdk/go/temporaladapter/` package.
+- Add `mw temporal worker` and `mw temporal run` commands.
+- Implement generic `RunFactoryWorkflow` and `InvokeProviderActivity`.
+- Reuse current provider registry and command-provider support.
+- Map step retry metadata to Temporal activity retry policy.
+- Preserve `.millwright/runs/...` run artifact output.
+- Run existing execution conformance fixtures through the Temporal adapter.
+- Dogfood `/workspace/.millwright/bundles/local-feature-fix-loop` on Temporal.
+
+Supporting platform packaging work:
 
 - Migrate local files to common system paths (program files, shared docs/assets, and runtime-state defaults) so installed `mw` binaries use conventional OS locations instead of repo-local layout.
 - Define install-time path conventions for Linux/macOS (and later Windows) with clear separation between:
@@ -151,6 +172,9 @@ Additional platform packaging work:
   - shared protocol/docs/examples assets
   - user-local writable runtime data (runs/logs/cache)
 
+See `docs/temporal-adapter.md` for the detailed plan.
+
+## v0.7 — TypeScript SDK
 
 Focus: validate cross-language SDK direction and improve application integration. Built against `protocol/schemas/` and verified against `protocol/conformance/`.
 
@@ -161,11 +185,11 @@ Potential work:
 - Provider interface for JS/TS runtimes.
 - Adapter helpers for Convex or Node-based services.
 - Examples that compile to canonical JSON artifacts.
-- Optional TS local runner (per-language decision; deferred to v0.7 if not needed in v0.6).
+- Optional TS local runner (per-language decision; defer if Temporal adapter covers local runtime needs).
 
-## v0.7 — First host adapter/bootstrap target
+## v0.8 — First host adapter/bootstrap target
 
-Focus: prove that `mw` artifacts can be hosted by an existing execution system.
+Focus: prove that `mw` artifacts can be hosted by an existing non-Temporal execution system or bootstrapped into host-native files.
 
 Candidate targets:
 
