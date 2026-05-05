@@ -161,6 +161,7 @@ func createRunWithRegistry(artifactPath string, options RunOptions, registry Pro
 	if err := writeInitialEvents(eventsPath, now, invocationID, runID); err != nil {
 		return RunResult{}, err
 	}
+	_ = writeRunManifest(runDir, run)
 
 	result := RunResult{RunID: runID, RunDir: runDir, RunPath: runPath}
 	if options.NoExecute {
@@ -357,6 +358,7 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 	status["phase"] = "running"
 	status["started_at"] = time.Now().UTC().Format(time.RFC3339)
 	_ = writeJSONFile(runPath, run)
+	_ = writeRunManifest(runDir, run)
 
 	workflow, _ := blueprint["spec"].(map[string]interface{})["workflow"].([]interface{})
 	scheduled, err := ScheduleWorkflow(workflow)
@@ -384,6 +386,7 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 		if err := writeJSONFile(runPath, run); err != nil {
 			return err
 		}
+		_ = writeRunManifest(runDir, run)
 	}
 
 	output, err := materializeRunOutput(blueprint, run)
@@ -408,7 +411,11 @@ func executeRun(blueprint, run map[string]interface{}, runDir, runPath, eventsPa
 	}); err != nil {
 		return err
 	}
-	return writeJSONFile(runPath, run)
+	if err := writeJSONFile(runPath, run); err != nil {
+		return err
+	}
+	_ = writeRunManifest(runDir, run)
+	return nil
 }
 
 func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, policy RunPolicy, stepFunc StepFunc, verbose bool) error {
@@ -562,6 +569,7 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 	stepStatus["attempts"] = maxAttempts
 	_ = os.WriteFile(filepath.Join(stepDir, "logs.txt"), []byte(result.Logs), 0644)
 	_ = writeJSONFile(filepath.Join(stepDir, "output.json"), result.Outputs)
+	result.Artifacts = persistStepObservability(stepDir, result)
 	stepStatus["provider"] = provider.Name()
 	stepStatus["outputs"] = result.Outputs
 	stepStatus["artifacts"] = result.Artifacts
@@ -583,6 +591,52 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 		stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "succeeded", Provider: provider.Name(), Duration: time.Since(stepStartTime), Outputs: result.Outputs})
 	}
 	return appendEvent(eventsPath, map[string]interface{}{"type": "step.completed", "step_id": stepID, "outputs": result.Outputs, "time": time.Now().UTC().Format(time.RFC3339)})
+}
+
+func persistStepObservability(stepDir string, result ProviderResult) map[string]interface{} {
+	artifacts := result.Artifacts
+	if artifacts == nil {
+		artifacts = map[string]interface{}{}
+	}
+	providerLogsPath := filepath.Join(stepDir, "provider_logs.txt")
+	if err := os.WriteFile(providerLogsPath, []byte(result.Logs), 0644); err == nil {
+		if _, ok := artifacts["provider_logs"]; !ok {
+			artifacts["provider_logs"] = map[string]interface{}{"path": providerLogsPath}
+		}
+	}
+	if stdout, ok := result.Outputs["stdout"].(string); ok {
+		stdoutPath := filepath.Join(stepDir, "provider_stdout.txt")
+		if err := os.WriteFile(stdoutPath, []byte(stdout), 0644); err == nil {
+			if _, exists := artifacts["provider_stdout"]; !exists {
+				artifacts["provider_stdout"] = map[string]interface{}{"path": stdoutPath}
+			}
+		}
+	}
+	if stderr, ok := result.Outputs["stderr"].(string); ok {
+		stderrPath := filepath.Join(stepDir, "provider_stderr.txt")
+		if err := os.WriteFile(stderrPath, []byte(stderr), 0644); err == nil {
+			if _, exists := artifacts["provider_stderr"]; !exists {
+				artifacts["provider_stderr"] = map[string]interface{}{"path": stderrPath}
+			}
+		}
+	}
+	if body, ok := result.Outputs["body"].(string); ok {
+		bodyPath := filepath.Join(stepDir, "output.body.txt")
+		if err := os.WriteFile(bodyPath, []byte(body), 0644); err == nil {
+			if _, exists := artifacts["output_body"]; !exists {
+				artifacts["output_body"] = map[string]interface{}{"path": bodyPath}
+			}
+		}
+	}
+	if summary, ok := result.Outputs["summary"].(string); ok {
+		summaryPath := filepath.Join(stepDir, "output.summary.txt")
+		if err := os.WriteFile(summaryPath, []byte(summary), 0644); err == nil {
+			if _, exists := artifacts["output_summary"]; !exists {
+				artifacts["output_summary"] = map[string]interface{}{"path": summaryPath}
+			}
+		}
+	}
+	return artifacts
 }
 
 func persistAttempt(stepDir string, attempt int, result ProviderResult, invokeErr error, verbose bool) {
@@ -913,6 +967,39 @@ func interpolateStep(step, run map[string]interface{}, factoryVars map[string]in
 		out["with"] = interpolated
 	}
 	return out, nil
+}
+
+func writeRunManifest(runDir string, run map[string]interface{}) error {
+	status, _ := run["status"].(map[string]interface{})
+	steps, _ := status["steps"].(map[string]interface{})
+	stepsManifest := map[string]interface{}{}
+	for stepID, raw := range steps {
+		stepStatus, _ := raw.(map[string]interface{})
+		stepsManifest[stepID] = map[string]interface{}{
+			"phase": stepStatus["phase"],
+			"files": map[string]interface{}{
+				"dir":                 filepath.Join(runDir, "steps", stepID),
+				"input_resolved_json": filepath.Join(runDir, "steps", stepID, "input.resolved.json"),
+				"output_json":         filepath.Join(runDir, "steps", stepID, "output.json"),
+				"logs_txt":            filepath.Join(runDir, "steps", stepID, "logs.txt"),
+				"trace_log":           filepath.Join(runDir, "steps", stepID, "trace.log"),
+				"provider_stdout_txt": filepath.Join(runDir, "steps", stepID, "provider_stdout.txt"),
+				"provider_stderr_txt": filepath.Join(runDir, "steps", stepID, "provider_stderr.txt"),
+				"output_body_txt":     filepath.Join(runDir, "steps", stepID, "output.body.txt"),
+			},
+		}
+	}
+	manifest := map[string]interface{}{
+		"run_dir": runDir,
+		"run_files": map[string]interface{}{
+			"run_json":        filepath.Join(runDir, "run.json"),
+			"invocation_json": filepath.Join(runDir, "invocation.json"),
+			"output_json":     filepath.Join(runDir, "output.json"),
+			"events_jsonl":    filepath.Join(runDir, "events.jsonl"),
+		},
+		"step_files": stepsManifest,
+	}
+	return writeJSONFile(filepath.Join(runDir, "run.manifest.json"), manifest)
 }
 
 func writeInitialEvents(path string, now time.Time, invocationID, runID string) error {

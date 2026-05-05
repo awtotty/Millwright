@@ -221,5 +221,9 @@ func BuildProviderRegistry(artifactPath string, providerDirs, providerFiles []st
 }
 
 func PersistPreparedRun(prepared *PreparedRun) error {
-	return writeJSONFile(prepared.RunPath, prepared.Run)
+	if err := writeJSONFile(prepared.RunPath, prepared.Run); err != nil {
+		return err
+	}
+	_ = writeRunManifest(prepared.RunDir, prepared.Run)
+	return nil
 }

@@ -174,10 +174,16 @@ Each run creates a directory:
   invocation.json   invocation metadata
   output.json       materialized output
   events.jsonl      append-only event log
+  run.manifest.json run/step log + artifact index
   steps/<step-id>/
     input.resolved.json   resolved step input passed to provider
     output.json           step outputs
     logs.txt              provider logs (human-facing)
+    provider_logs.txt     raw provider logs capture
+    provider_stdout.txt   raw provider stdout (when available)
+    provider_stderr.txt   raw provider stderr (when available)
+    output.body.txt       full step body output (when available)
+    output.summary.txt    summary output (when available)
     trace.log             structured step lifecycle trace (attempts, provider resolution, completion)
     attempts/<nn>/        verbose per-attempt diagnostics
       attempt_meta.json
