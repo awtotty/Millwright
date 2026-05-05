@@ -1,25 +1,25 @@
 # Architecture
 
-`mw` separates portable factory intent from provider implementations and host runtime concerns.
+`mw` separates portable factory intent from provider implementations and runtime adapter concerns.
 
 ## Layers
 
 ```text
 +---------------------------------------------------------+
 | Protocol artifacts                                      |
-| Blueprint, Factory, Run, schemas, examples              |
+| Blueprint, Factory, Run, schemas, conformance fixtures  |
 +---------------------------------------------------------+
-| SDKs and CLI                                            |
-| Go SDK, thin CLI, future TS/Python/etc. SDKs            |
+| SDKs                                                    |
+| Go SDK, future TypeScript/Python/etc. SDKs              |
 +---------------------------------------------------------+
-| Local runner / host adapters                            |
-| Standalone local execution, bootstrap targets, embedders |
+| Runtime adapters                                        |
+| Temporal by default locally; future host adapters       |
 +---------------------------------------------------------+
 | Capability/provider layer                               |
-| github.pr.*, agent.*, shell.exec, future providers      |
+| github.pr.*, agent.*, shell.exec, user providers        |
 +---------------------------------------------------------+
 | Environments and tools                                  |
-| gh, claude, pi, GSD, CI, Convex, cloud workers, etc.     |
+| gh, claude, pi, CI, Convex, cloud workers, etc.          |
 +---------------------------------------------------------+
 ```
 
@@ -31,7 +31,7 @@ Factory   = operational binding for a runtime/environment
 Run       = runtime-generated execution record
 ```
 
-Blueprints should express factory intent in terms of capabilities:
+Blueprints express factory intent in terms of capabilities:
 
 ```text
 github.pr.review_candidate
@@ -47,29 +47,29 @@ agent.review               -> claude-cli
 github.pr.review.create    -> gh-cli
 ```
 
-Teams can also bind the same capabilities to their own providers:
-
-```text
-github.pr.review_candidate -> acme-github-app
-agent.review               -> acme-review-agent
-github.pr.review.create    -> acme-github-app
-```
-
 Runs record what happened: input, trigger, step status, outputs, artifacts, logs, events, and final run output.
 
 ## SDK-primary, CLI as a consumer
 
-SDKs are the primary product per language. The CLI is one consumer of an SDK; it is not the SDK.
+SDKs are the primary product per language. Each SDK should be self-contained for its ecosystem. A TypeScript user should not need Go runtime packages.
 
-The Go SDK is structured as:
+Current Go layout:
 
 ```text
-sdk/go/         Go artifact SDK package — load, validate, normalize, inspect
-sdk/go/runner/  Go SDK runner sub-package — in-process local execution and providers
-cmd/mw/         Reference CLI: a consumer of sdk/go and sdk/go/runner
+sdk/go/                   Go artifact SDK — load, validate, normalize, inspect
+sdk/go/runner/            temporary shared execution/reference helpers
+sdk/go/temporaladapter/   Go Temporal adapter used by mw run
+cmd/mw/                   Reference CLI
 ```
 
-A future TypeScript or Rust SDK is its own product under `sdk/typescript/`, `sdk/rust/`, etc., with its own optional runner and its own optional CLI under `cmd/`. The protocol stays language-neutral; runner behavior is anchored by the conformance fixtures in `protocol/`.
+Planned Go layout:
+
+```text
+sdk/go/execution/           shared Go execution semantics and provider helpers
+sdk/go/adapters/temporal/   Go Temporal adapter
+```
+
+A future TypeScript SDK can provide its own artifact APIs and optional execution/adapters under `sdk/typescript/` without depending on Go.
 
 ## Execution lifecycle
 
@@ -77,15 +77,16 @@ A future TypeScript or Rust SDK is its own product under `sdk/typescript/`, `sdk
 2. Resolve a Factory's referenced Blueprint if needed.
 3. Normalize and validate artifacts.
 4. Parse/validate invocation input against `Blueprint.spec.input.schema`.
-5. Create a run directory and runtime `Run` record.
-6. Schedule steps using explicit `needs` dependencies.
-7. Evaluate simple step `if` predicates.
-8. Resolve step capabilities to providers through Factory bindings.
-9. Pass the matched provider binding config to the provider context.
-10. Invoke providers and capture step outputs/logs/artifacts.
-11. Materialize final run output from `Blueprint.spec.output.values`.
-12. Validate final output against `Blueprint.spec.output.schema`.
-13. Persist final run state and events.
+5. Start a runtime adapter. Locally, this is Temporal by default.
+6. Create a run directory and runtime `Run` record.
+7. Schedule steps using explicit `needs` dependencies.
+8. Evaluate simple step `if` predicates.
+9. Resolve step capabilities to providers through Factory bindings.
+10. Pass provider binding config to the provider context.
+11. Invoke providers in runtime activities and capture step outputs/logs/artifacts.
+12. Materialize final run output from `Blueprint.spec.output.values`.
+13. Validate final output against `Blueprint.spec.output.schema`.
+14. Persist final run state and events.
 
 ## Provider/capability design
 
@@ -99,7 +100,7 @@ Good capability boundaries make factories easier to read. For example, the PR re
 github.pr.review_candidate
 ```
 
-instead of forcing the blueprint to encode all GitHub branching with generic control flow. The capability returns a stable shape whether a candidate exists or not.
+instead of forcing the blueprint to encode all GitHub branching with generic control flow.
 
 Minimal workflow conditionals remain useful for provider-neutral gates:
 
@@ -109,22 +110,8 @@ Minimal workflow conditionals remain useful for provider-neutral gates:
 
 But complex branch/data shaping should usually be handled by clearer capability contracts or by host systems.
 
-## Local runner boundary
+## Runtime boundary
 
-The local runner is a real standalone runtime for trusted local machines. It should remain useful for local factories and dogfooding.
+Temporal is the default local runtime. Millwright should not grow a custom distributed workflow platform. Scheduling durability, retries, queues, cancellation, long-running worker orchestration, and hosted observability should be delegated to Temporal or future host adapters.
 
-It should not become a distributed production workflow platform. Production scheduling, durable retries, queues, multi-tenant isolation, and hosted observability should be delegated to host systems and adapters where possible.
-
-## Package sketch
-
-Current repository boundaries are:
-
-```text
-protocol/schemas/        language-neutral JSON Schemas (cross-SDK contract)
-sdk/go/                  Go SDK — artifact load, validate, normalize, inspect
-sdk/go/runner/           Go SDK runner sub-package — in-process execution
-cmd/mw/                  Go reference CLI: consumes sdk/go
-sdk/typescript/          planned TypeScript SDK
-```
-
-The split between `sdk/go/` and `sdk/go/runner/` is a Go-internal organization choice, not a protocol requirement. Other-language SDKs need only the artifact surface; whether they ship a runner is a per-language decision driven by their users' needs.
+Millwright-owned semantics include artifact validation, scheduling interpretation, expression behavior, provider binding resolution, policy checks, output materialization, and run artifact conventions.

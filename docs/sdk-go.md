@@ -6,7 +6,7 @@ Import paths:
 
 ```go
 import millwright "github.com/millwright-run/millwright/sdk/go"
-import "github.com/millwright-run/millwright/sdk/go/temporaladapter"
+import "github.com/millwright-run/millwright/sdk/go/temporaladapter" // planned: sdk/go/adapters/temporal
 ```
 
 ## Artifact APIs
@@ -42,7 +42,7 @@ In most integrations, prefer invoking the CLI or embedding the Temporal adapter 
 
 ## Shared execution helpers
 
-The `sdk/go/runner` package currently contains shared execution helpers used by the Temporal adapter and conformance tests:
+The `sdk/go/runner` package currently contains shared execution helpers used by the Temporal adapter and conformance tests. It is planned to move to `sdk/go/execution`:
 
 - scheduling
 - expression interpolation

@@ -30,11 +30,12 @@ An SDK in any language SHOULD provide:
 
 An SDK MAY provide:
 
-- a local runner for in-process execution (per-language decision)
+- execution/reference helpers for its ecosystem
+- runtime adapters for host systems
 - builders/typed constructors for artifacts
 - bootstrap/adapter generation for host systems
 
-Whether an SDK ships a runner is a per-language decision driven by what that language's users need. The Go SDK ships one (`sdk/go/runner/`); other SDKs decide independently.
+Each SDK should be self-contained for its ecosystem. The Go SDK currently includes shared execution/reference helpers under `sdk/go/runner/` and a Temporal adapter under `sdk/go/temporaladapter/`; these are planned to move to `sdk/go/execution/` and `sdk/go/adapters/temporal/`.
 
 ## Conformance
 
@@ -43,4 +44,4 @@ Whether an SDK ships a runner is a per-language decision driven by what that lan
 - `protocol/conformance/README.md`
 - `protocol/conformance/expected.json`
 
-Execution-level conformance fixtures are planned as follow-up milestones. See [docs/roadmap.md](../docs/roadmap.md).
+Execution-level conformance fixtures exist under `protocol/conformance/execution/` and should be used by SDKs/adapters that implement execution semantics. See [docs/roadmap.md](../docs/roadmap.md).

@@ -801,3 +801,25 @@ When other-language SDKs land (TypeScript under `sdk/typescript/`, etc.), they e
 - Single-module repos are friendlier to `go get` and to `pkg.go.dev`.
 - Multi-module split is a one-way migration in spirit, but easy enough to do later if and when the trigger appears.
 - TypeScript and other SDKs use their own ecosystem's versioning; the Go choice does not bind them.
+
+## D029 — Temporal is the default local runtime; SDKs stay standalone
+
+Status: Accepted
+
+Dogfooding moved Millwright away from a custom in-process local runner as the product runtime. `mw run` now uses the Go Temporal adapter by default, auto-starting a local Temporal dev server and worker for local addresses when needed.
+
+The old Go runner implementation should be treated as temporary shared/reference execution helpers and conformance support, not as a separate product runtime. The planned package structure is:
+
+```text
+sdk/go/execution/           shared Go execution semantics and provider helpers
+sdk/go/adapters/temporal/   Go Temporal adapter
+```
+
+Each SDK should remain standalone for its ecosystem. A TypeScript user should be able to consume a future TypeScript package without Go runtime dependencies. Duplication across SDKs is acceptable when it is conformance-driven and keeps each ecosystem self-contained.
+
+### Rationale
+
+- Millwright should remain protocol-first and adapter-oriented, not become a custom workflow platform.
+- Temporal provides durable orchestration, retries, cancellation, and workflow history for local execution.
+- SDK users should install only the SDK/runtime support appropriate for their ecosystem.
+- Protocol schemas and conformance fixtures are the cross-language contract that prevents semantic drift.

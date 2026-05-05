@@ -1,21 +1,19 @@
 # Implementation
 
-The initial `mw` Go SDK, CLI, shared execution helpers, and Temporal adapter are implemented in Go.
+The current `mw` implementation is Go-based, while the protocol remains language-neutral and schema-first.
 
-The protocol remains language-neutral and schema-first. JSON Schema and protocol documentation define canonical behavior; the Go implementation is a reference implementation, not the protocol itself.
+JSON Schema, protocol docs, and conformance fixtures define canonical behavior. Go is a reference implementation and distribution vehicle, not the protocol itself.
 
-Temporal is the default local runtime for factories on a developer machine or trusted workstation. Hosted scheduling, durable retries, queues, multi-tenant isolation, and production observability should be delegated to Temporal or other host workflow systems rather than custom Millwright runtime code.
+Temporal is the default local runtime for factories on developer machines and trusted workstations. Hosted scheduling, durable retries, queues, multi-tenant isolation, and production observability should be delegated to Temporal or other host workflow systems rather than custom Millwright runtime code.
 
 ## Why Go initially
 
-Go is a good fit for `mw` because it supports:
+Go is a good fit for the first CLI/runtime adapter because it supports:
 
 - portable single-binary distribution
 - straightforward CLI implementation
-- local runtimes and worker processes
-- future daemon/workpool services
 - process execution and filesystem operations
-- CI/cloud deployment
+- Temporal's mature Go SDK
 - readable code that humans and agents can modify effectively
 
 ## Language-neutral protocol
@@ -23,14 +21,13 @@ Go is a good fit for `mw` because it supports:
 The protocol is defined by:
 
 ```text
-docs/
 protocol/schemas/
+protocol/conformance/
+docs/
 examples/
 ```
 
-Not by Go structs alone.
-
-Future SDKs/ports may include:
+Future SDKs may include:
 
 ```text
 Go
@@ -39,49 +36,26 @@ Python
 Rust
 ```
 
-SDKs should operate on canonical artifacts:
+Each SDK should be self-contained for its ecosystem. TypeScript users should not need Go runtime packages.
+
+## Current Go layout
 
 ```text
-Blueprint
-Factory
-Invocation
-Run
-Capability
-Provider
+go.mod                    module path: github.com/millwright-run/millwright
+sdk/go/                   Go artifact SDK: load, validate, normalize, inspect
+sdk/go/runner/            temporary shared execution/reference helpers
+sdk/go/temporaladapter/   Go Temporal adapter used by mw run
+cmd/mw/main.go            Reference CLI
 ```
 
-They should generate, validate, normalize, or execute the shared protocol model rather than redefining incompatible variants.
-
-## Go layout
-
-The Go SDK is the primary product. The CLI is one consumer of it.
+Planned layout:
 
 ```text
-go.mod              module path: github.com/millwright-run/millwright
-sdk/go/             Go SDK package — load, validate, normalize, inspect
-sdk/go/runner/      Go SDK runner sub-package — local execution and providers
-cmd/mw/main.go      Reference CLI: a consumer of sdk/go and sdk/go/runner
+sdk/go/execution/           shared Go execution semantics and provider helpers
+sdk/go/adapters/temporal/   Go Temporal adapter
 ```
 
-The CLI handles argument parsing, stdout/stderr, and exit codes. Everything else lives in the SDK so the CLI implementation language stays incidental.
-
-The initial local execution API is:
-
-```go
-import (
-    millwright "github.com/millwright-run/millwright/sdk/go"
-    "github.com/millwright-run/millwright/sdk/go/runner"
-)
-
-r := runner.NewLocalRunner()
-r.RegisterProvider(myProvider)
-result, err := r.RunFile("factory.mw.json", runner.RunOptions{
-    InputJSON: `{"repository":"OWNER/REPO"}`,
-})
-_ = millwright.ValidateArtifact // artifact-only callers can use sdk/go directly
-```
-
-`CreateRun` remains available as a convenience wrapper around the default local runner, but embedders should prefer `runner.NewLocalRunner().RunFile(...)` when they need custom providers.
+The old in-process runner entrypoints are retained only as temporary reference/conformance support while the Temporal adapter is hardened.
 
 ## Scope boundary
 
@@ -90,20 +64,21 @@ The Go implementation may provide:
 - validation
 - normalization
 - inspection
-- lightweight local runs
+- shared execution semantics
+- runtime adapters
 - provider adapter experiments
 - bootstrap generation for host systems
 
 It should avoid becoming responsible for:
 
-- durable retries
+- durable retries outside runtime adapters
 - production cron scheduling
 - distributed queues
-- long-running worker orchestration
+- long-running orchestration outside host runtimes
 - complex production workflow semantics
 - full observability infrastructure
 
-## Initial CLI commands
+## CLI commands
 
 ```bash
 go run ./cmd/mw validate ./examples/hello-shell/blueprint.mw.json
@@ -112,8 +87,6 @@ go run ./cmd/mw run ./examples/hello-shell/blueprint.mw.json
 go run ./cmd/mw run --input '{"name":"millwright"}' ./examples/hello-input/blueprint.mw.json
 go run ./cmd/mw run ./examples/command-provider-echo/factory.mw.json
 go run ./cmd/mw schema Blueprint
-go run ./cmd/mw schema Factory
-go run ./cmd/mw schema Run
 ```
 
 Build a local binary:
@@ -132,11 +105,9 @@ go build -o ./bin/mw ./cmd/mw
 - Keep CLI output useful to both humans and agents.
 - Preserve language-neutral terminology in code and docs.
 
-## Provider interface
+## Provider seam
 
-The local runner has a minimal provider interface in `sdk/go/runner/provider.go`.
-
-Current built-in provider:
+The shared Go execution helpers include a minimal provider interface and command-provider implementation. Current built-in provider:
 
 ```text
 local-shell -> shell.exec
@@ -149,5 +120,3 @@ Provider resolution behavior:
 - unsupported providers/capabilities fail with machine-readable error codes in run status
 
 Factory vars from `Factory.spec.vars` are passed to `shell.exec` providers as environment variables prefixed with `MW_VAR_`, e.g. `review_command` becomes `MW_VAR_REVIEW_COMMAND`.
-
-This is the seam for local dogfooding with command providers or SDK providers for tools such as `gh`, `pi`, `claude`, and other harnesses.

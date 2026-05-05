@@ -4,7 +4,7 @@
   "metadata": { "name": "conformance-readonly-factory" },
   "spec": {
     "blueprint": { "ref": "./blueprint.mw.json" },
-    "runtime": { "target": "local" },
+    "runtime": { "target": "temporal" },
     "providers": {
       "github.pr.review.create": { "provider": "local-shell" }
     },

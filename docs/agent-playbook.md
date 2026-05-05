@@ -71,8 +71,8 @@ mw normalize --write <artifact.json>
 
 - Keep protocol behavior schema-first and language-neutral.
 - Do not make Go structs the protocol source of truth.
-- Keep the local runner minimal.
-- Do not add production workflow-engine features unless explicitly requested.
+- Keep custom execution helpers minimal; prefer runtime adapters for orchestration behavior.
+- Do not add production workflow-engine features to Millwright core unless explicitly requested.
 - Prefer clear names over clever abstractions.
 - Add tests for runtime behavior.
 
@@ -108,7 +108,7 @@ For user-defined providers, prefer a CLI-loadable `kind: Provider` artifact plus
 
 For built-in/reference providers:
 
-1. Update `sdk/go/runner/provider.go` or a new provider file.
+1. Update the Go execution provider helpers (`sdk/go/runner/` today, planned `sdk/go/execution/`) or a new provider file.
 2. Register the provider in `NewDefaultProviderRegistry`.
 3. Add tests.
 4. Update provider/capability docs.

@@ -26,8 +26,9 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 
 - [`protocol/schemas/`](protocol/schemas/) — canonical language-neutral JSON Schemas (cross-SDK contract)
 - [`sdk/go/`](sdk/go/) — Go SDK: load, validate, normalize, inspect
-- [`sdk/go/runner/`](sdk/go/runner/) — Go SDK runner sub-package: in-process local execution
-- [`cmd/mw/`](cmd/mw/) — reference Go CLI consuming `sdk/go` and `sdk/go/runner`
+- [`sdk/go/runner/`](sdk/go/runner/) — temporary Go shared execution/reference helpers used by the Temporal adapter and conformance tests
+- [`sdk/go/temporaladapter/`](sdk/go/temporaladapter/) — Go Temporal runtime adapter (planned move to `sdk/go/adapters/temporal/`)
+- [`cmd/mw/`](cmd/mw/) — reference Go CLI consuming `sdk/go` and the Temporal adapter
 - [`docs/vision.md`](docs/vision.md) — product/protocol vision
 - [`docs/quickstart.md`](docs/quickstart.md) — fastest path to validate, inspect, normalize, and run examples
 - [`docs/roadmap.md`](docs/roadmap.md) — lightweight direction and sequencing

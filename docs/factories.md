@@ -42,7 +42,10 @@ Recommended top-level fields inside `spec`:
     "ref": "./mw.blueprint.json"
   },
   "runtime": {
-    "target": "local"
+    "target": "temporal",
+    "address": "localhost:7233",
+    "namespace": "default",
+    "task_queue": "millwright-local"
   },
   "providers": {},
   "secrets": {},
@@ -100,7 +103,10 @@ For v0.1, local `ref` is enough.
 ```json
 {
   "runtime": {
-    "target": "local"
+    "target": "temporal",
+    "address": "localhost:7233",
+    "namespace": "default",
+    "task_queue": "millwright-local"
   }
 }
 ```
@@ -108,7 +114,7 @@ For v0.1, local `ref` is enough.
 Potential targets:
 
 ```text
-local
+temporal
 docker
 github-actions
 kubernetes
@@ -340,7 +346,10 @@ issue-to-pr blueprint
       "ref": "./issue-to-pr.mw.json"
     },
     "runtime": {
-      "target": "local"
+      "target": "temporal",
+      "address": "localhost:7233",
+      "namespace": "default",
+      "task_queue": "millwright-local"
     },
     "providers": {
       "github.issue.read": {
@@ -389,7 +398,7 @@ issue-to-pr blueprint
 ## Open questions
 
 - Should `providers` be required if a runtime can auto-detect providers?
-- Should `runtime.target` be required for `mw run factory.json`, or default to `local`?
+- Should `runtime.target` remain required in source artifacts now that `mw run` defaults to Temporal?
 - Which trigger types belong in v0.1?
 - How much policy belongs in the core schema versus runtime/provider extensions?
 - How should factory deployment state be separated from source-controlled factory config?

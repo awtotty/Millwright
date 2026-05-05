@@ -40,7 +40,7 @@ Permissions, secrets, filesystem access, network access, shell commands, and hum
 
 ## 9. Local-first MVP
 
-Start with a local runtime and simple filesystem-backed state. Design so it can later target containers, CI, cloud jobs, and long-running workers.
+Start with a local Temporal-backed runtime and simple filesystem-backed run artifacts. Design so the same protocol can target containers, CI, cloud jobs, and long-running workers.
 
 ## 10. Minimal primitives, extensible adapters
 

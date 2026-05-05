@@ -5,7 +5,7 @@
   "metadata": {
     "name": "for-each-retry-read-only",
     "version": "0.1.0",
-    "description": "Demonstrates basic for_each expansion, retry, and read-only policy override in the local runner."
+    "description": "Demonstrates basic for_each expansion, retry, and read-only policy override in Millwright execution semantics."
   },
   "spec": {
     "input": {

@@ -10,7 +10,7 @@
       "ref": "./blueprint.mw.json"
     },
     "runtime": {
-      "target": "local"
+      "target": "temporal"
     },
     "providers": {
       "shell.exec": {

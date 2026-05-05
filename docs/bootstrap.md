@@ -1,8 +1,8 @@
 # Bootstrap targets
 
-`mw` should bootstrap software factories onto existing execution systems without replacing the standalone local runner.
+`mw` should bootstrap software factories onto existing execution systems while preserving portable Millwright protocol semantics.
 
-The local runner is a viable way to run factories on a developer machine or trusted workstation. For product, hosted, or production workloads, factories should often run on systems teams already use.
+Temporal is the default local runtime for developer machines and trusted workstations. For product, hosted, or production workloads, factories should often run on systems teams already use.
 
 ## Purpose
 
@@ -34,7 +34,7 @@ Potential targets:
 ## Delivery paths
 
 ```text
-millwright artifacts -> CLI local runner -> local factory execution
+millwright artifacts -> CLI Temporal adapter -> local factory execution
 millwright artifacts -> Go/TS/etc. SDK -> embedded factory execution
 millwright artifacts -> bootstrap target -> generated host-system assets
 ```
@@ -66,9 +66,9 @@ Host workflow systems provide:
 
 Portable semantics should be defined once in protocol/SDK and mapped into host-native primitives by adapters:
 
-- `for_each`: local runner may execute sequentially; adapters should map to host fan-out/map primitives when available.
-- `retry.max_attempts` / `retry.delay_ms`: local runner supports basic in-memory retry; adapters should map to durable retry policies.
-- `policy.read_only`: local runner enforces basic write-capability gates; adapters should map to host policy/permission controls.
+- `for_each`: the Temporal adapter currently preserves sequential semantics; future adapters may map to host fan-out/map primitives when protocol concurrency semantics are explicit.
+- `retry.max_attempts` / `retry.delay_ms`: adapters should map to host retry policies.
+- `policy.read_only`: shared execution semantics enforce basic write-capability gates; adapters should map to host policy/permission controls where available.
 
 This keeps local dogfooding practical while preserving the SDK-first, adapter-oriented architecture.
 

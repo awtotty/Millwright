@@ -212,7 +212,7 @@ Optional:
 
 ### `for_each`
 
-The v0.1 schema permits a minimal `for_each` shape for portable intent. The Go local runner supports sequential expansion/execution; host adapters may map this to host-native fan-out primitives:
+The v0.1 schema permits a minimal `for_each` shape for portable intent. Current execution semantics preserve sequential expansion/execution; future adapters may map this to host-native fan-out primitives once protocol concurrency semantics are explicit:
 
 ```json
 {

@@ -4,7 +4,7 @@
   "metadata": { "name": "invalid-factory-binding-missing-provider" },
   "spec": {
     "blueprint": { "ref": "./blueprint.mw.json" },
-    "runtime": { "target": "local" },
+    "runtime": { "target": "temporal" },
     "providers": {
       "shell.exec": {}
     }

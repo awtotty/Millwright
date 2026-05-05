@@ -11,25 +11,22 @@ This roadmap captures the current direction. It is intentionally lightweight and
 
 Temporal is now the default local runtime target for `mw run`; Millwright should not grow its own distributed workflow platform.
 
-## Current milestone — provider-based local PR review
+## Current milestone — Temporal-default runtime hardening
 
-The current dogfood milestone is working:
+The current dogfood milestone is making Temporal the default local runtime while keeping Millwright focused on protocol semantics and adapters.
 
-```text
-candidate    -> github.pr.review_candidate  -> gh-cli
-review       -> agent.review                -> claude-cli
-post_review  -> github.pr.review.create     -> gh-cli
-```
+Delivered proof points:
 
-This is the strongest proof point so far. It shows that factories become easier to understand and maintain when shell scripts are factored into capabilities/providers with stable outputs.
+- Provider-based dogfood factories are working.
+- `mw run` now uses the Temporal adapter by default.
+- For local addresses, `mw run` auto-starts the Temporal dev server and an in-process worker.
+- The installer installs the Temporal CLI dependency by default.
 
-Lessons captured:
+Immediate follow-up:
 
-- Step `if` is the canonical skip/gating mechanism.
-- Providers should not grow generic `enabled` flags.
-- Domain-specific capabilities are useful when they keep blueprints readable.
-- Fallback expressions support optional step outputs without skipped-step defaults.
-- Shell remains useful as an escape hatch, but provider capabilities should be preferred when they clarify intent.
+- Restructure Go packages so `sdk/go` is artifact-focused, shared execution semantics live under `sdk/go/execution`, and the Temporal adapter lives under `sdk/go/adapters/temporal`.
+- Add Temporal execution conformance coverage.
+- Continue hardening failure, logging, cancellation, and payload-size behavior through dogfooding.
 
 ## v0.1 — Protocol, Go SDK, and local runner ✅ Done
 
@@ -141,30 +138,30 @@ Outcome:
 
 - Agents have a deterministic generate→lint→repair loop, explicit capability contracts, and portable packaged assets for offline/embedded use.
 
-## v0.6 — Temporal adapter spike / local runtime adapter
+## v0.6 — Temporal adapter / default local runtime 🚧 In progress
 
-Focus: prove that Millwright artifacts can run on a real workflow engine while retiring the built-in local runner as a product runtime.
+Focus: run Millwright artifacts on a real workflow engine while retiring the built-in local runner as a product runtime.
 
-Primary target:
+Delivered:
 
-- Integrated CLI: `mw temporal ...`
-- Local Temporal dev server: `temporal server start-dev`
+- Integrated CLI: `mw temporal ...`.
+- `mw run` uses the Temporal adapter by default.
+- Local Temporal auto-start: `mw run` can start `temporal server start-dev` and an in-process worker when needed.
 - CLI loads/resolves/normalizes artifacts and passes normalized Factory/Blueprint JSON into Temporal workflows.
-- Temporal provides orchestration, activity retries, cancellation, workflow history, and local UI visibility.
-- Millwright remains the protocol/source of truth for artifacts, semantics, capability/provider bindings, and run conventions.
+- Temporal workflow/activity implementation executes Millwright runs and maps step retry metadata to Temporal activity retry policy.
+- `.millwright/runs/...` run artifact output is preserved.
+- Local dogfood bundles under `/workspace/.millwright/bundles/*` use Temporal runtime settings.
+- Installer installs Temporal CLI by default, with `--no-temporal` opt-out.
 
-Potential work:
+Remaining:
 
-- Add `sdk/go/temporaladapter/` package.
-- Add `mw temporal worker` and `mw temporal run` commands.
-- Implement generic `RunFactoryWorkflow` and `InvokeProviderActivity`.
-- Reuse current provider registry and command-provider support.
-- Map step retry metadata to Temporal activity retry policy.
-- Preserve `.millwright/runs/...` run artifact output.
 - Run existing execution conformance fixtures through the Temporal adapter.
-- Dogfood `/workspace/.millwright/bundles/local-feature-fix-loop` on Temporal.
+- Harden failure, cancellation, logging, and payload-size behavior.
+- Finish package restructure so the code layout reflects the adapter-first architecture.
 
-Follow-up structure work:
+## v0.6.1 — Go SDK/package restructure
+
+Focus: keep each SDK standalone for its ecosystem while clarifying that Go execution helpers are shared semantics, not the product local runtime.
 
 - Keep each SDK standalone for its ecosystem; TypeScript users should not need Go runtime packages.
 - Move Go shared runtime semantics from `sdk/go/runner/` to `sdk/go/execution/`.
@@ -173,7 +170,11 @@ Follow-up structure work:
 - Keep old in-process execution entrypoints only as temporary reference/conformance support.
 - Add Temporal execution conformance coverage before deleting or unexporting reference runner entrypoints.
 
-Supporting platform packaging work:
+## v0.6.2 — Platform packaging conventions
+
+Focus: make installed Millwright layouts conventional across developer machines.
+
+Potential work:
 
 - Migrate local files to common system paths (program files, shared docs/assets, and runtime-state defaults) so installed `mw` binaries use conventional OS locations instead of repo-local layout.
 - Define install-time path conventions for Linux/macOS (and later Windows) with clear separation between:
@@ -181,7 +182,7 @@ Supporting platform packaging work:
   - shared protocol/docs/examples assets
   - user-local writable runtime data (runs/logs/cache)
 
-See `docs/temporal-adapter.md` for the detailed plan.
+See `docs/temporal-adapter.md` for Temporal runtime details; platform packaging conventions may get a separate design note if they grow.
 
 ## v0.7 — TypeScript SDK
 
@@ -194,7 +195,7 @@ Potential work:
 - Provider interface for JS/TS runtimes.
 - Adapter helpers for Convex or Node-based services.
 - Examples that compile to canonical JSON artifacts.
-- Optional TS local runner (per-language decision; defer if Temporal adapter covers local runtime needs).
+- Optional TS execution helpers/adapters only if TypeScript users need runtime support beyond artifact authoring/validation.
 
 ## v0.8 — First host adapter/bootstrap target
 
@@ -239,7 +240,7 @@ Possible future directions:
 
 ## Guardrails
 
-Avoid adding these to the core local runner unless dogfooding proves they are essential:
+Avoid adding these to Millwright's custom execution/core code unless dogfooding proves they are protocol semantics rather than runtime-adapter responsibilities:
 
 - distributed queues
 - production cron scheduler

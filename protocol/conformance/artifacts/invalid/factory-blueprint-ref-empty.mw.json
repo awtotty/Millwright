@@ -4,7 +4,7 @@
   "metadata": { "name": "invalid-factory-blueprint-ref-empty" },
   "spec": {
     "blueprint": { "ref": "" },
-    "runtime": { "target": "local" },
+    "runtime": { "target": "temporal" },
     "providers": {
       "shell.exec": { "provider": "local-shell" }
     }

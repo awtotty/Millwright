@@ -277,7 +277,7 @@ SDK-backed providers use a language SDK or direct API client instead of shelling
 
 Factory `vars` are non-secret operational configuration. The local shell provider exposes them as environment variables with an `MW_VAR_` prefix.
 
-Factory `secrets` describe secret bindings, but the reference local runner currently does not implement a full secret manager. Host systems and future providers should map secret references to their native secret mechanisms.
+Factory `secrets` describe secret bindings, but Millwright does not implement a full secret manager. Runtime adapters, host systems, and providers should map secret references to their native secret mechanisms.
 
 ## Safety boundary
 
@@ -296,7 +296,7 @@ For local prototypes, clear prompt contracts may be acceptable. For production, 
 
 ## Built-in provider
 
-The reference local runner currently includes one built-in provider:
+The shared Go execution helpers currently include one built-in provider used by the Temporal adapter:
 
 ```text
 local-shell -> shell.exec

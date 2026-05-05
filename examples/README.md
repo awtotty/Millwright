@@ -26,6 +26,6 @@ Each example bundle uses role-based filenames:
 - `providers/*.provider.mw.json` (+ optional scripts)
 - `skills/` (optional)
 
-Use `providers/` next to a factory for command provider artifacts. The local runner discovers these automatically when running that factory.
+Use `providers/` next to a factory for command provider artifacts. `mw run` discovers these automatically when running that factory through the Temporal adapter.
 
 `mw run` also accepts an example directory directly. It resolves `factory.mw.json` first, then `blueprint.mw.json`.
