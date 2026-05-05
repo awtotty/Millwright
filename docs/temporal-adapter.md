@@ -4,7 +4,7 @@ This document plans a Temporal-backed runtime adapter for Millwright factories. 
 
 ## Goal
 
-Run local Millwright workflows defined as portable `Blueprint` + `Factory` artifacts on Temporal, while keeping the built-in local runner small and keeping protocol semantics runner-agnostic.
+Run local Millwright workflows defined as portable `Blueprint` + `Factory` artifacts on Temporal, using Temporal as the default local runtime while keeping protocol semantics runner-agnostic.
 
 Primary near-term use case:
 
@@ -54,8 +54,8 @@ These decisions are settled for the initial implementation:
 4. Temporal workflow receives normalized Factory/Blueprint JSON plus run input; it does not read artifact files from disk.
 5. Temporal workflows orchestrate deterministic state only; filesystem writes and provider invocation happen in activities.
 6. Large logs/artifacts stay in `.millwright/runs/...`; Temporal history stores small payloads, summaries, paths, and Millwright error metadata.
-7. Temporal is an optimistic candidate for the future default local runtime, pending dogfood.
-8. `mw run` dispatches to Temporal when `Factory.spec.runtime.target == "temporal"`; otherwise it uses the local Go runner fallback for now.
+7. Temporal is the default local runtime for `mw run`.
+8. The older in-process Go runner code is retained only as shared/reference execution helpers and conformance support while the adapter-first architecture settles.
 
 ## Commands
 
@@ -133,7 +133,7 @@ Temporal-specific runtime config lives in `Factory.spec.runtime`:
 
 CLI flags override factory runtime values. Missing values use CLI defaults.
 
-For the first implementation, `mw temporal run` may run any valid Factory/Blueprint target even if `runtime.target` is `local`. `mw run` dispatches to Temporal when `runtime.target` is `temporal`; otherwise it uses the local Go runner fallback. For local Temporal addresses, `mw run` auto-starts `temporal server start-dev` and an in-process Millwright worker when needed. A future dogfood pass may make Temporal the default when no explicit local target is set.
+`mw run` uses the Temporal adapter by default. For local Temporal addresses, it auto-starts `temporal server start-dev` and an in-process Millwright worker when needed. `mw temporal run` remains available as an explicit adapter command, but normal local execution should use `mw run`.
 
 ## Execution model v1
 
@@ -399,7 +399,7 @@ Definition of done:
 - Temporal adapter must not redefine protocol semantics.
 - Protocol artifacts remain portable JSON.
 - Temporal-specific configuration should live in Factory runtime/config, not Blueprint intent.
-- Keep local runner as small reference runner.
+- Keep shared Go execution helpers small and focused on protocol semantics; do not grow a separate custom local workflow engine.
 - Use conformance fixtures to prevent divergence.
 
 ## Implementation guidance for Codex/GPT agents

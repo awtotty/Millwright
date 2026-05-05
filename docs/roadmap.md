@@ -6,10 +6,10 @@ This roadmap captures the current direction. It is intentionally lightweight and
 
 `mw` is a language-neutral protocol for autonomous software factories with two first-class delivery modes:
 
-1. **Standalone local runner** — a useful CLI/local runtime for running factories on a developer machine or trusted workstation.
+1. **Protocol and artifacts** — portable Blueprint/Factory/Provider semantics independent of any runner.
 2. **SDKs and adapters** — embedding and bootstrapping factories into existing tools, applications, and workflow systems.
 
-The local runner should stay small, portable, and useful. `mw` should not become a distributed production workflow platform.
+Temporal is now the default local runtime target for `mw run`; Millwright should not grow its own distributed workflow platform.
 
 ## Current milestone — provider-based local PR review
 
@@ -143,7 +143,7 @@ Outcome:
 
 ## v0.6 — Temporal adapter spike / local runtime adapter
 
-Focus: prove that Millwright artifacts can run on a real workflow engine without expanding the built-in local runner into a workflow platform.
+Focus: prove that Millwright artifacts can run on a real workflow engine while retiring the built-in local runner as a product runtime.
 
 Primary target:
 
@@ -163,6 +163,15 @@ Potential work:
 - Preserve `.millwright/runs/...` run artifact output.
 - Run existing execution conformance fixtures through the Temporal adapter.
 - Dogfood `/workspace/.millwright/bundles/local-feature-fix-loop` on Temporal.
+
+Follow-up structure work:
+
+- Keep each SDK standalone for its ecosystem; TypeScript users should not need Go runtime packages.
+- Move Go shared runtime semantics from `sdk/go/runner/` to `sdk/go/execution/`.
+- Move the Go Temporal adapter from `sdk/go/temporaladapter/` to `sdk/go/adapters/temporal/`.
+- Rename packages/imports accordingly (`execution`, `temporal`).
+- Keep old in-process execution entrypoints only as temporary reference/conformance support.
+- Add Temporal execution conformance coverage before deleting or unexporting reference runner entrypoints.
 
 Supporting platform packaging work:
 

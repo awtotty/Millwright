@@ -1,10 +1,10 @@
 # Implementation
 
-The initial `mw` Go SDK and CLI/local runner are implemented in Go.
+The initial `mw` Go SDK, CLI, shared execution helpers, and Temporal adapter are implemented in Go.
 
 The protocol remains language-neutral and schema-first. JSON Schema and protocol documentation define canonical behavior; the Go implementation is a reference implementation, not the protocol itself.
 
-The local runner is a viable standalone runtime for factories on a developer machine or trusted workstation. It is intentionally not a distributed production workflow platform. Hosted scheduling, durable retries, queues, multi-tenant isolation, and production observability should be delegated to host workflow systems where possible.
+Temporal is the default local runtime for factories on a developer machine or trusted workstation. Hosted scheduling, durable retries, queues, multi-tenant isolation, and production observability should be delegated to Temporal or other host workflow systems rather than custom Millwright runtime code.
 
 ## Why Go initially
 

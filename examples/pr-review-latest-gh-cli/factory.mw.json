@@ -12,7 +12,10 @@
       "ref": "./blueprint.mw.json"
     },
     "runtime": {
-      "target": "local"
+      "address": "localhost:7233",
+      "namespace": "default",
+      "target": "temporal",
+      "task_queue": "millwright-local"
     },
     "providers": {
       "github.pr.review_candidate": {
@@ -22,7 +25,9 @@
         "provider": "claude-cli-command",
         "config": {
           "command": "claude",
-          "args": ["-p"],
+          "args": [
+            "-p"
+          ],
           "timeout_seconds": 600
         }
       },

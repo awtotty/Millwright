@@ -124,32 +124,7 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		if runtimeTarget(factory) == "temporal" {
-			result, err := runTemporalRequest(target, blueprintPath, blueprint, factory, options.InputJSON, providerFiles, providerDirs, verbose, temporalConfigFromFactory(factory))
-			if err != nil {
-				return err
-			}
-			printRunResult(result.RunDir, result.Phase, result.Output)
-			return nil
-		}
-		localRunner := runner.NewLocalRunner()
-		for _, dir := range providerDirs {
-			if err := localRunner.RegisterProvidersDir(dir); err != nil {
-				return err
-			}
-		}
-		for _, file := range providerFiles {
-			if err := localRunner.RegisterProviderFile(file); err != nil {
-				return err
-			}
-		}
-		options.Verbose = verbose
-		if verbose {
-			options.StepFunc = runner.VerboseStepLogger(os.Stderr)
-		} else {
-			options.StepFunc = runner.StepLogger(os.Stderr)
-		}
-		result, err := localRunner.RunFile(target, options)
+		result, err := runTemporalRequest(target, blueprintPath, blueprint, factory, options.InputJSON, providerFiles, providerDirs, verbose, temporalConfigFromFactory(factory))
 		if err != nil {
 			return err
 		}
@@ -409,19 +384,6 @@ func printRunResult(runDir, phase string, output map[string]interface{}) {
 		outputJSON, _ := json.MarshalIndent(output, "  ", "  ")
 		fmt.Printf("  output:\n  %s\n", string(outputJSON))
 	}
-}
-
-func runtimeTarget(factory map[string]interface{}) string {
-	if factory == nil {
-		return "local"
-	}
-	spec, _ := factory["spec"].(map[string]interface{})
-	runtime, _ := spec["runtime"].(map[string]interface{})
-	target, _ := runtime["target"].(string)
-	if target == "" {
-		return "local"
-	}
-	return target
 }
 
 func temporalConfigFromFactory(factory map[string]interface{}) temporaladapter.Config {

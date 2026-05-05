@@ -77,7 +77,7 @@ mw schema shared
 
 ## `run`
 
-Create and execute a run from a blueprint file, factory file, or example bundle directory. For Factory targets, `spec.runtime.target` selects the runtime: `temporal` dispatches to the Temporal adapter; other targets currently use the local Go runner fallback.
+Create and execute a run from a blueprint file, factory file, or example bundle directory. `mw run` uses the Temporal adapter by default. For local addresses, Millwright auto-starts `temporal server start-dev` and an in-process worker when needed.
 
 ```bash
 mw run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--verbose] <blueprint-or-factory-or-dir>
@@ -107,7 +107,7 @@ mw run --providers-dir ./providers factory.mw.json
 
 Factory-local providers are discovered automatically from a `providers/` directory next to the artifact being run. Explicit flags override auto-discovered providers.
 
-Temporal factories can set runtime connection defaults in `spec.runtime`. For local addresses, `mw run` auto-starts `temporal server start-dev` and a Millwright worker when needed, so a separate worker process is optional for local development.
+Factories can set Temporal runtime connection defaults in `spec.runtime`. A separate worker process is optional for local development.
 
 
 ```json
@@ -202,17 +202,7 @@ Common errors and their meaning:
 
 ### SDK integration
 
-Use the Go SDK runner sub-package for programmatic runs:
-
-```go
-import "github.com/millwright-run/millwright/sdk/go/runner"
-
-r := runner.NewLocalRunner()
-result, err := r.RunFile("factory.mw.json", runner.RunOptions{
-    InputJSON: `{"repository":"OWNER/REPO"}`,
-    StepFunc:  runner.StepLogger(os.Stderr),
-})
-```
+Use the Temporal adapter package for programmatic local runs. The older in-process runner APIs are retained only as shared/reference execution helpers and conformance support.
 
 See [sdk-go.md](sdk-go.md) for the full Go SDK surface.
 

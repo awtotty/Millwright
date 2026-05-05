@@ -12,7 +12,10 @@
       "ref": "./blueprint.mw.json"
     },
     "runtime": {
-      "target": "local"
+      "address": "localhost:7233",
+      "namespace": "default",
+      "target": "temporal",
+      "task_queue": "millwright-local"
     },
     "providers": {
       "example.echo": {
