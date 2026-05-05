@@ -64,6 +64,9 @@ func PrepareRunStateFromArtifacts(artifactPath, blueprintPath string, blueprint,
 	if runsRoot == "" {
 		runsRoot = filepath.Join(".millwright", "runs")
 	}
+	if absRoot, absErr := filepath.Abs(runsRoot); absErr == nil {
+		runsRoot = absRoot
+	}
 	runDir := filepath.Join(runsRoot, runID)
 	if err := os.MkdirAll(filepath.Join(runDir, "steps"), 0755); err != nil {
 		return nil, err

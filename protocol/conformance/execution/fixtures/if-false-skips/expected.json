@@ -1,0 +1,8 @@
+{
+  "expect_success": true,
+  "expected_step_ids": ["skip", "after"],
+  "step_phases": {
+    "skip": "skipped",
+    "after": "succeeded"
+  }
+}

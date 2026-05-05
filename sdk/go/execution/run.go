@@ -417,6 +417,23 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 	if condition, _ := step["if"].(string); strings.TrimSpace(condition) != "" {
 		shouldRun, err := EvaluatePredicate(condition, expressionContextWithVars(run, factoryVars))
 		if err != nil {
+			code := "CONDITION_EVALUATION_FAILED"
+			if strings.Contains(err.Error(), "did not resolve to a boolean") {
+				code = "CONDITION_NOT_BOOLEAN"
+			}
+			stepStatus := map[string]interface{}{
+				"phase":        "failed",
+				"completed_at": time.Now().UTC().Format(time.RFC3339),
+				"outputs":      map[string]interface{}{},
+				"artifacts":    map[string]interface{}{},
+				"error": map[string]interface{}{
+					"code":      code,
+					"message":   err.Error(),
+					"retryable": false,
+				},
+			}
+			steps[stepID] = stepStatus
+			_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.failed", "step_id": stepID, "error": stepStatus["error"], "time": time.Now().UTC().Format(time.RFC3339)})
 			return err
 		}
 		if !shouldRun {
@@ -438,6 +455,9 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 	}
 	if _, ok := step["for_each"]; ok {
 		return executeForEachStep(step, run, runDir, eventsPath, bindings, registry, factoryVars, policy, stepFunc, verbose)
+	}
+	if _, ok := step["while"]; ok {
+		return executeWhileStep(step, run, runDir, eventsPath, bindings, registry, factoryVars, policy, stepFunc, verbose)
 	}
 
 	stepDir := filepath.Join(runDir, "steps", stepID)
@@ -798,6 +818,86 @@ func executeForEachStep(step, run map[string]interface{}, runDir, eventsPath str
 		}
 	}
 	return nil
+}
+
+func executeWhileStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, policy RunPolicy, stepFunc StepFunc, verbose bool) error {
+	stepID := millwright.StepString(step, "id")
+	rawCond, _ := step["while"].(string)
+	if strings.TrimSpace(rawCond) == "" {
+		return fmt.Errorf("step %q while must be a non-empty expression", stepID)
+	}
+	maxIterations := intFromValue(step["max_iterations"], 0)
+	if maxIterations < 1 {
+		return fmt.Errorf("step %q max_iterations must be >= 1", stepID)
+	}
+	rawDo, _ := step["do"].([]interface{})
+	if len(rawDo) == 0 {
+		return fmt.Errorf("step %q while must include non-empty do", stepID)
+	}
+	loopCtx := map[string]interface{}{"iteration": 0, "last": map[string]interface{}{}}
+	for i := 0; i < maxIterations; i++ {
+		loopCtx["iteration"] = i
+		shouldContinue, err := EvaluatePredicate(rawCond, expressionContextWithVarsAndExtra(run, factoryVars, map[string]interface{}{"loop": loopCtx}))
+		if err != nil {
+			code := "CONDITION_EVALUATION_FAILED"
+			if strings.Contains(err.Error(), "did not resolve to a boolean") {
+				code = "CONDITION_NOT_BOOLEAN"
+			}
+			steps := run["status"].(map[string]interface{})["steps"].(map[string]interface{})
+			steps[stepID] = map[string]interface{}{
+				"phase":        "failed",
+				"completed_at": time.Now().UTC().Format(time.RFC3339),
+				"outputs":      map[string]interface{}{},
+				"artifacts":    map[string]interface{}{},
+				"error":        map[string]interface{}{"code": code, "message": err.Error(), "retryable": false},
+			}
+			return err
+		}
+		if !shouldContinue {
+			return nil
+		}
+		last := map[string]interface{}{}
+		for j, rawChild := range rawDo {
+			child, ok := rawChild.(map[string]interface{})
+			if !ok {
+				return fmt.Errorf("step %q do[%d] must be an object", stepID, j)
+			}
+			childCopy := cloneMap(child)
+			childID := millwright.StepString(childCopy, "id")
+			childRunID := fmt.Sprintf("%s_%d_%s", stepID, i, childID)
+			childCopy["id"] = childRunID
+			if with, ok := childCopy["with"]; ok {
+				interpolated, ierr := InterpolateValue(with, expressionContextWithVarsAndExtra(run, factoryVars, map[string]interface{}{"loop": loopCtx}))
+				if ierr != nil {
+					return ierr
+				}
+				childCopy["with"] = interpolated
+			}
+			if err := executeStep(childCopy, run, runDir, eventsPath, bindings, registry, factoryVars, policy, stepFunc, verbose); err != nil {
+				return err
+			}
+			steps := run["status"].(map[string]interface{})["steps"].(map[string]interface{})
+			if childStatus, ok := steps[childRunID].(map[string]interface{}); ok {
+				last[childID] = map[string]interface{}{
+					"phase":     childStatus["phase"],
+					"outputs":   childStatus["outputs"],
+					"artifacts": childStatus["artifacts"],
+				}
+			}
+		}
+		loopCtx["last"] = last
+	}
+	steps := run["status"].(map[string]interface{})["steps"].(map[string]interface{})
+	err := fmt.Errorf("step %q exceeded max_iterations=%d", stepID, maxIterations)
+	steps[stepID] = map[string]interface{}{
+		"phase":        "failed",
+		"completed_at": time.Now().UTC().Format(time.RFC3339),
+		"outputs":      map[string]interface{}{},
+		"artifacts":    map[string]interface{}{},
+		"error":        map[string]interface{}{"code": "LOOP_MAX_ITERATIONS_EXCEEDED", "message": err.Error(), "retryable": false},
+	}
+	_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.failed", "step_id": stepID, "error": steps[stepID].(map[string]interface{})["error"], "time": time.Now().UTC().Format(time.RFC3339)})
+	return err
 }
 
 func interpolateStep(step, run map[string]interface{}, factoryVars map[string]interface{}) (map[string]interface{}, error) {

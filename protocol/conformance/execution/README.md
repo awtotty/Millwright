@@ -15,11 +15,15 @@ Each fixture directory contains:
 - `expected_step_ids` (optional array of step ids that must exist in run record)
 - `run_error_code` (optional)
 - `step_error_codes` (optional map of `step_id -> code`)
+- `step_phases` (optional map of `step_id -> phase`)
 
 Current fixtures:
 
 - `for-each-sequential`: verifies deterministic expanded step ids for `for_each`.
 - `for-each-empty`: verifies empty `for_each` inputs complete successfully without child step entries.
+- `if-false-skips`: verifies conditional skip behavior (`skipped` phase).
+- `while-zero-iterations`: verifies bounded `while` exits cleanly when condition is initially false.
+- `while-max-exceeded`: verifies loop bound failure (`LOOP_MAX_ITERATIONS_EXCEEDED`) and run `STEP_FAILED`.
 - `read-only-violation`: verifies `READ_ONLY_POLICY_VIOLATION` step error and `STEP_FAILED` run error.
 - `missing-provider-binding`: verifies `MISSING_PROVIDER_BINDING` step error and `STEP_FAILED` run error.
 - `unsupported-provider`: verifies `UNSUPPORTED_PROVIDER` step error and `STEP_FAILED` run error.

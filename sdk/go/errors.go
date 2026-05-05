@@ -103,6 +103,9 @@ func inferValidationCode(message, path string) string {
 		if strings.Contains(path, "/retry/delay_ms") {
 			return "BLUEPRINT_RETRY_DELAY_MS_INVALID"
 		}
+		if strings.Contains(path, "/max_iterations") {
+			return "BLUEPRINT_LOOP_MAX_ITERATIONS_INVALID"
+		}
 	}
 	if strings.Contains(lower, "missing properties") || strings.Contains(lower, "missing property") {
 		if strings.Contains(message, "uses") {
@@ -139,6 +142,8 @@ func suggestionForValidation(code string) string {
 		return "Set step.retry.max_attempts to an integer >= 1."
 	case "BLUEPRINT_RETRY_DELAY_MS_INVALID":
 		return "Set step.retry.delay_ms to an integer >= 0."
+	case "BLUEPRINT_LOOP_MAX_ITERATIONS_INVALID":
+		return "Set step.max_iterations to an integer >= 1 when using while loops."
 	case "UNKNOWN_FIELD":
 		return "Remove the unknown field or check the schema with `mw schema <kind>`."
 	case "REQUIRED_FIELD_MISSING":

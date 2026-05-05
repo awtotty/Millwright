@@ -1,0 +1,17 @@
+{
+  "millwright": "0.1",
+  "kind": "Blueprint",
+  "metadata": { "name": "conformance-while-max-exceeded" },
+  "spec": {
+    "workflow": [
+      {
+        "id": "loop",
+        "while": "${true}",
+        "max_iterations": 2,
+        "do": [
+          { "id": "echo", "uses": "shell.exec", "with": { "command": "echo hi" } }
+        ]
+      }
+    ]
+  }
+}

@@ -74,6 +74,13 @@
       "error_contains": "for_each"
     },
     {
+      "path": "artifacts/invalid/blueprint-invalid-while-max-iterations.mw.json",
+      "kind": "Blueprint",
+      "valid": false,
+      "error_code": "BLUEPRINT_LOOP_MAX_ITERATIONS_INVALID",
+      "error_contains": "max_iterations"
+    },
+    {
       "path": "artifacts/invalid/blueprint-loop-missing-do.mw.json",
       "kind": "Blueprint",
       "valid": false,

@@ -104,7 +104,8 @@
       "required": ["id"],
       "oneOf": [
         { "required": ["uses"] },
-        { "required": ["for_each", "do"] }
+        { "required": ["for_each", "do"] },
+        { "required": ["while", "do", "max_iterations"] }
       ],
       "properties": {
         "id": {
@@ -160,6 +161,9 @@
         "for_each": {
           "type": "string"
         },
+        "while": {
+          "type": "string"
+        },
         "as": {
           "type": "string"
         },
@@ -168,6 +172,10 @@
           "items": {
             "$ref": "#/$defs/step"
           }
+        },
+        "max_iterations": {
+          "type": "integer",
+          "minimum": 1
         }
       },
       "additionalProperties": true

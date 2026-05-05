@@ -185,6 +185,24 @@ Potential work:
 
 See `docs/temporal-adapter.md` for Temporal runtime details; platform packaging conventions may get a separate design note if they grow.
 
+## v0.6.3 — Execution semantics expansion (protocol-level)
+
+Focus: expand control-flow semantics now that Temporal is default, while keeping protocol behavior runtime-neutral and conformance-defined.
+
+Planned scope:
+
+- Add first-class conditional execution semantics (`if`) with explicit skipped-step status.
+- Add bounded loop semantics (`while` + required `max_iterations`) for polling/remediation patterns.
+- Extend error taxonomy for condition/loop failures (for example: condition-not-boolean, loop-max-iterations-exceeded).
+- Add execution conformance fixtures for all new semantics before broad adapter feature work.
+- Implement semantics in `sdk/go/execution` first, then ensure Temporal adapter parity.
+
+Guardrails:
+
+- No Temporal-native concepts in protocol artifacts.
+- No unbounded loops.
+- Keep behavior focused on software-factory workflows, not general workflow-engine parity.
+
 ## v0.7 — TypeScript SDK
 
 Focus: validate cross-language SDK direction and improve application integration. Built against `protocol/schemas/` and verified against `protocol/conformance/`.

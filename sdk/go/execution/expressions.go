@@ -315,10 +315,14 @@ func expressionContext(run map[string]interface{}) map[string]interface{} {
 }
 
 func expressionContextWithVars(run map[string]interface{}, vars map[string]interface{}) map[string]interface{} {
+	return expressionContextWithVarsAndExtra(run, vars, nil)
+}
+
+func expressionContextWithVarsAndExtra(run map[string]interface{}, vars map[string]interface{}, extra map[string]interface{}) map[string]interface{} {
 	spec := run["spec"].(map[string]interface{})
 	invocation := spec["invocation"].(map[string]interface{})
 	status := run["status"].(map[string]interface{})
-	return map[string]interface{}{
+	ctx := map[string]interface{}{
 		"input":     invocation["input"],
 		"trigger":   invocation["trigger"],
 		"steps":     stepExpressionContext(status),
@@ -326,6 +330,10 @@ func expressionContextWithVars(run map[string]interface{}, vars map[string]inter
 		"artifacts": status["artifacts"],
 		"vars":      vars,
 	}
+	for k, v := range extra {
+		ctx[k] = v
+	}
+	return ctx
 }
 
 func stepExpressionContext(status map[string]interface{}) map[string]interface{} {

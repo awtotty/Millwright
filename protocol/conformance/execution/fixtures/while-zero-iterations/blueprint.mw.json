@@ -1,0 +1,18 @@
+{
+  "millwright": "0.1",
+  "kind": "Blueprint",
+  "metadata": { "name": "conformance-while-zero-iterations" },
+  "spec": {
+    "workflow": [
+      {
+        "id": "loop",
+        "while": "${false}",
+        "max_iterations": 3,
+        "do": [
+          { "id": "echo", "uses": "shell.exec", "with": { "command": "echo never" } }
+        ]
+      },
+      { "id": "after", "uses": "shell.exec", "with": { "command": "echo ok" } }
+    ]
+  }
+}
