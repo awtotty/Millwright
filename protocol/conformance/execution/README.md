@@ -23,6 +23,7 @@ Current fixtures:
 - `for-each-empty`: verifies empty `for_each` inputs complete successfully without child step entries.
 - `if-false-skips`: verifies conditional skip behavior (`skipped` phase).
 - `while-zero-iterations`: verifies bounded `while` exits cleanly when condition is initially false.
+- `while-pass-fail-termination`: verifies loop-state-driven termination using `loop.last.<step>.outputs`.
 - `while-max-exceeded`: verifies loop bound failure (`LOOP_MAX_ITERATIONS_EXCEEDED`) and run `STEP_FAILED`.
 - `read-only-violation`: verifies `READ_ONLY_POLICY_VIOLATION` step error and `STEP_FAILED` run error.
 - `missing-provider-binding`: verifies `MISSING_PROVIDER_BINDING` step error and `STEP_FAILED` run error.

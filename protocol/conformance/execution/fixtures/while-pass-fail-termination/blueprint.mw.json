@@ -1,0 +1,24 @@
+{
+  "millwright": "0.1",
+  "kind": "Blueprint",
+  "metadata": { "name": "conformance-while-pass-fail-termination" },
+  "spec": {
+    "workflow": [
+      {
+        "id": "loop",
+        "while": "${loop.iteration == 0 || loop.last.review.outputs.verdict == 'FAIL'}",
+        "max_iterations": 3,
+        "do": [
+          {
+            "id": "review",
+            "uses": "shell.exec",
+            "with": {
+              "command": "if [ ${loop.iteration} -eq 0 ]; then verdict=FAIL; else verdict=PASS; fi; jq -n --arg verdict \"$verdict\" '{verdict:$verdict}' > \"$MW_STEP_DIR/output.json\"",
+              "output_file": "output.json"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
