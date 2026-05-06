@@ -6,10 +6,12 @@ A **software factory** is a configured automation component that accepts work, u
 
 `mw` has two first-class delivery modes:
 
-1. a Temporal-backed local runtime for running factories on a developer machine or trusted workstation
-2. standalone SDKs and adapters for embedding factories into existing tools, products, and workflow systems
+1. standalone SDKs and adapters for embedding factories into existing tools, products, and workflow systems
+2. a Temporal-backed local runtime for running factories on a developer machine or trusted workstation
 
 The local runtime should be genuinely useful for local automation, dogfooding, and personal/team factory execution without Millwright growing its own distributed workflow platform. For hosted or production workloads, `mw` should help bootstrap factories onto existing execution systems where possible.
+
+A practical success criterion is proving the same artifact intent across at least two runtime/host adapters.
 
 ## Problem
 
@@ -59,6 +61,8 @@ It should let teams and agents define:
 ### Temporal-backed local runtime
 
 The CLI is the preferred interface for running factories directly on a local machine. By default it uses the Temporal adapter and can auto-start a local Temporal dev server and worker. This is valuable for individual developers, trusted workstation automation, local dogfooding, and simple team workflows.
+
+Temporal is the current proving adapter, not the long-term lock-in point.
 
 It should be easy to install, easy to inspect, and useful without requiring a hosted control plane.
 

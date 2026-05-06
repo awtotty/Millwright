@@ -10,6 +10,8 @@ The protocol and reference implementation should be designed to be read and used
 
 `mw` should define stable concepts and contracts before optimizing for one implementation. The protocol should survive multiple runtimes and providers.
 
+Milestone planning should prioritize proving behavior across more than one adapter before expanding SDK surface area.
+
 ## 2. Portable by default
 
 Blueprints should avoid embedding assumptions about local machines, CI vendors, agent harnesses, or clouds. Environment-specific choices belong in factories/provider bindings.

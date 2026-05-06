@@ -53,6 +53,8 @@ Runs record what happened: input, trigger, step status, outputs, artifacts, logs
 
 SDKs are the primary product per language. Each SDK should be self-contained for its ecosystem. A TypeScript user should not need Go runtime packages.
 
+Near-term proof priority is adapter portability (second runtime/host adapter), then broader SDK expansion.
+
 Current Go layout:
 
 ```text
@@ -60,13 +62,6 @@ sdk/go/                   Go artifact SDK — load, validate, normalize, inspect
 sdk/go/execution/            temporary shared execution/reference helpers
 sdk/go/adapters/temporal/   Go Temporal adapter used by mw run
 cmd/mw/                   Reference CLI
-```
-
-Planned Go layout:
-
-```text
-sdk/go/execution/           shared Go execution semantics and provider helpers
-sdk/go/adapters/temporal/   Go Temporal adapter
 ```
 
 A future TypeScript SDK can provide its own artifact APIs and optional execution/adapters under `sdk/typescript/` without depending on Go.

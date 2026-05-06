@@ -8,6 +8,8 @@ This repository is the design and implementation workspace for `millwright`.
 
 Software teams will not rely on one monolithic agent. They will run many small, specialized software factories. Each factory needs a portable blueprint, bounded capabilities, observable execution, and interchangeable tool/agent providers. `mw` defines that layer.
 
+The key product claim is **portability across runtime adapters**. Temporal is the first local default adapter, not the destination architecture.
+
 ## Core model
 
 ```text
@@ -166,3 +168,7 @@ go test ./...
 ## Status
 
 Prototype phase with a schema-first protocol, an initial Go SDK, a thin CLI, a Temporal-backed local runtime adapter, and working provider-based dogfood factories.
+
+What is proven today: protocol artifacts, conformance discipline, local dogfooding viability.
+
+What remains to prove: second runtime/host adapter portability (for example GitHub Actions) before broad SDK-surface expansion.

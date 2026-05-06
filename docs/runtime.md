@@ -4,6 +4,8 @@ Millwright is protocol-first. Runtime implementations execute portable Blueprint
 
 ## Default local runtime: Temporal
 
+Current state: Temporal is the first/default local adapter. Millwright portability is considered fully proven only after the same protocol semantics are exercised through an additional non-Temporal adapter.
+
 `mw run` uses the Temporal adapter for local execution. For local addresses, Millwright auto-starts the local Temporal dev server and an in-process Millwright worker when needed:
 
 ```bash
