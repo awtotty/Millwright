@@ -1,0 +1,15 @@
+{
+  "expect_success": true,
+  "expected_step_ids": [
+    "loop_0_address_review",
+    "loop_0_pr_review",
+    "loop_1_address_review",
+    "loop_1_pr_review"
+  ],
+  "step_phases": {
+    "loop_0_address_review": "succeeded",
+    "loop_0_pr_review": "succeeded",
+    "loop_1_address_review": "succeeded",
+    "loop_1_pr_review": "succeeded"
+  }
+}

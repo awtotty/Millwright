@@ -203,26 +203,13 @@ Guardrails:
 - No unbounded loops.
 - Keep behavior focused on software-factory workflows, not general workflow-engine parity.
 
-## v0.7 — TypeScript SDK
+## v0.7 — First host adapter/bootstrap target
 
-Focus: validate cross-language SDK direction and improve application integration. Built against `protocol/schemas/` and verified against `protocol/conformance/`.
-
-Potential work:
-
-- TypeScript artifact builders.
-- Schema validation helpers.
-- Provider interface for JS/TS runtimes.
-- Adapter helpers for Convex or Node-based services.
-- Examples that compile to canonical JSON artifacts.
-- Optional TS execution helpers/adapters only if TypeScript users need runtime support beyond artifact authoring/validation.
-
-## v0.8 — First host adapter/bootstrap target
-
-Focus: prove that `mw` artifacts can be hosted by an existing non-Temporal execution system or bootstrapped into host-native files.
+Focus: prove that `mw` artifacts can be hosted by an existing non-Temporal execution system or bootstrapped into host-native files before expanding SDK surface area.
 
 Candidate targets:
 
-- GitHub Actions bootstrap generator
+- GitHub Actions bootstrap generator (priority)
 - Convex workflow adapter
 - Docker/Compose local service scaffold
 
@@ -232,6 +219,19 @@ Expected outputs:
 - documented mapping from mw concepts to host concepts
 - clear unsupported-feature behavior
 - examples showing the same blueprint/factory intent running outside the local CLI runner
+
+## v0.8 — TypeScript SDK
+
+Focus: validate cross-language SDK direction and improve application integration after second-runtime/adapter proof. Built against `protocol/schemas/` and verified against `protocol/conformance/`.
+
+Potential work:
+
+- TypeScript artifact builders.
+- Schema validation helpers.
+- Provider interface for JS/TS runtimes.
+- Adapter helpers for Convex or Node-based services.
+- Examples that compile to canonical JSON artifacts.
+- Optional TS execution helpers/adapters only if TypeScript users need runtime support beyond artifact authoring/validation.
 
 ## Deferred
 
