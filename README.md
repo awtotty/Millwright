@@ -6,9 +6,14 @@ This repository is the design and implementation workspace for `millwright`.
 
 ## Working thesis
 
-Software teams will not rely on one monolithic agent. They will run many small, specialized software factories. Each factory needs a portable blueprint, bounded capabilities, observable execution, and interchangeable tool/agent providers. `mw` defines that layer.
+Software teams will not rely on one monolithic agent. They will run many small, specialized software factories. Each factory needs portable contracts, typed step behavior, observable execution, and interchangeable tool/agent providers. `mw` defines that layer.
 
 The key product claim is **portability across runtime adapters**. Temporal is the first local default adapter, not the destination architecture.
+
+## Two core value pillars
+
+1. **Portable factory abstraction**: Blueprint/Factory contracts define intent once and map into multiple runtime adapters/hosts.
+2. **Typed step contracts**: steps exchange structured, machine-checkable inputs/outputs/artifacts so agent/provider behavior is more reliable, testable, and repairable.
 
 ## Core model
 

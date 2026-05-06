@@ -4,29 +4,32 @@ This roadmap captures the current direction. It is intentionally lightweight and
 
 ## Guiding direction
 
-`mw` is a language-neutral protocol for autonomous software factories with two first-class delivery modes:
+`mw` is a language-neutral protocol for autonomous software factories with two product-value pillars and two delivery modes.
+
+Value pillars:
+
+1. portable factory contracts across runtime adapters/hosts
+2. strongly typed step contracts for reliability and agent consistency
+
+Delivery modes:
 
 1. **Protocol and artifacts** — portable Blueprint/Factory/Provider semantics independent of any runner.
 2. **SDKs and adapters** — embedding and bootstrapping factories into existing tools, applications, and workflow systems.
 
 Temporal is now the default local runtime target for `mw run`; Millwright should not grow its own distributed workflow platform.
 
-## Current milestone — Temporal-default runtime hardening
+## Current milestone — Portability proof + authoring reliability hardening
 
-The current dogfood milestone is making Temporal the default local runtime while keeping Millwright focused on protocol semantics and adapters.
+Temporal-default local runtime groundwork is complete enough for daily dogfooding. The current milestone is:
 
-Delivered proof points:
+1. prove runtime/host portability with a second adapter target (v0.7)
+2. reduce factory-authoring fragility with stronger typed step contracts/lint/scenario testing (v0.7.5)
 
-- Provider-based dogfood factories are working.
-- `mw run` now uses the Temporal adapter by default.
-- For local addresses, `mw run` auto-starts the Temporal dev server and an in-process worker.
-- The installer installs the Temporal CLI dependency by default.
+Active follow-up:
 
-Immediate follow-up:
-
-- Restructure Go packages so `sdk/go` is artifact-focused, shared execution semantics live under `sdk/go/execution`, and the Temporal adapter lives under `sdk/go/adapters/temporal`.
-- Add Temporal execution conformance coverage.
-- Continue hardening failure, logging, cancellation, and payload-size behavior through dogfooding.
+- Continue Temporal hardening (failure surfacing, cancellation, logging, payload-size behavior).
+- Add non-Temporal adapter proof with explicit unsupported-feature mapping.
+- Land authoring reliability hardening (`mw test-bundle`, loop safety lint, typed step contracts).
 
 ## v0.1 — Protocol, Go SDK, and local runner ✅ Done
 
@@ -136,7 +139,7 @@ Completed:
 
 Outcome:
 
-- Agents have a deterministic generate→lint→repair loop, explicit capability contracts, and portable packaged assets for offline/embedded use.
+- Agents have a deterministic generate→lint→repair loop, explicit capability + typed step contracts, and portable packaged assets for offline/embedded use.
 
 ## v0.6 — Temporal adapter / default local runtime 🚧 In progress
 
@@ -185,17 +188,18 @@ Potential work:
 
 See `docs/temporal-adapter.md` for Temporal runtime details; platform packaging conventions may get a separate design note if they grow.
 
-## v0.6.3 — Execution semantics expansion (protocol-level)
+## v0.6.3 — Execution semantics expansion (protocol-level) ✅ Done
 
 Focus: expand control-flow semantics now that Temporal is default, while keeping protocol behavior runtime-neutral and conformance-defined.
 
-Planned scope:
+Delivered:
 
 - Add first-class conditional execution semantics (`if`) with explicit skipped-step status.
 - Add bounded loop semantics (`while` + required `max_iterations`) for polling/remediation patterns.
 - Extend error taxonomy for condition/loop failures (for example: condition-not-boolean, loop-max-iterations-exceeded).
 - Add execution conformance fixtures for all new semantics before broad adapter feature work.
-- Implement semantics in `sdk/go/execution` first, then ensure Temporal adapter parity.
+- Implement semantics in `sdk/go/execution` and ensure Temporal adapter parity.
+- Add loop-state coverage for pass/fail termination patterns (`while-pass-fail-termination`, `while-review-address-loop`).
 
 Guardrails:
 
@@ -220,6 +224,36 @@ Expected outputs:
 - clear unsupported-feature behavior
 - examples showing the same blueprint/factory intent running outside the local CLI runner
 
+## v0.7.5 — Authoring reliability hardening
+
+Focus: close the gap between schema-valid factories and operationally robust factories, especially for agent-authored bundles.
+
+Planned scope:
+
+- Typed step contracts:
+  - add optional per-step output schema/contract references
+  - validate step outputs at execution time
+  - add stable errors for contract violations
+- Capability contract tightening:
+  - extend `protocol/contracts/capabilities.json` with output-shape expectations for key capabilities
+  - lint checks for step/contract mismatch assumptions
+- Loop safety lint pack:
+  - lint rules for fragile while/do reference patterns
+  - guardrails for bounded termination and robust `loop.last` usage
+- Bundle scenario tests:
+  - add `mw test-bundle` command for deterministic mocked-provider scenario tests
+  - fixture format for expected phases/branches/outputs
+- Canonical robust pattern library:
+  - review/address loop
+  - PR draft parse/normalize flow
+  - ticket claim/idempotent handoff flow
+
+Acceptance criteria:
+
+- Dogfood bundles can be validated, linted, and scenario-tested with deterministic pass/fail results.
+- Common failure modes (format drift, PASS/FAIL contract drift, loop reference misuse) are caught before full live runs.
+- Strict-lint + scenario-test workflow is documented for agent repair loops.
+
 ## v0.8 — TypeScript SDK
 
 Focus: validate cross-language SDK direction and improve application integration after second-runtime/adapter proof. Built against `protocol/schemas/` and verified against `protocol/conformance/`.
@@ -232,6 +266,38 @@ Potential work:
 - Adapter helpers for Convex or Node-based services.
 - Examples that compile to canonical JSON artifacts.
 - Optional TS execution helpers/adapters only if TypeScript users need runtime support beyond artifact authoring/validation.
+
+## v0.9 — Always-on cloud workpools and live factory operations
+
+Focus: make factories continuously runnable in cloud-hosted workpools with a bird’s-eye operational view, while keeping Millwright protocol-core separate from orchestration-platform concerns.
+
+Desired end state:
+
+- multiple live factories running concurrently
+- continuous work via scheduled/event/webhook triggers
+- per-factory queue/worker isolation and concurrency controls
+- operator view across active factories, run health, backlog, failures, and throughput
+- safe replay/retry/cancel workflows for failed or stuck work
+
+Planned scope:
+
+- Workpool bootstrap layer on top of Temporal adapter:
+  - factory registry and queue assignment
+  - long-running worker services (not CLI-lifecycle bound)
+  - per-factory concurrency/backpressure controls
+- Triggering layer:
+  - cron, webhook, and event ingestion to run starts
+  - idempotent run-start behavior and replay support
+- Cloud operations layer:
+  - metrics, alerts, and run/queue health dashboards
+  - dead-letter and recovery workflows
+  - deployment-time config + secrets wiring for live factories
+
+Guardrails:
+
+- keep Blueprint/Factory protocol semantics in Millwright core
+- keep 24/7 orchestration mechanics in adapters/bootstrap/ops layers
+- avoid turning Millwright core into a hosted workflow platform
 
 ## Deferred
 

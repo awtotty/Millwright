@@ -8,6 +8,14 @@ Machine-readable starter contracts for agent/runtime consumption live at:
 
 Capabilities describe intent. Providers implement them.
 
+## Contract maturity levels
+
+Use this shorthand when evolving capability contracts:
+
+- **draft**: shape is illustrative; high drift risk.
+- **stable**: shape used in dogfood bundles with lint/conformance coverage.
+- **strict (target)**: input/output/error contracts are enforced in runtime checks and scenario tests.
+
 ```text
 Blueprint step uses capability -> Factory binds capability to provider -> Runtime invokes provider
 ```

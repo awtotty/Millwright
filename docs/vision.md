@@ -42,7 +42,12 @@ Because agents will often author, inspect, repair, and execute `mw` artifacts, t
 
 `mw` should be the protocol layer for autonomous, repeatable, portable software factories.
 
-The core value is not replacing TypeScript, Python, CI systems, or agent harnesses. The core value is making the factory contract explicit: inputs, outputs, capabilities, providers, skills, side effects, run records, and artifacts are all visible to humans, agents, SDKs, and host systems.
+The core value is not replacing TypeScript, Python, CI systems, or agent harnesses. The core value is making factory and step contracts explicit: inputs, outputs, capabilities, providers, skills, side effects, run records, and artifacts are all visible to humans, agents, SDKs, and host systems.
+
+In practice, value concentrates in two pillars:
+
+1. **Factory portability** across runtime adapters/hosts.
+2. **Typed step contracts** (input/output/error/artifact expectations) that reduce agent/provider drift and increase run reliability.
 
 Providers are intentionally open-ended. `mw` may ship useful reference providers, but users and teams should be able to define their own providers for internal tools, hosted services, agent systems, deployment platforms, policy systems, and artifact stores without modifying the SDK.
 
@@ -50,9 +55,10 @@ It should let teams and agents define:
 
 1. **What** a factory does: blueprint
 2. **What capabilities** it needs: capability contracts
-3. **How** those capabilities are satisfied: providers
-4. **Where** it runs: runtime target/bootstrapper
-5. **What happened**: typed artifacts, events, logs, traces
+3. **How each step behaves**: typed step contracts (input/output/error/artifact expectations)
+4. **How** those capabilities are satisfied: providers
+5. **Where** it runs: runtime target/bootstrapper
+6. **What happened**: typed artifacts, events, logs, traces
 
 ## Delivery modes
 

@@ -34,6 +34,10 @@ The structured payload returned by a successful run. A blueprint declares its ou
 
 A node in a blueprint workflow. A step can be deterministic, agentic, human-gated, or a control-flow primitive.
 
+## Step contract
+
+The machine-checkable expectations for a step: input shape, output shape, error/failure shape, and optional artifact expectations. Step contracts are central to reliability and agent/provider consistency.
+
 ## Deterministic step
 
 A step whose behavior is mostly predictable and tool-driven, e.g. shell command, API call, lint, test, commit, PR creation, data query.

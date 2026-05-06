@@ -208,7 +208,7 @@ Optional:
 - `with`: capability-specific input object
 - `timeout`: portable timeout hint
 - `retry`: portable retry policy
-- `outputs`: expected step output schema or type hints
+- `outputs`: expected step output schema/type hints (contract surface)
 
 ### `for_each`
 
@@ -231,7 +231,7 @@ The v0.1 schema permits a minimal `for_each` shape for portable intent. Current 
 }
 ```
 
-This is not implemented by the current reference runtime and is not yet an accepted protocol decision.
+This is implemented in current execution semantics as sequential expansion/execution, with conformance fixtures covering baseline behavior.
 
 ## Dependency model
 
@@ -320,6 +320,19 @@ Agent steps are ordinary workflow steps whose `uses` capability is agentic, e.g.
 ```
 
 Agent steps should be bounded by goal, context, constraints, allowed tools/permissions, expected outputs, budget, and evaluation criteria.
+
+## Typed step contracts
+
+Typed step contracts are a core reliability surface.
+
+At minimum, a step contract includes:
+
+- expected input shape passed in `with`
+- expected output shape produced under `steps.<id>.outputs`
+- expected failure/error categories when contract is violated
+- optional artifact expectations when outputs are large
+
+Today this is enforced through schema + lint + conformance + bundle testing patterns. Roadmap v0.7.5 expands strict runtime validation of typed step contracts.
 
 ## Output
 

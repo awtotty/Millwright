@@ -14,3 +14,12 @@
 
 - `WRITE_CAPABILITY_WITHOUT_READ_ONLY` — write-capable binding used while factory is not read-only.
 - `MISSING_PROVIDER_BINDING` — required capability from blueprint not bound in factory providers.
+
+## Planned step-contract lint pack (v0.7.5)
+
+Planned additions emphasize step-level contract reliability:
+
+- step output contract missing for high-risk capabilities
+- step output field assumptions not backed by contract/schema
+- fragile loop references likely to cause contract drift
+- PASS/FAIL review contract parsing guardrails

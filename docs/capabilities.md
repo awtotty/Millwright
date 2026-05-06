@@ -15,7 +15,7 @@ Runtime invokes providers during steps
 
 A capability describes an operation a blueprint can use, such as `shell.exec`, `git.checkout`, `github.pr.create`, or `agent.code`.
 
-A capability contract should define:
+A capability contract should define (and Millwright should increasingly enforce):
 
 - name
 - version, eventually
@@ -180,7 +180,7 @@ A future capability artifact could look like:
 }
 ```
 
-For v0.1, full `Capability` artifacts are optional/future. The key requirement is that capability names and expected provider input/output behavior are documented well enough for runtimes and agents.
+For v0.1, full `Capability` artifacts are optional/future. The key requirement today is explicit, machine-checkable enough contract behavior for runtimes and agents; roadmap work hardens this toward stricter typed enforcement.
 
 ## Reference implementation provider interface
 
@@ -302,7 +302,7 @@ Failure shape:
 }
 ```
 
-These shapes may become formal runtime schemas later.
+These shapes are the basis of step reliability and should converge toward formal runtime-enforced schemas.
 
 ## Modes
 

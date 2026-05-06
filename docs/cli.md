@@ -75,6 +75,19 @@ mw schema Run
 mw schema shared
 ```
 
+## Contract-first workflow
+
+Recommended loop for reliable factory authoring:
+
+```bash
+mw validate <blueprint-or-factory>
+mw lint --json <bundle-or-artifact>
+mw doctor <factory-or-dir>
+mw run --verbose <bundle-or-artifact>
+```
+
+This sequence catches schema errors, capability/binding drift, env/provider preflight issues, and runtime contract failures early.
+
 ## `run`
 
 Create and execute a run from a blueprint file, factory file, or example bundle directory. `mw run` uses the Temporal adapter by default. For local addresses, Millwright auto-starts `temporal server start-dev` and an in-process worker when needed.
@@ -243,6 +256,13 @@ Current lint checks focus on agent-authoring reliability and local safety heuris
 - write-capable bindings while not read-only
 
 See `docs/lint-rules.md` for stable lint issue codes.
+
+Common contract-drift runtime signals include:
+
+- provider failed before emitting JSON
+- missing required fields in step outputs
+- PASS/FAIL review contract drift in loop workflows
+- empty/invalid PR URL or downstream missing-field failures
 
 ## Current run support
 

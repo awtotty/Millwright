@@ -1,6 +1,6 @@
 # Architecture
 
-`mw` separates portable factory intent from provider implementations and runtime adapter concerns.
+`mw` separates portable factory contracts and typed step contracts from provider implementations and runtime adapter concerns.
 
 ## Layers
 
@@ -104,6 +104,17 @@ Minimal workflow conditionals remain useful for provider-neutral gates:
 ```
 
 But complex branch/data shaping should usually be handled by clearer capability contracts or by host systems.
+
+## Contract boundary
+
+Millwright protocol semantics should preserve:
+
+- run input/output schema validation
+- step capability resolution through Factory bindings
+- step input/output contract expectations and stable error taxonomy
+- run artifact/log/trace conventions
+
+Adapters may change execution substrate details (retries, queues, worker lifecycle), but should preserve these observable protocol contracts.
 
 ## Runtime boundary
 
