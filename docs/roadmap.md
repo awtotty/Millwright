@@ -18,18 +18,20 @@ Delivery modes:
 
 Temporal is now the default local runtime target for `mw run`; Millwright should not grow its own distributed workflow platform.
 
-## Current milestone — Portability proof + authoring reliability hardening
+## Current milestone — Authoring reliability hardening (typed step contracts first)
 
-Temporal-default local runtime groundwork is complete enough for daily dogfooding. The current milestone is:
+Temporal-default local runtime groundwork is complete enough for daily dogfooding. The immediate milestone is to harden reliability before broad portability expansion:
 
-1. prove runtime/host portability with a second adapter target (v0.7)
-2. reduce factory-authoring fragility with stronger typed step contracts/lint/scenario testing (v0.7.5)
+1. land runtime-enforced typed step contracts and stable contract errors (v0.7)
+2. add deterministic scenario testing (`mw test-bundle`) and loop-safety lint (v0.7)
+3. add cleanup/finalization robustness patterns for real bundles (v0.7)
+4. then prove runtime/host portability with a second adapter target (v0.8)
 
 Active follow-up:
 
 - Continue Temporal hardening (failure surfacing, cancellation, logging, payload-size behavior).
-- Add non-Temporal adapter proof with explicit unsupported-feature mapping.
 - Land authoring reliability hardening (`mw test-bundle`, loop safety lint, typed step contracts).
+- Start non-Temporal adapter proof after reliability hardening, with explicit unsupported-feature mapping.
 
 ## v0.1 — Protocol, Go SDK, and local runner ✅ Done
 
@@ -174,20 +176,6 @@ Completed:
 - Keep old in-process execution entrypoints as temporary reference/conformance support.
 - Add opt-in Temporal execution conformance coverage (`MW_TEMPORAL_TEST=1`).
 
-## v0.6.2 — Platform packaging conventions
-
-Focus: make installed Millwright layouts conventional across developer machines.
-
-Potential work:
-
-- Migrate local files to common system paths (program files, shared docs/assets, and runtime-state defaults) so installed `mw` binaries use conventional OS locations instead of repo-local layout.
-- Define install-time path conventions for Linux/macOS (and later Windows) with clear separation between:
-  - executable location
-  - shared protocol/docs/examples assets
-  - user-local writable runtime data (runs/logs/cache)
-
-See `docs/temporal-adapter.md` for Temporal runtime details; platform packaging conventions may get a separate design note if they grow.
-
 ## v0.6.3 — Execution semantics expansion (protocol-level) ✅ Done
 
 Focus: expand control-flow semantics now that Temporal is default, while keeping protocol behavior runtime-neutral and conformance-defined.
@@ -207,24 +195,7 @@ Guardrails:
 - No unbounded loops.
 - Keep behavior focused on software-factory workflows, not general workflow-engine parity.
 
-## v0.7 — First host adapter/bootstrap target
-
-Focus: prove that `mw` artifacts can be hosted by an existing non-Temporal execution system or bootstrapped into host-native files before expanding SDK surface area.
-
-Candidate targets:
-
-- GitHub Actions bootstrap generator (priority)
-- Convex workflow adapter
-- Docker/Compose local service scaffold
-
-Expected outputs:
-
-- host-specific generated files or adapter code
-- documented mapping from mw concepts to host concepts
-- clear unsupported-feature behavior
-- examples showing the same blueprint/factory intent running outside the local CLI runner
-
-## v0.7.5 — Authoring reliability hardening
+## v0.7 — Authoring reliability hardening
 
 Focus: close the gap between schema-valid factories and operationally robust factories, especially for agent-authored bundles.
 
@@ -243,6 +214,9 @@ Planned scope:
 - Bundle scenario tests:
   - add `mw test-bundle` command for deterministic mocked-provider scenario tests
   - fixture format for expected phases/branches/outputs
+- Cleanup/finalization robustness:
+  - establish always-run cleanup patterns for temp resources/worktrees
+  - document canonical teardown behavior for failure paths
 - Canonical robust pattern library:
   - review/address loop
   - PR draft parse/normalize flow
@@ -254,9 +228,26 @@ Acceptance criteria:
 - Common failure modes (format drift, PASS/FAIL contract drift, loop reference misuse) are caught before full live runs.
 - Strict-lint + scenario-test workflow is documented for agent repair loops.
 
-## v0.8 — TypeScript SDK
+## v0.8 — First host adapter/bootstrap target
 
-Focus: validate cross-language SDK direction and improve application integration after second-runtime/adapter proof. Built against `protocol/schemas/` and verified against `protocol/conformance/`.
+Focus: prove that `mw` artifacts can be hosted by an existing non-Temporal execution system or bootstrapped into host-native files after v0.7 reliability hardening.
+
+Candidate targets:
+
+- GitHub Actions bootstrap generator (priority)
+- Convex workflow adapter
+- Docker/Compose local service scaffold
+
+Expected outputs:
+
+- host-specific generated files or adapter code
+- documented mapping from mw concepts to host concepts
+- clear unsupported-feature behavior
+- examples showing the same blueprint/factory intent running outside the local CLI runner
+
+## v0.9 — TypeScript SDK
+
+Focus: validate cross-language SDK direction and improve application integration after second-runtime/adapter proof and typed-step-contract hardening. Built against `protocol/schemas/` and verified against `protocol/conformance/`.
 
 Potential work:
 
@@ -267,7 +258,7 @@ Potential work:
 - Examples that compile to canonical JSON artifacts.
 - Optional TS execution helpers/adapters only if TypeScript users need runtime support beyond artifact authoring/validation.
 
-## v0.9 — Always-on cloud workpools and live factory operations
+## v1.0 — Always-on cloud workpools and live factory operations
 
 Focus: make factories continuously runnable in cloud-hosted workpools with a bird’s-eye operational view, while keeping Millwright protocol-core separate from orchestration-platform concerns.
 
@@ -309,6 +300,9 @@ These items were part of v0.2 planning but are deferred until dogfooding demands
 - Capability contract artifacts (`kind: Capability`)
 - Skill bindings and `kind: Skill` artifacts
 - Provider packages and registries
+- Platform packaging conventions (previously v0.6.2):
+  - conventional install-time paths for binaries/shared assets/user runtime data
+  - Linux/macOS (and later Windows) path guidance
 
 ## Later
 

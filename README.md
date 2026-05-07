@@ -38,7 +38,7 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`cmd/mw/`](cmd/mw/) — reference Go CLI consuming `sdk/go` and the Temporal adapter
 - [`docs/vision.md`](docs/vision.md) — product/protocol vision
 - [`docs/quickstart.md`](docs/quickstart.md) — fastest path to validate, inspect, normalize, and run examples
-- [`docs/roadmap.md`](docs/roadmap.md) — lightweight direction and sequencing
+- [`docs/roadmap.md`](docs/roadmap.md) — lightweight direction and sequencing (source of truth for current milestone order)
 - [`docs/cli.md`](docs/cli.md) — current CLI command reference
 - [`docs/agent-playbook.md`](docs/agent-playbook.md) — practical guide for coding agents working here
 - [`docs/glossary.md`](docs/glossary.md) — core terms
