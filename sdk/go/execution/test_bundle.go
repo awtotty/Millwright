@@ -16,6 +16,7 @@ type BundleScenario struct {
 	ExpectSuccess      *bool                             `json:"expect_success,omitempty"`
 	ExpectedRunError   string                            `json:"expected_run_error_code,omitempty"`
 	ExpectedStepErrors map[string]string                 `json:"expected_step_error_codes,omitempty"`
+	ExpectedStepPhases map[string]string                 `json:"expected_step_phases,omitempty"`
 	StepOutputs        map[string]map[string]interface{} `json:"step_outputs,omitempty"`
 }
 
@@ -161,14 +162,23 @@ func executeScenarioWithMocks(runner *LocalRunner, artifactPath string, bindings
 			return fmt.Errorf("expected run error code %q, got %q", scenario.ExpectedRunError, code)
 		}
 	}
+	steps, _ := status["steps"].(map[string]interface{})
 	if len(scenario.ExpectedStepErrors) > 0 {
-		steps, _ := status["steps"].(map[string]interface{})
 		for stepID, want := range scenario.ExpectedStepErrors {
 			step, _ := steps[stepID].(map[string]interface{})
 			errObj, _ := step["error"].(map[string]interface{})
 			got, _ := errObj["code"].(string)
 			if got != want {
 				return fmt.Errorf("expected step %q error code %q, got %q", stepID, want, got)
+			}
+		}
+	}
+	if len(scenario.ExpectedStepPhases) > 0 {
+		for stepID, want := range scenario.ExpectedStepPhases {
+			step, _ := steps[stepID].(map[string]interface{})
+			got, _ := step["phase"].(string)
+			if got != want {
+				return fmt.Errorf("expected step %q phase %q, got %q", stepID, want, got)
 			}
 		}
 	}

@@ -28,6 +28,34 @@
       "input_required": ["repository", "number", "event", "body"],
       "input_optional": [],
       "output_required": ["posted"]
+    },
+    {
+      "name": "linear.ticket.pick_planned",
+      "risk": "read",
+      "input_required": ["team_key", "planned_state"],
+      "input_optional": [],
+      "output_required": ["ticket_id", "ticket_identifier", "ticket_title", "repo_path", "branch_name", "plan_doc"]
+    },
+    {
+      "name": "linear.ticket.claim",
+      "risk": "write",
+      "input_required": ["ticket_id", "state_name"],
+      "input_optional": [],
+      "output_required": ["updated", "ticket_id", "ticket_identifier"]
+    },
+    {
+      "name": "linear.ticket.mark_in_review",
+      "risk": "write",
+      "input_required": ["ticket_id", "state_name"],
+      "input_optional": [],
+      "output_required": ["updated", "ticket_id", "ticket_identifier"]
+    },
+    {
+      "name": "linear.ticket.comment_pr",
+      "risk": "write",
+      "input_required": ["ticket_id", "pr_url"],
+      "input_optional": [],
+      "output_required": ["commented", "pr_url", "comment_id"]
     }
   ]
 }

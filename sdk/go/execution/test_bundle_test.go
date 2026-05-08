@@ -55,7 +55,7 @@ func TestTestBundleExecutesScenarioExpectSuccess(t *testing.T) {
 	if err := os.MkdirAll(testsDir, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeJSONFile(filepath.Join(testsDir, "ok.json"), map[string]interface{}{"name": "ok", "expect_success": true, "step_outputs": map[string]interface{}{"s": map[string]interface{}{"stdout": "hi", "exit_code": 0}}}); err != nil {
+	if err := writeJSONFile(filepath.Join(testsDir, "ok.json"), map[string]interface{}{"name": "ok", "expect_success": true, "expected_step_phases": map[string]interface{}{"s": "succeeded"}, "step_outputs": map[string]interface{}{"s": map[string]interface{}{"stdout": "hi", "exit_code": 0}}}); err != nil {
 		t.Fatal(err)
 	}
 	result, err := TestBundle(dir)

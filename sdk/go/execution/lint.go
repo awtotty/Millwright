@@ -136,6 +136,7 @@ func lintBlueprint(blueprint map[string]interface{}, result *LintResult) {
 	stepByID := map[string]map[string]interface{}{}
 	usesWorktreeAdd := false
 	usesWorktreeRemove := false
+	capabilityOutputRequired := loadCapabilityOutputRequired()
 	for _, s := range steps {
 		id := millwright.StepString(s, "id")
 		if strings.TrimSpace(id) != "" {
@@ -182,6 +183,12 @@ func lintBlueprint(blueprint map[string]interface{}, result *LintResult) {
 		if shouldRequireStepContract(uses) && !hasStepOutputContract(step) {
 			result.Warnings = append(result.Warnings, LintIssue{Code: "MISSING_STEP_CONTRACT", Message: fmt.Sprintf("step %q (%s) has no typed step contract", stepID, uses), Suggestion: "add step.contract.output.schema (and optionally input.schema/errors)"})
 		}
+		if req := capabilityOutputRequired[uses]; len(req) > 0 {
+			missing := missingContractRequiredFields(step, req)
+			if len(missing) > 0 {
+				result.Warnings = append(result.Warnings, LintIssue{Code: "CAPABILITY_OUTPUT_CONTRACT_MISMATCH", Message: fmt.Sprintf("step %q (%s) contract.output.schema.required missing capability-required fields: %s", stepID, uses, strings.Join(missing, ", ")), Suggestion: "align step.contract.output.schema.required with protocol/contracts/capabilities.json expectations"})
+			}
+		}
 	}
 
 	if usesWorktreeAdd && !usesWorktreeRemove {
@@ -223,6 +230,59 @@ func hasStepOutputContract(step map[string]interface{}) bool {
 	}
 	schema, _ := output["schema"].(map[string]interface{})
 	return schema != nil
+}
+
+func loadCapabilityOutputRequired() map[string][]string {
+	out := map[string][]string{}
+	path, err := millwright.FindRepoFile("protocol/contracts/capabilities.json")
+	if err != nil {
+		return out
+	}
+	artifact, err := millwright.LoadArtifact(path)
+	if err != nil {
+		return out
+	}
+	caps, _ := artifact["capabilities"].([]interface{})
+	for _, raw := range caps {
+		c, _ := raw.(map[string]interface{})
+		name, _ := c["name"].(string)
+		if strings.TrimSpace(name) == "" {
+			continue
+		}
+		reqRaw, _ := c["output_required"].([]interface{})
+		req := []string{}
+		for _, v := range reqRaw {
+			s, _ := v.(string)
+			if strings.TrimSpace(s) != "" {
+				req = append(req, s)
+			}
+		}
+		if len(req) > 0 {
+			out[name] = req
+		}
+	}
+	return out
+}
+
+func missingContractRequiredFields(step map[string]interface{}, required []string) []string {
+	contract, _ := step["contract"].(map[string]interface{})
+	output, _ := contract["output"].(map[string]interface{})
+	schema, _ := output["schema"].(map[string]interface{})
+	reqRaw, _ := schema["required"].([]interface{})
+	have := map[string]bool{}
+	for _, v := range reqRaw {
+		s, _ := v.(string)
+		if strings.TrimSpace(s) != "" {
+			have[s] = true
+		}
+	}
+	missing := []string{}
+	for _, r := range required {
+		if !have[r] {
+			missing = append(missing, r)
+		}
+	}
+	return missing
 }
 
 func collectStepOutputRefs(spec map[string]interface{}) map[string]map[string]bool {

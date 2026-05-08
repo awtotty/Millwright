@@ -135,6 +135,41 @@ func TestLintWarnsOnStepOutputReferenceWithoutContract(t *testing.T) {
 	}
 }
 
+func TestLintWarnsOnCapabilityOutputContractMismatch(t *testing.T) {
+	path := writeTempBlueprint(t, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Blueprint",
+		"metadata":   map[string]interface{}{"name": "lint-capability-mismatch"},
+		"spec": map[string]interface{}{
+			"requires": map[string]interface{}{"capabilities": []interface{}{"agent.review"}},
+			"workflow": []interface{}{
+				map[string]interface{}{
+					"id":   "r",
+					"uses": "agent.review",
+					"with": map[string]interface{}{},
+					"contract": map[string]interface{}{
+						"output": map[string]interface{}{"schema": map[string]interface{}{"type": "object", "required": []interface{}{"summary", "body"}}},
+					},
+				},
+			},
+		},
+	})
+	result, err := Lint(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, w := range result.Warnings {
+		if w.Code == "CAPABILITY_OUTPUT_CONTRACT_MISMATCH" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected CAPABILITY_OUTPUT_CONTRACT_MISMATCH warning")
+	}
+}
+
 func TestLintWarnsOnWorktreeWithoutCleanup(t *testing.T) {
 	path := writeTempBlueprint(t, map[string]interface{}{
 		"millwright": "0.1",
