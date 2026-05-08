@@ -6,13 +6,17 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	millwright "github.com/millwright-run/millwright/sdk/go"
 )
 
 type BundleScenario struct {
-	Name          string                              `json:"name"`
-	Input         map[string]interface{}              `json:"input,omitempty"`
-	ExpectSuccess *bool                               `json:"expect_success,omitempty"`
-	StepOutputs   map[string]map[string]interface{}   `json:"step_outputs,omitempty"`
+	Name               string                            `json:"name"`
+	Input              map[string]interface{}            `json:"input,omitempty"`
+	ExpectSuccess      *bool                             `json:"expect_success,omitempty"`
+	ExpectedRunError   string                            `json:"expected_run_error_code,omitempty"`
+	ExpectedStepErrors map[string]string                 `json:"expected_step_error_codes,omitempty"`
+	StepOutputs        map[string]map[string]interface{} `json:"step_outputs,omitempty"`
 }
 
 type BundleScenarioResult struct {
@@ -131,7 +135,7 @@ func executeScenarioWithMocks(runner *LocalRunner, artifactPath string, bindings
 		inputJSON = string(b)
 	}
 	runsRoot := filepath.Join(os.TempDir(), "mw-test-bundle-runs")
-	_, err := runner.RunFile(artifactPath, RunOptions{InputJSON: inputJSON, RunsRoot: runsRoot})
+	runResult, err := runner.RunFile(artifactPath, RunOptions{InputJSON: inputJSON, RunsRoot: runsRoot})
 	expectSuccess := true
 	if scenario.ExpectSuccess != nil {
 		expectSuccess = *scenario.ExpectSuccess
@@ -141,6 +145,32 @@ func executeScenarioWithMocks(runner *LocalRunner, artifactPath string, bindings
 	}
 	if !expectSuccess && err == nil {
 		return fmt.Errorf("expected failure, got success")
+	}
+	if runResult.RunPath == "" {
+		return nil
+	}
+	runArtifact, loadErr := millwright.LoadArtifact(runResult.RunPath)
+	if loadErr != nil {
+		return loadErr
+	}
+	status, _ := runArtifact["status"].(map[string]interface{})
+	if scenario.ExpectedRunError != "" {
+		errObj, _ := status["error"].(map[string]interface{})
+		code, _ := errObj["code"].(string)
+		if code != scenario.ExpectedRunError {
+			return fmt.Errorf("expected run error code %q, got %q", scenario.ExpectedRunError, code)
+		}
+	}
+	if len(scenario.ExpectedStepErrors) > 0 {
+		steps, _ := status["steps"].(map[string]interface{})
+		for stepID, want := range scenario.ExpectedStepErrors {
+			step, _ := steps[stepID].(map[string]interface{})
+			errObj, _ := step["error"].(map[string]interface{})
+			got, _ := errObj["code"].(string)
+			if got != want {
+				return fmt.Errorf("expected step %q error code %q, got %q", stepID, want, got)
+			}
+		}
 	}
 	return nil
 }

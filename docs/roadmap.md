@@ -212,6 +212,7 @@ Delivered so far:
   - bundle-level `doctor` + `lint`
   - scenario fixture loading from `tests/*.json`
   - mocked-provider deterministic execution with `expect_success`
+  - scenario assertions for `expected_run_error_code` and `expected_step_error_codes`
 - Dogfood bundle updated with typed step contracts and scenario fixtures:
   - `/workspace/.millwright/bundles/linear-planned-to-pr/tests/*`
 - Cleanup/finalization lint guard added:
@@ -219,10 +220,6 @@ Delivered so far:
 
 Remaining scope:
 
-- Typed step contracts:
-  - add optional per-step output schema/contract references
-  - validate step outputs at execution time
-  - add stable errors for contract violations
 - Capability contract tightening:
   - extend `protocol/contracts/capabilities.json` with output-shape expectations for key capabilities
   - lint checks for step/contract mismatch assumptions
@@ -230,11 +227,12 @@ Remaining scope:
   - lint rules for fragile while/do reference patterns
   - guardrails for bounded termination and robust `loop.last` usage
 - Bundle scenario tests:
-  - add `mw test-bundle` command for deterministic mocked-provider scenario tests
-  - fixture format for expected phases/branches/outputs
+  - extend fixture assertions for expected step phases/branch-path outcomes
+  - add broader scenario coverage across additional dogfood bundles
 - Cleanup/finalization robustness:
   - establish always-run cleanup patterns for temp resources/worktrees
   - document canonical teardown behavior for failure paths
+  - apply canonical cleanup pattern across additional bundles
 - Canonical robust pattern library:
   - review/address loop
   - PR draft parse/normalize flow

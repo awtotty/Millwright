@@ -92,7 +92,7 @@ func TestTestBundleExecutesScenarioExpectFailure(t *testing.T) {
 	if err := os.MkdirAll(testsDir, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeJSONFile(filepath.Join(testsDir, "fail.json"), map[string]interface{}{"name": "fail", "expect_success": false}); err != nil {
+	if err := writeJSONFile(filepath.Join(testsDir, "fail.json"), map[string]interface{}{"name": "fail", "expect_success": false, "expected_run_error_code": "INPUT_VALIDATION_FAILED"}); err != nil {
 		t.Fatal(err)
 	}
 	result, err := TestBundle(dir)

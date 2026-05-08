@@ -277,7 +277,7 @@ Current behavior:
 
 - runs bundle-level `doctor` and `lint`
 - loads scenario fixtures from `<bundle-dir>/tests/*.json`
-- validates fixture shape (`name`, optional `input`, optional `expect_success`, optional `step_outputs`)
+- validates fixture shape (`name`, optional `input`, optional `expect_success`, optional `expected_run_error_code`, optional `expected_step_error_codes`, optional `step_outputs`)
 - executes each scenario with deterministic mocked providers derived from factory bindings
 - fails if any scenario fixture is invalid or scenario expectation fails
 
@@ -288,6 +288,8 @@ Scenario fixture sketch:
   "name": "dry-run success",
   "input": { "dry_run": true },
   "expect_success": true,
+  "expected_run_error_code": "",
+  "expected_step_error_codes": {},
   "step_outputs": {
     "pick_ticket": {
       "ticket_id": "abc",
