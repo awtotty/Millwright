@@ -195,7 +195,7 @@ Guardrails:
 - No unbounded loops.
 - Keep behavior focused on software-factory workflows, not general workflow-engine parity.
 
-## v0.7 — Authoring reliability hardening 🚧 In progress
+## v0.7 — Authoring reliability hardening ✅ Done
 
 Focus: close the gap between schema-valid factories and operationally robust factories, especially for agent-authored bundles.
 
@@ -212,27 +212,27 @@ Delivered so far:
   - bundle-level `doctor` + `lint`
   - scenario fixture loading from `tests/*.json`
   - mocked-provider deterministic execution with `expect_success`
-  - scenario assertions for `expected_run_error_code` and `expected_step_error_codes`
-- Dogfood bundle updated with typed step contracts and scenario fixtures:
+  - scenario assertions for `expected_run_error_code`, `expected_step_error_codes`, and `expected_step_phases`
+- Dogfood bundles updated with scenario coverage:
   - `/workspace/.millwright/bundles/linear-planned-to-pr/tests/*`
+  - `/workspace/.millwright/bundles/local-feature-fix-loop/tests/*`
 - Cleanup/finalization lint guard added:
   - `WORKTREE_WITHOUT_CLEANUP`
 
-Remaining scope:
+Follow-on scope (post-v0.7):
 
 - Capability contract tightening:
   - extend `protocol/contracts/capabilities.json` with output-shape expectations for key capabilities
   - lint checks for step/contract mismatch assumptions
 - Loop safety lint pack:
-  - lint rules for fragile while/do reference patterns
-  - guardrails for bounded termination and robust `loop.last` usage
+  - expand fragile while/do pattern checks as additional dogfood failures appear
+  - continue hardening guidance for robust `loop.last` usage
 - Bundle scenario tests:
-  - extend fixture assertions for expected step phases/branch-path outcomes
-  - add broader scenario coverage across additional dogfood bundles
+  - extend fixture assertions for branch-path outcomes beyond phase/error checks
+  - add broader scenario coverage as new bundles are introduced
 - Cleanup/finalization robustness:
-  - establish always-run cleanup patterns for temp resources/worktrees
-  - document canonical teardown behavior for failure paths
   - apply canonical cleanup pattern across additional bundles
+  - evolve from pattern+lints to first-class finalization semantics when ready
 - Canonical robust pattern library:
   - review/address loop
   - PR draft parse/normalize flow

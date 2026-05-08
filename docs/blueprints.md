@@ -370,7 +370,33 @@ Today this is enforced through schema + lint + conformance + bundle testing patt
 
 ## Cleanup/finalization robustness pattern
 
-When workflows create temporary resources (for example git worktrees), include explicit cleanup steps and ensure they are always reached in your execution design. As an interim safety check, lint warns when `git worktree add` appears without a matching `git worktree remove` command (`WORKTREE_WITHOUT_CLEANUP`).
+When workflows create temporary resources (for example git worktrees), include explicit cleanup steps and ensure they are always reached in your execution design.
+
+Pattern sketch:
+
+```json
+[
+  {
+    "id": "prepare_workspace",
+    "uses": "shell.exec",
+    "with": { "command": "git worktree add /tmp/wt main" }
+  },
+  {
+    "id": "main_work",
+    "needs": ["prepare_workspace"],
+    "uses": "agent.code",
+    "with": { "context": { "repo_path": "/tmp/wt" } }
+  },
+  {
+    "id": "cleanup_workspace",
+    "needs": ["main_work"],
+    "uses": "shell.exec",
+    "with": { "command": "git worktree remove --force /tmp/wt" }
+  }
+]
+```
+
+Until first-class finalization semantics are added, this explicit cleanup-step pattern is the canonical approach. Lint warns when `git worktree add` appears without a matching `git worktree remove` command (`WORKTREE_WITHOUT_CLEANUP`).
 
 ## Output
 

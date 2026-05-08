@@ -43,6 +43,7 @@ For any new/edited factory bundle, run:
 mw validate <blueprint-or-factory>
 mw lint --json <bundle-or-artifact>
 mw doctor <factory-or-dir>
+mw test-bundle --json <bundle-dir>
 mw normalize --check <blueprint-or-factory>
 ```
 
