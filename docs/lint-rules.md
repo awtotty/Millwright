@@ -13,6 +13,9 @@
 - `STEP_OUTPUT_REFERENCE_WITHOUT_CONTRACT` — a step (or run output mapping) references another step's outputs that have no typed output contract.
 - `WORKTREE_WITHOUT_CLEANUP` — workflow uses `git worktree add` without a matching `git worktree remove` cleanup step.
 - `CAPABILITY_OUTPUT_CONTRACT_MISMATCH` — step contract output `required` fields do not include capability-required output fields from `protocol/contracts/capabilities.json`.
+- `LOOP_CONDITION_USES_STEPS_REF` — `while` condition references `steps.*` directly instead of stable loop-carried state.
+- `LOOP_CONDITION_COMPLEX_EXPRESSION` — `while` condition appears overly complex/fragile for current expression evaluation.
+- `LOOP_CHILD_USES_STEPS_REF` — child step in a loop references sibling child outputs via `steps.*`; prefer `loop.last.*`.
 
 ## Errors
 

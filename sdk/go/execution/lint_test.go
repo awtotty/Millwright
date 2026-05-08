@@ -135,6 +135,73 @@ func TestLintWarnsOnStepOutputReferenceWithoutContract(t *testing.T) {
 	}
 }
 
+func TestLintWarnsOnLoopConditionStepsReference(t *testing.T) {
+	path := writeTempBlueprint(t, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Blueprint",
+		"metadata":   map[string]interface{}{"name": "lint-loop-steps-ref"},
+		"spec": map[string]interface{}{
+			"workflow": []interface{}{
+				map[string]interface{}{
+					"id": "loop",
+					"while": "${steps.review.outputs.summary == 'FAIL'}",
+					"max_iterations": 2,
+					"do": []interface{}{map[string]interface{}{"id": "review", "uses": "agent.review", "with": map[string]interface{}{}}},
+				},
+			},
+		},
+	})
+	result, err := Lint(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, w := range result.Warnings {
+		if w.Code == "LOOP_CONDITION_USES_STEPS_REF" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected LOOP_CONDITION_USES_STEPS_REF warning")
+	}
+}
+
+func TestLintWarnsOnLoopChildStepsReference(t *testing.T) {
+	path := writeTempBlueprint(t, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Blueprint",
+		"metadata":   map[string]interface{}{"name": "lint-loop-child-steps-ref"},
+		"spec": map[string]interface{}{
+			"workflow": []interface{}{
+				map[string]interface{}{
+					"id": "loop",
+					"while": "${loop.iteration < 2}",
+					"max_iterations": 2,
+					"do": []interface{}{
+						map[string]interface{}{"id": "a", "uses": "agent.code", "with": map[string]interface{}{}},
+						map[string]interface{}{"id": "b", "uses": "agent.review", "with": map[string]interface{}{"context": "${steps.a.outputs.summary}"}},
+					},
+				},
+			},
+		},
+	})
+	result, err := Lint(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, w := range result.Warnings {
+		if w.Code == "LOOP_CHILD_USES_STEPS_REF" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected LOOP_CHILD_USES_STEPS_REF warning")
+	}
+}
+
 func TestLintWarnsOnCapabilityOutputContractMismatch(t *testing.T) {
 	path := writeTempBlueprint(t, map[string]interface{}{
 		"millwright": "0.1",

@@ -122,6 +122,7 @@ func lintFactoryBindings(factory, blueprint map[string]interface{}, result *Lint
 func lintBlueprint(blueprint map[string]interface{}, result *LintResult) {
 	spec, _ := blueprint["spec"].(map[string]interface{})
 	workflow, _ := spec["workflow"].([]interface{})
+	lintLoopSafety(workflow, result)
 	steps := collectSteps(workflow)
 	requiresCaps := map[string]bool{}
 	requires, _ := spec["requires"].(map[string]interface{})
@@ -343,6 +344,81 @@ func capabilityLooksWrite(capability string) bool {
 		}
 	}
 	return false
+}
+
+func lintLoopSafety(workflow []interface{}, result *LintResult) {
+	for _, raw := range workflow {
+		step, ok := raw.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		stepID := millwright.StepString(step, "id")
+		if whileExpr, _ := step["while"].(string); strings.TrimSpace(whileExpr) != "" {
+			if strings.Contains(whileExpr, "steps.") {
+				result.Warnings = append(result.Warnings, LintIssue{Code: "LOOP_CONDITION_USES_STEPS_REF", Message: fmt.Sprintf("loop step %q while condition references steps.* directly", stepID), Suggestion: "prefer loop.last.* references for bounded loop state"})
+			}
+			if strings.Contains(whileExpr, "(loop.") {
+				result.Warnings = append(result.Warnings, LintIssue{Code: "LOOP_CONDITION_COMPLEX_EXPRESSION", Message: fmt.Sprintf("loop step %q while condition may be too complex for stable evaluation", stepID), Suggestion: "keep while predicates simple and avoid nested expression wrappers"})
+			}
+		}
+		doSteps, _ := step["do"].([]interface{})
+		if len(doSteps) > 0 {
+			childIDs := map[string]bool{}
+			for _, c := range doSteps {
+				child, ok := c.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				cid := millwright.StepString(child, "id")
+				if strings.TrimSpace(cid) != "" {
+					childIDs[cid] = true
+				}
+			}
+			for _, c := range doSteps {
+				child, ok := c.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				if refs := referencedStepOutputsInValue(child); len(refs) > 0 {
+					for _, ref := range refs {
+						if childIDs[ref] {
+							result.Warnings = append(result.Warnings, LintIssue{Code: "LOOP_CHILD_USES_STEPS_REF", Message: fmt.Sprintf("loop child step %q references sibling child outputs via steps.%s", millwright.StepString(child, "id"), ref), Suggestion: "use loop.last.<child-id>.outputs.* for prior-iteration state"})
+						}
+					}
+				}
+			}
+			lintLoopSafety(doSteps, result)
+		}
+	}
+}
+
+func referencedStepOutputsInValue(v interface{}) []string {
+	re := regexp.MustCompile(`\$\{steps\.([a-zA-Z0-9_-]+)\.outputs\.`)
+	out := []string{}
+	seen := map[string]bool{}
+	var scan func(interface{})
+	scan = func(x interface{}) {
+		switch t := x.(type) {
+		case string:
+			matches := re.FindAllStringSubmatch(t, -1)
+			for _, m := range matches {
+				if len(m) > 1 && !seen[m[1]] {
+					seen[m[1]] = true
+					out = append(out, m[1])
+				}
+			}
+		case map[string]interface{}:
+			for _, vv := range t {
+				scan(vv)
+			}
+		case []interface{}:
+			for _, vv := range t {
+				scan(vv)
+			}
+		}
+	}
+	scan(v)
+	return out
 }
 
 func collectSteps(workflow []interface{}) []map[string]interface{} {
