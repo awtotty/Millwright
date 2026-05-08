@@ -195,11 +195,29 @@ Guardrails:
 - No unbounded loops.
 - Keep behavior focused on software-factory workflows, not general workflow-engine parity.
 
-## v0.7 — Authoring reliability hardening
+## v0.7 — Authoring reliability hardening 🚧 In progress
 
 Focus: close the gap between schema-valid factories and operationally robust factories, especially for agent-authored bundles.
 
-Planned scope:
+Delivered so far:
+
+- Typed step contract schema support added to blueprint step shape (`step.contract`).
+- Runtime enforcement for step contracts in execution:
+  - `STEP_INPUT_CONTRACT_VIOLATION`
+  - `STEP_OUTPUT_CONTRACT_VIOLATION`
+- Lint coverage added for contract hygiene:
+  - `MISSING_STEP_CONTRACT`
+  - `STEP_OUTPUT_REFERENCE_WITHOUT_CONTRACT`
+- `mw test-bundle` command added with deterministic scenario harness:
+  - bundle-level `doctor` + `lint`
+  - scenario fixture loading from `tests/*.json`
+  - mocked-provider deterministic execution with `expect_success`
+- Dogfood bundle updated with typed step contracts and scenario fixtures:
+  - `/workspace/.millwright/bundles/linear-planned-to-pr/tests/*`
+- Cleanup/finalization lint guard added:
+  - `WORKTREE_WITHOUT_CLEANUP`
+
+Remaining scope:
 
 - Typed step contracts:
   - add optional per-step output schema/contract references

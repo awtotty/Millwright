@@ -531,6 +531,17 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 
 	with, _ := step["with"].(map[string]interface{})
 	_ = writeJSONFile(filepath.Join(stepDir, "input.resolved.json"), with)
+	if err := validateStepInputContract(step, with); err != nil {
+		appendStepTrace(stepDir, "STEP_CONTRACT_INPUT_FAILED", map[string]interface{}{"error": err.Error(), "completed_at": time.Now().UTC().Format(time.RFC3339)})
+		stepStatus["phase"] = "failed"
+		stepStatus["completed_at"] = time.Now().UTC().Format(time.RFC3339)
+		stepStatus["error"] = map[string]interface{}{"code": "STEP_INPUT_CONTRACT_VIOLATION", "message": err.Error(), "retryable": false}
+		_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.failed", "step_id": stepID, "error": stepStatus["error"], "time": time.Now().UTC().Format(time.RFC3339)})
+		if stepFunc != nil {
+			stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "failed", Error: err.Error()})
+		}
+		return err
+	}
 	maxAttempts, delay := parseStepRetry(step)
 	appendStepTrace(stepDir, "PROVIDER_RESOLVED", map[string]interface{}{"provider": provider.Name(), "max_attempts": maxAttempts, "delay_ms": int(delay / time.Millisecond)})
 	if stepFunc != nil {
@@ -583,6 +594,16 @@ func executeStep(step, run map[string]interface{}, runDir, eventsPath string, bi
 			stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "failed", Provider: provider.Name(), Duration: time.Since(stepStartTime), Error: invokeErr.Error()})
 		}
 		return invokeErr
+	}
+	if err := validateStepOutputContract(step, result.Outputs); err != nil {
+		appendStepTrace(stepDir, "STEP_CONTRACT_OUTPUT_FAILED", map[string]interface{}{"provider": provider.Name(), "error": err.Error(), "completed_at": time.Now().UTC().Format(time.RFC3339)})
+		stepStatus["phase"] = "failed"
+		stepStatus["error"] = map[string]interface{}{"code": "STEP_OUTPUT_CONTRACT_VIOLATION", "message": err.Error(), "retryable": false}
+		_ = appendEvent(eventsPath, map[string]interface{}{"type": "step.failed", "step_id": stepID, "error": stepStatus["error"], "time": time.Now().UTC().Format(time.RFC3339)})
+		if stepFunc != nil {
+			stepFunc(StepEvent{StepID: stepID, Uses: uses, Phase: "failed", Provider: provider.Name(), Duration: time.Since(stepStartTime), Error: err.Error()})
+		}
+		return err
 	}
 	appendStepTrace(stepDir, "STEP_SUCCEEDED", map[string]interface{}{"provider": provider.Name(), "completed_at": time.Now().UTC().Format(time.RFC3339), "output_keys": sortedMapKeys(result.Outputs), "artifact_keys": sortedMapKeys(result.Artifacts)})
 	stepStatus["phase"] = "succeeded"
@@ -814,22 +835,70 @@ func validateRunOutput(blueprint map[string]interface{}, output map[string]inter
 	if schemaObject == nil {
 		schemaObject = millwright.EmptyObjectSchema()
 	}
+	if err := validateJSONSchema("memory://mw/output.schema.json", schemaObject, output); err != nil {
+		return fmt.Errorf("output validation failed: %s", formatSchemaError(err))
+	}
+	return nil
+}
+
+func validateStepInputContract(step map[string]interface{}, input map[string]interface{}) error {
+	contract, _ := step["contract"].(map[string]interface{})
+	if contract == nil {
+		return nil
+	}
+	in, _ := contract["input"].(map[string]interface{})
+	if in == nil {
+		return nil
+	}
+	schemaObject, _ := in["schema"].(map[string]interface{})
+	if schemaObject == nil {
+		return nil
+	}
+	if input == nil {
+		input = map[string]interface{}{}
+	}
+	if err := validateJSONSchema("memory://mw/step-input.schema.json", schemaObject, input); err != nil {
+		return fmt.Errorf("step input contract validation failed: %s", formatSchemaError(err))
+	}
+	return nil
+}
+
+func validateStepOutputContract(step map[string]interface{}, output map[string]interface{}) error {
+	contract, _ := step["contract"].(map[string]interface{})
+	if contract == nil {
+		return nil
+	}
+	out, _ := contract["output"].(map[string]interface{})
+	if out == nil {
+		return nil
+	}
+	schemaObject, _ := out["schema"].(map[string]interface{})
+	if schemaObject == nil {
+		return nil
+	}
+	if output == nil {
+		output = map[string]interface{}{}
+	}
+	if err := validateJSONSchema("memory://mw/step-output.schema.json", schemaObject, output); err != nil {
+		return fmt.Errorf("step output contract validation failed: %s", formatSchemaError(err))
+	}
+	return nil
+}
+
+func validateJSONSchema(resource string, schemaObject map[string]interface{}, value interface{}) error {
 	schemaBytes, err := json.Marshal(schemaObject)
 	if err != nil {
 		return err
 	}
 	compiler := jsonschema.NewCompiler()
-	if err := compiler.AddResource("memory://mw/output.schema.json", bytes.NewReader(schemaBytes)); err != nil {
+	if err := compiler.AddResource(resource, bytes.NewReader(schemaBytes)); err != nil {
 		return err
 	}
-	schema, err := compiler.Compile("memory://mw/output.schema.json")
+	schema, err := compiler.Compile(resource)
 	if err != nil {
-		return fmt.Errorf("compile output schema: %w", err)
+		return fmt.Errorf("compile schema: %w", err)
 	}
-	if err := schema.Validate(output); err != nil {
-		return fmt.Errorf("output validation failed: %s", formatSchemaError(err))
-	}
-	return nil
+	return schema.Validate(value)
 }
 
 func executeForEachStep(step, run map[string]interface{}, runDir, eventsPath string, bindings map[string]ProviderBinding, registry ProviderRegistry, factoryVars map[string]interface{}, policy RunPolicy, stepFunc StepFunc, verbose bool) error {

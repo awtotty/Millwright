@@ -264,6 +264,43 @@ Common contract-drift runtime signals include:
 - PASS/FAIL review contract drift in loop workflows
 - empty/invalid PR URL or downstream missing-field failures
 
+## `test-bundle`
+
+Run bundle reliability checks and validate scenario fixtures.
+
+```bash
+mw test-bundle <bundle-dir>
+mw test-bundle --json <bundle-dir>
+```
+
+Current behavior:
+
+- runs bundle-level `doctor` and `lint`
+- loads scenario fixtures from `<bundle-dir>/tests/*.json`
+- validates fixture shape (`name`, optional `input`, optional `expect_success`, optional `step_outputs`)
+- executes each scenario with deterministic mocked providers derived from factory bindings
+- fails if any scenario fixture is invalid or scenario expectation fails
+
+Scenario fixture sketch:
+
+```json
+{
+  "name": "dry-run success",
+  "input": { "dry_run": true },
+  "expect_success": true,
+  "step_outputs": {
+    "pick_ticket": {
+      "ticket_id": "abc",
+      "ticket_identifier": "ENG-1",
+      "ticket_title": "Example",
+      "repo_path": "/workspace/repo",
+      "branch_name": "eng-1-example",
+      "plan_doc": "repo_path: /workspace/repo"
+    }
+  }
+}
+```
+
 ## Current run support
 
 Supported:

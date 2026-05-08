@@ -80,6 +80,111 @@ func TestLintWarnsOnUngatedWriteStep(t *testing.T) {
 	}
 }
 
+func TestLintWarnsOnMissingStepContract(t *testing.T) {
+	path := writeTempBlueprint(t, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Blueprint",
+		"metadata":   map[string]interface{}{"name": "lint-step-contract"},
+		"spec": map[string]interface{}{
+			"workflow": []interface{}{
+				map[string]interface{}{"id": "r", "uses": "agent.review", "with": map[string]interface{}{}},
+			},
+		},
+	})
+	result, err := Lint(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, w := range result.Warnings {
+		if w.Code == "MISSING_STEP_CONTRACT" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected MISSING_STEP_CONTRACT warning")
+	}
+}
+
+func TestLintWarnsOnStepOutputReferenceWithoutContract(t *testing.T) {
+	path := writeTempBlueprint(t, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Blueprint",
+		"metadata":   map[string]interface{}{"name": "lint-step-output-ref"},
+		"spec": map[string]interface{}{
+			"workflow": []interface{}{
+				map[string]interface{}{"id": "produce", "uses": "agent.review", "with": map[string]interface{}{}},
+				map[string]interface{}{"id": "consume", "uses": "shell.exec", "with": map[string]interface{}{"command": "echo ${steps.produce.outputs.summary}"}},
+			},
+		},
+	})
+	result, err := Lint(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, w := range result.Warnings {
+		if w.Code == "STEP_OUTPUT_REFERENCE_WITHOUT_CONTRACT" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected STEP_OUTPUT_REFERENCE_WITHOUT_CONTRACT warning")
+	}
+}
+
+func TestLintWarnsOnWorktreeWithoutCleanup(t *testing.T) {
+	path := writeTempBlueprint(t, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Blueprint",
+		"metadata":   map[string]interface{}{"name": "lint-worktree-cleanup"},
+		"spec": map[string]interface{}{
+			"workflow": []interface{}{
+				map[string]interface{}{"id": "prepare", "uses": "shell.exec", "with": map[string]interface{}{"command": "git worktree add /tmp/wt main"}},
+			},
+		},
+	})
+	result, err := Lint(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, w := range result.Warnings {
+		if w.Code == "WORKTREE_WITHOUT_CLEANUP" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected WORKTREE_WITHOUT_CLEANUP warning")
+	}
+}
+
+func TestLintNoWorktreeCleanupWarningWhenRemovePresent(t *testing.T) {
+	path := writeTempBlueprint(t, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Blueprint",
+		"metadata":   map[string]interface{}{"name": "lint-worktree-cleanup-ok"},
+		"spec": map[string]interface{}{
+			"workflow": []interface{}{
+				map[string]interface{}{"id": "prepare", "uses": "shell.exec", "with": map[string]interface{}{"command": "git worktree add /tmp/wt main"}},
+				map[string]interface{}{"id": "cleanup", "uses": "shell.exec", "with": map[string]interface{}{"command": "git worktree remove --force /tmp/wt"}},
+			},
+		},
+	})
+	result, err := Lint(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range result.Warnings {
+		if w.Code == "WORKTREE_WITHOUT_CLEANUP" {
+			t.Fatal("did not expect WORKTREE_WITHOUT_CLEANUP warning")
+		}
+	}
+}
+
 func TestLintWarnsOnNonReadOnlyLocalFactory(t *testing.T) {
 	dir := t.TempDir()
 	blueprintPath := filepath.Join(dir, "blueprint.mw.json")

@@ -183,6 +183,45 @@ func run(args []string) error {
 			return fmt.Errorf("lint failed with %d error(s)", len(result.Errors))
 		}
 		return nil
+	case "test-bundle":
+		testArgs := args[1:]
+		jsonOutput := false
+		if len(testArgs) > 0 && testArgs[0] == "--json" {
+			jsonOutput = true
+			testArgs = testArgs[1:]
+		}
+		if len(testArgs) != 1 {
+			return fmt.Errorf("usage: mw test-bundle [--json] <bundle-dir>")
+		}
+		result, err := execution.TestBundle(testArgs[0])
+		if err != nil {
+			return err
+		}
+		if jsonOutput {
+			payload, _ := json.MarshalIndent(result, "", "  ")
+			fmt.Println(string(payload))
+		} else {
+			fmt.Printf("bundle: %s\n", result.BundleDir)
+			for _, c := range result.Checks {
+				fmt.Printf("ok: %s\n", c)
+			}
+			if len(result.Scenarios) == 0 {
+				fmt.Println("note: no scenario fixtures found under tests/")
+			}
+			for _, s := range result.Scenarios {
+				if s.Valid {
+					fmt.Printf("ok: scenario %s (%s)\n", s.Name, s.File)
+				} else {
+					fmt.Printf("error: scenario %s (%s): %s\n", s.Name, s.File, s.Error)
+				}
+			}
+		}
+		for _, s := range result.Scenarios {
+			if !s.Valid {
+				return fmt.Errorf("test-bundle failed: invalid scenario fixtures")
+			}
+		}
+		return nil
 	case "temporal":
 		return runTemporal(args[1:])
 	case "help", "--help", "-h":
@@ -254,6 +293,7 @@ Usage:
   mw doctor <factory-or-dir>
   mw lint [--json] <artifact-or-dir>
   mw temporal worker [--address <host:port>] [--namespace <ns>] [--task-queue <name>]
+  mw test-bundle [--json] <bundle-dir>
   mw temporal run [--input '<json>'] [--provider <file>] [--providers-dir <dir>] [--verbose] [--address <host:port>] [--namespace <ns>] [--task-queue <name>] <blueprint-or-factory-or-dir>
 
 Examples:
@@ -270,6 +310,7 @@ Examples:
   mw run --verbose examples/hello-shell
   mw doctor examples/command-provider-echo
   mw lint /workspace/.millwright/bundles/pr-review-sweep
+  mw test-bundle /workspace/.millwright/bundles/linear-planned-to-pr
   mw schema Blueprint
   mw temporal worker --task-queue millwright-local
   mw temporal run --task-queue millwright-local ./.millwright/bundles/local-feature-fix-loop`)

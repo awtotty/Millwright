@@ -99,6 +99,46 @@
       },
       "additionalProperties": true
     },
+    "stepContract": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "object",
+          "properties": {
+            "schema": {
+              "$ref": "./shared.schema.json#/$defs/jsonSchema"
+            }
+          },
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "schema": {
+              "$ref": "./shared.schema.json#/$defs/jsonSchema"
+            },
+            "artifacts": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "string" },
+              "description": { "type": "string" }
+            },
+            "required": ["code"],
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "step": {
       "type": "object",
       "required": ["id"],
@@ -157,6 +197,9 @@
         "outputs": {
           "type": "object",
           "additionalProperties": true
+        },
+        "contract": {
+          "$ref": "#/$defs/stepContract"
         },
         "for_each": {
           "type": "string"

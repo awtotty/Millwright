@@ -9,6 +9,9 @@
 - `CAPABILITY_NOT_DECLARED_IN_REQUIRES` — step uses capability not declared in `spec.requires.capabilities`.
 - `WRITE_STEP_NOT_GATED` — write-capable step has no explicit `if` gate.
 - `LARGE_PAYLOAD_CONTEXT` — likely large context (`diff`, `issues_json`) passed directly.
+- `MISSING_STEP_CONTRACT` — non-trivial capability step missing `step.contract` with typed output schema.
+- `STEP_OUTPUT_REFERENCE_WITHOUT_CONTRACT` — a step (or run output mapping) references another step's outputs that have no typed output contract.
+- `WORKTREE_WITHOUT_CLEANUP` — workflow uses `git worktree add` without a matching `git worktree remove` cleanup step.
 
 ## Errors
 

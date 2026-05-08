@@ -208,7 +208,8 @@ Optional:
 - `with`: capability-specific input object
 - `timeout`: portable timeout hint
 - `retry`: portable retry policy
-- `outputs`: expected step output schema/type hints (contract surface)
+- `outputs`: legacy expected step output hints
+- `contract`: typed step contract (`input.schema`, `output.schema`, optional `errors`)
 
 ### `for_each`
 
@@ -332,7 +333,44 @@ At minimum, a step contract includes:
 - expected failure/error categories when contract is violated
 - optional artifact expectations when outputs are large
 
-Today this is enforced through schema + lint + conformance + bundle testing patterns. Roadmap v0.7.5 expands strict runtime validation of typed step contracts.
+Step contracts can be declared directly on steps via `contract`:
+
+```json
+{
+  "id": "open_pr",
+  "uses": "shell.exec",
+  "with": {
+    "command": "gh pr create ..."
+  },
+  "contract": {
+    "input": {
+      "schema": {
+        "type": "object",
+        "required": ["command"]
+      }
+    },
+    "output": {
+      "schema": {
+        "type": "object",
+        "required": ["url"],
+        "properties": {
+          "url": { "type": "string" }
+        }
+      }
+    },
+    "errors": [
+      { "code": "GITHUB_PR_CREATE_FAILED" },
+      { "code": "STEP_OUTPUT_CONTRACT_VIOLATION" }
+    ]
+  }
+}
+```
+
+Today this is enforced through schema + lint + conformance + bundle testing patterns. Roadmap v0.7 hardens strict runtime validation of typed step contracts.
+
+## Cleanup/finalization robustness pattern
+
+When workflows create temporary resources (for example git worktrees), include explicit cleanup steps and ensure they are always reached in your execution design. As an interim safety check, lint warns when `git worktree add` appears without a matching `git worktree remove` command (`WORKTREE_WITHOUT_CLEANUP`).
 
 ## Output
 

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	millwright "github.com/millwright-run/millwright/sdk/go"
@@ -132,6 +133,16 @@ func lintBlueprint(blueprint map[string]interface{}, result *LintResult) {
 		}
 	}
 
+	stepByID := map[string]map[string]interface{}{}
+	usesWorktreeAdd := false
+	usesWorktreeRemove := false
+	for _, s := range steps {
+		id := millwright.StepString(s, "id")
+		if strings.TrimSpace(id) != "" {
+			stepByID[id] = s
+		}
+	}
+
 	for _, step := range steps {
 		stepID := millwright.StepString(step, "id")
 		uses := millwright.StepString(step, "uses")
@@ -154,10 +165,110 @@ func lintBlueprint(blueprint map[string]interface{}, result *LintResult) {
 			}
 		}
 		with, _ := step["with"].(map[string]interface{})
+		if uses == "shell.exec" {
+			if cmd, _ := with["command"].(string); strings.TrimSpace(cmd) != "" {
+				lower := strings.ToLower(cmd)
+				if strings.Contains(lower, "git worktree add") {
+					usesWorktreeAdd = true
+				}
+				if strings.Contains(lower, "git worktree remove") {
+					usesWorktreeRemove = true
+				}
+			}
+		}
 		if referencesLargePayload(with) {
 			result.Warnings = append(result.Warnings, LintIssue{Code: "LARGE_PAYLOAD_CONTEXT", Message: fmt.Sprintf("step %q may pass large payloads (diff/issues_json) directly", stepID), Suggestion: "truncate or bound diff/issues_json fields before agent steps"})
 		}
+		if shouldRequireStepContract(uses) && !hasStepOutputContract(step) {
+			result.Warnings = append(result.Warnings, LintIssue{Code: "MISSING_STEP_CONTRACT", Message: fmt.Sprintf("step %q (%s) has no typed step contract", stepID, uses), Suggestion: "add step.contract.output.schema (and optionally input.schema/errors)"})
+		}
 	}
+
+	if usesWorktreeAdd && !usesWorktreeRemove {
+		result.Warnings = append(result.Warnings, LintIssue{Code: "WORKTREE_WITHOUT_CLEANUP", Message: "workflow uses git worktree add without a matching git worktree remove cleanup step", Suggestion: "add a guaranteed cleanup step (or finalization pattern) that removes temporary worktrees"})
+	}
+
+	refs := collectStepOutputRefs(spec)
+	for consumerID, producedStepIDs := range refs {
+		for producedStepID := range producedStepIDs {
+			producer, ok := stepByID[producedStepID]
+			if !ok {
+				continue
+			}
+			if !hasStepOutputContract(producer) {
+				result.Warnings = append(result.Warnings, LintIssue{Code: "STEP_OUTPUT_REFERENCE_WITHOUT_CONTRACT", Message: fmt.Sprintf("step %q references outputs from step %q without a typed output contract", consumerID, producedStepID), Suggestion: fmt.Sprintf("add contract.output.schema to step %q", producedStepID)})
+			}
+		}
+	}
+}
+
+func shouldRequireStepContract(uses string) bool {
+	if strings.TrimSpace(uses) == "" {
+		return false
+	}
+	if uses == "shell.exec" {
+		return false
+	}
+	return true
+}
+
+func hasStepOutputContract(step map[string]interface{}) bool {
+	contract, _ := step["contract"].(map[string]interface{})
+	if contract == nil {
+		return false
+	}
+	output, _ := contract["output"].(map[string]interface{})
+	if output == nil {
+		return false
+	}
+	schema, _ := output["schema"].(map[string]interface{})
+	return schema != nil
+}
+
+func collectStepOutputRefs(spec map[string]interface{}) map[string]map[string]bool {
+	out := map[string]map[string]bool{}
+	mark := func(consumerID, producerID string) {
+		if strings.TrimSpace(consumerID) == "" || strings.TrimSpace(producerID) == "" {
+			return
+		}
+		if out[consumerID] == nil {
+			out[consumerID] = map[string]bool{}
+		}
+		out[consumerID][producerID] = true
+	}
+	re := regexp.MustCompile(`\$\{steps\.([a-zA-Z0-9_-]+)\.outputs\.`)
+
+	var scanStrings func(v interface{}, consumerID string)
+	scanStrings = func(v interface{}, consumerID string) {
+		switch x := v.(type) {
+		case string:
+			matches := re.FindAllStringSubmatch(x, -1)
+			for _, m := range matches {
+				if len(m) > 1 {
+					mark(consumerID, m[1])
+				}
+			}
+		case map[string]interface{}:
+			for _, vv := range x {
+				scanStrings(vv, consumerID)
+			}
+		case []interface{}:
+			for _, vv := range x {
+				scanStrings(vv, consumerID)
+			}
+		}
+	}
+
+	workflow, _ := spec["workflow"].([]interface{})
+	steps := collectSteps(workflow)
+	for _, step := range steps {
+		consumerID := millwright.StepString(step, "id")
+		scanStrings(step, consumerID)
+	}
+	output, _ := spec["output"].(map[string]interface{})
+	values, _ := output["values"].(map[string]interface{})
+	scanStrings(values, "<run_output>")
+	return out
 }
 
 func capabilityLooksWrite(capability string) bool {

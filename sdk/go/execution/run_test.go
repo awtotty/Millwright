@@ -181,6 +181,85 @@ func TestCreateRunMaterializesOutput(t *testing.T) {
 	}
 }
 
+func TestCreateRunStepOutputContractValidationFailure(t *testing.T) {
+	path := writeTempBlueprint(t, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Blueprint",
+		"metadata":   map[string]interface{}{"name": "bad-step-output-contract"},
+		"spec": map[string]interface{}{
+			"workflow": []interface{}{
+				map[string]interface{}{
+					"id":   "hello",
+					"uses": "shell.exec",
+					"with": map[string]interface{}{"command": "printf hello"},
+					"contract": map[string]interface{}{
+						"output": map[string]interface{}{
+							"schema": map[string]interface{}{
+								"type": "object",
+								"required": []interface{}{"url"},
+								"properties": map[string]interface{}{"url": map[string]interface{}{"type": "string"}},
+							},
+						},
+					},
+				},
+			},
+		},
+	})
+	result, err := CreateRun(path, RunOptions{RunsRoot: filepath.Join(t.TempDir(), ".mw", "runs"), Now: fixedRunTime()})
+	if err == nil {
+		t.Fatal("expected step output contract validation failure")
+	}
+	run := loadTestArtifact(t, result.RunPath)
+	status := run["status"].(map[string]interface{})
+	if got := status["phase"]; got != "failed" {
+		t.Fatalf("expected failed phase, got %#v", got)
+	}
+	steps := status["steps"].(map[string]interface{})
+	hello := steps["hello"].(map[string]interface{})
+	errObj := hello["error"].(map[string]interface{})
+	if got := errObj["code"]; got != "STEP_OUTPUT_CONTRACT_VIOLATION" {
+		t.Fatalf("expected STEP_OUTPUT_CONTRACT_VIOLATION, got %#v", got)
+	}
+}
+
+func TestCreateRunStepInputContractValidationFailure(t *testing.T) {
+	path := writeTempBlueprint(t, map[string]interface{}{
+		"millwright": "0.1",
+		"kind":       "Blueprint",
+		"metadata":   map[string]interface{}{"name": "bad-step-input-contract"},
+		"spec": map[string]interface{}{
+			"workflow": []interface{}{
+				map[string]interface{}{
+					"id":   "hello",
+					"uses": "shell.exec",
+					"with": map[string]interface{}{"command": "printf hello"},
+					"contract": map[string]interface{}{
+						"input": map[string]interface{}{
+							"schema": map[string]interface{}{
+								"type": "object",
+								"required": []interface{}{"missing"},
+								"properties": map[string]interface{}{"missing": map[string]interface{}{"type": "string"}},
+							},
+						},
+					},
+				},
+			},
+		},
+	})
+	result, err := CreateRun(path, RunOptions{RunsRoot: filepath.Join(t.TempDir(), ".mw", "runs"), Now: fixedRunTime()})
+	if err == nil {
+		t.Fatal("expected step input contract validation failure")
+	}
+	run := loadTestArtifact(t, result.RunPath)
+	status := run["status"].(map[string]interface{})
+	steps := status["steps"].(map[string]interface{})
+	hello := steps["hello"].(map[string]interface{})
+	errObj := hello["error"].(map[string]interface{})
+	if got := errObj["code"]; got != "STEP_INPUT_CONTRACT_VIOLATION" {
+		t.Fatalf("expected STEP_INPUT_CONTRACT_VIOLATION, got %#v", got)
+	}
+}
+
 func TestCreateRunOutputValidationFailure(t *testing.T) {
 	path := writeTempBlueprint(t, map[string]interface{}{
 		"millwright": "0.1",
