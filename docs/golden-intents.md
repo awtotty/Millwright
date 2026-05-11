@@ -6,7 +6,7 @@ These mappings give agents canonical bundle targets for common intents.
 
 Use:
 
-- `examples/pr-review-latest-gh-cli/`
+- `examples/linear-planned-to-pr/
 
 Expected structure:
 
@@ -33,7 +33,7 @@ Expected behavior:
 
 Use:
 
-- `/workspace/.millwright/bundles/local-feature-fix-loop/`
+- `examples/local-feature-fix-loop/`
 
 Expected behavior:
 
@@ -47,7 +47,7 @@ Expected behavior:
 Use:
 
 - `/workspace/.millwright/bundles/pr-review-sweep/`
-- `/workspace/.millwright/bundles/sentry-critical-to-pr/`
+- `examples/sentry-critical-to-pr/`
 
 These are operational bundles and should remain conservative by default (dry/run-safe settings unless explicitly enabled).
 

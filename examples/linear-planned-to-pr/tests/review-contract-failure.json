@@ -1,0 +1,36 @@
+{
+  "name": "fails when review output contract is violated",
+  "input": {
+    "team_key": "ENG",
+    "planned_state": "Planned",
+    "in_progress_state": "In Progress",
+    "in_review_state": "In Review",
+    "base_branch": "main",
+    "dry_run": true,
+    "model": "sonnet"
+  },
+  "expect_success": false,
+  "expected_run_error_code": "STEP_FAILED",
+  "expected_step_error_codes": {
+    "review_address_loop_0_pr_review": "STEP_OUTPUT_CONTRACT_VIOLATION"
+  },
+  "step_outputs": {
+    "pick_ticket": {
+      "ticket_id": "lin_ticket_456",
+      "ticket_identifier": "ENG-456",
+      "ticket_title": "Broken review contract ticket",
+      "ticket_url": "https://linear.app/acme/issue/ENG-456",
+      "repo_path": "/workspace/example-repo",
+      "branch_name": "eng-456-broken-review-contract-ticket",
+      "plan_doc": "repo_path: /workspace/example-repo"
+    },
+    "claim_ticket": {
+      "updated": true,
+      "ticket_id": "lin_ticket_456",
+      "ticket_identifier": "ENG-456"
+    },
+    "pr_review": {
+      "body": "FAIL\nMissing summary field on purpose."
+    }
+  }
+}

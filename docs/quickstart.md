@@ -101,14 +101,14 @@ Factories bind blueprint capabilities to concrete providers.
 
 ## 7. Dogfood PR review example
 
-See [`../examples/pr-review-latest-gh-cli/README.md`](../examples/pr-review-latest-gh-cli/README.md).
+See [`../examples/linear-planned-to-pr/README.md`](../examples/linear-planned-to-pr/README.md).
 
 Dry run:
 
 ```bash
 go run ./cmd/mw run \
   --input '{"repository":"OWNER/REPO"}' \
-  examples/pr-review-latest-gh-cli/factory.mw.json
+  examples/linear-planned-to-pr/factory.mw.json
 ```
 
 ## 8. Package agent assets (optional)

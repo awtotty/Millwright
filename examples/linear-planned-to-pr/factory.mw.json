@@ -1,0 +1,82 @@
+{
+  "$schema": "https://millwright.run/schemas/v0.1/factory.schema.json",
+  "kind": "Factory",
+  "metadata": {
+    "name": "linear-planned-to-pr",
+    "version": "0.2.2",
+    "description": "Sketch factory: claim planned Linear ticket, implement/review loop, draft and optionally open PR."
+  },
+  "millwright": "0.1",
+  "spec": {
+    "blueprint": {
+      "ref": "./blueprint.mw.json"
+    },
+    "observability": {
+      "events": "local-jsonl",
+      "logs": "local-files"
+    },
+    "policy": {
+      "concurrency": 1,
+      "timeout_minutes": 180
+    },
+    "providers": {
+      "agent.ops": {
+        "provider": "claude-cli-command",
+        "config": {
+          "command": "claude",
+          "model": "sonnet",
+          "timeout_seconds": 3600
+        }
+      },
+      "agent.code": {
+        "provider": "claude-cli-command",
+        "config": {
+          "command": "claude",
+          "model": "sonnet",
+          "timeout_seconds": 3600
+        }
+      },
+      "agent.review": {
+        "provider": "claude-cli-command",
+        "config": {
+          "command": "claude",
+          "model": "opus",
+          "timeout_seconds": 3600
+        }
+      },
+      "linear.ticket.pick_planned": {
+        "provider": "linear-graphql",
+        "config": {
+          "team_key": "ENG"
+        }
+      },
+      "linear.ticket.claim": {
+        "provider": "linear-graphql",
+        "config": {
+          "team_key": "ENG"
+        }
+      },
+      "linear.ticket.mark_in_review": {
+        "provider": "linear-graphql",
+        "config": {
+          "team_key": "ENG"
+        }
+      },
+      "linear.ticket.comment_pr": {
+        "provider": "linear-graphql",
+        "config": {
+          "team_key": "ENG"
+        }
+      },
+      "shell.exec": {
+        "provider": "local-shell"
+      }
+    },
+    "runtime": {
+      "target": "temporal",
+      "address": "localhost:7233",
+      "namespace": "default",
+      "task_queue": "millwright-local"
+    }
+  }
+}

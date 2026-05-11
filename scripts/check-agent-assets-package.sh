@@ -18,7 +18,7 @@ required=(
   "$out_dir/docs/lint-rules.md"
   "$out_dir/docs/golden-intents.md"
   "$out_dir/examples/for-each-retry-read-only/blueprint.mw.json"
-  "$out_dir/examples/pr-review-latest-gh-cli/blueprint.mw.json"
+  "$out_dir/examples/linear-planned-to-pr/blueprint.mw.json"
 )
 
 for path in "${required[@]}"; do

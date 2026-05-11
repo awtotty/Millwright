@@ -5,7 +5,7 @@
   "metadata": {
     "name": "claude-cli-command",
     "version": "0.1.0",
-    "description": "Command-provider adapter for agent.review using the local Claude CLI."
+    "description": "Command provider for dry fix planning with Claude."
   },
   "spec": {
     "implements": ["agent.review"],

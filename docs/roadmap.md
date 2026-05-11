@@ -29,9 +29,8 @@ Temporal-default local runtime groundwork is complete enough for daily dogfoodin
 
 Active follow-up:
 
-- Continue Temporal hardening (failure surfacing, cancellation, logging, payload-size behavior).
-- Land authoring reliability hardening (`mw test-bundle`, loop safety lint, typed step contracts).
-- Start non-Temporal adapter proof after reliability hardening, with explicit unsupported-feature mapping.
+- Continue Temporal hardening (failure surfacing, cancellation, logging, payload-size behavior) as ongoing reliability work.
+- Start non-Temporal adapter proof (v0.8), with explicit unsupported-feature mapping.
 
 ## v0.1 — Protocol, Go SDK, and local runner ✅ Done
 
@@ -143,7 +142,7 @@ Outcome:
 
 - Agents have a deterministic generate→lint→repair loop, explicit capability + typed step contracts, and portable packaged assets for offline/embedded use.
 
-## v0.6 — Temporal adapter / default local runtime 🚧 In progress
+## v0.6 — Temporal adapter / default local runtime ✅ Done
 
 Focus: run Millwright artifacts on a real workflow engine while retiring the built-in local runner as a product runtime.
 
@@ -158,10 +157,10 @@ Delivered:
 - Local dogfood bundles under `/workspace/.millwright/bundles/*` use Temporal runtime settings.
 - Installer installs Temporal CLI by default, with `--no-temporal` opt-out.
 
-Remaining:
+Follow-on hardening (post-v0.6):
 
 - Run existing execution conformance fixtures through the Temporal adapter in CI/default workflows (an opt-in Temporal conformance test exists).
-- Harden failure, cancellation, logging, and payload-size behavior.
+- Continue hardening failure, cancellation, logging, and payload-size behavior.
 
 ## v0.6.1 — Go SDK/package restructure ✅ Done
 
@@ -214,8 +213,8 @@ Delivered so far:
   - mocked-provider deterministic execution with `expect_success`
   - scenario assertions for `expected_run_error_code`, `expected_step_error_codes`, and `expected_step_phases`
 - Dogfood bundles updated with scenario coverage:
-  - `/workspace/.millwright/bundles/linear-planned-to-pr/tests/*`
-  - `/workspace/.millwright/bundles/local-feature-fix-loop/tests/*`
+  - `examples/linear-planned-to-pr/tests/*`
+  - `examples/local-feature-fix-loop/tests/*`
 - Cleanup/finalization lint guard added:
   - `WORKTREE_WITHOUT_CLEANUP`
 

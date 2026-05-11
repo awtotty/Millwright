@@ -68,15 +68,15 @@ Artifact      = durable file/resource produced or consumed by steps and runs
 - [`examples/README.md`](examples/README.md) — example index and bundle conventions
 - [`examples/hello-shell/factory.mw.json`](examples/hello-shell/factory.mw.json) — executable local shell factory
 - [`examples/hello-shell/blueprint.mw.json`](examples/hello-shell/blueprint.mw.json) — minimal executable shell blueprint
-- [`examples/github-pr-latest-gh-cli/blueprint.mw.json`](examples/github-pr-latest-gh-cli/blueprint.mw.json) — read-only GitHub PR blueprint using command-provider capabilities
-- [`examples/github-pr-latest-gh-cli/factory.mw.json`](examples/github-pr-latest-gh-cli/factory.mw.json) — local factory binding GitHub PR capabilities to a factory-local command provider
+- [`examples/linear-planned-to-pr/blueprint.mw.json`](examples/linear-planned-to-pr/blueprint.mw.json) — Linear planned-ticket to implementation/review/PR blueprint
+- [`examples/linear-planned-to-pr/factory.mw.json`](examples/linear-planned-to-pr/factory.mw.json) — primary dogfood factory for Linear-driven execution
 - [`examples/hello-input/blueprint.mw.json`](examples/hello-input/blueprint.mw.json) — executable shell blueprint with input interpolation
 - [`examples/hello-output/blueprint.mw.json`](examples/hello-output/blueprint.mw.json) — executable shell blueprint with run output materialization
 - [`examples/conditionals/blueprint.mw.json`](examples/conditionals/blueprint.mw.json) — executable shell blueprint with step-level `if` conditionals
 - [`examples/shell-output-file/blueprint.mw.json`](examples/shell-output-file/blueprint.mw.json) — executable shell blueprint with structured `output_file` step output
-- [`examples/pr-review-latest-gh-cli/blueprint.mw.json`](examples/pr-review-latest-gh-cli/blueprint.mw.json) — executable provider-based PR review blueprint using factory-local GitHub and Claude command providers
-- [`examples/pr-review-latest-gh-cli/factory.mw.json`](examples/pr-review-latest-gh-cli/factory.mw.json) — local factory for provider-based PR review dogfood
-- [`examples/pr-review-latest-gh-cli/README.md`](examples/pr-review-latest-gh-cli/README.md) — provider-based PR review setup instructions and limitations
+- [`examples/local-feature-fix-loop/blueprint.mw.json`](examples/local-feature-fix-loop/blueprint.mw.json) — local mission-style execution loop from a prewritten implementation plan doc
+- [`examples/local-feature-fix-loop/factory.mw.json`](examples/local-feature-fix-loop/factory.mw.json) — local low-stakes dogfood factory
+- [`examples/sentry-critical-to-pr/factory.mw.json`](examples/sentry-critical-to-pr/factory.mw.json) — dry-run Sentry critical issue planning factory
 - [`examples/command-provider-echo/providers/echo.provider.mw.json`](examples/command-provider-echo/providers/echo.provider.mw.json) — CLI-loadable command provider example
 - [`examples/command-provider-echo/factory.mw.json`](examples/command-provider-echo/factory.mw.json) — factory-local command provider bundle example
 
@@ -94,8 +94,8 @@ go run ./cmd/mw inspect ./examples/hello-shell/factory.mw.json
 go run ./cmd/mw inspect --json ./examples/hello-output/blueprint.mw.json
 go run ./cmd/mw run ./examples/hello-shell/blueprint.mw.json
 go run ./cmd/mw run ./examples/hello-shell/factory.mw.json
-go run ./cmd/mw run --input '{"repository":"OWNER/REPO"}' ./examples/github-pr-latest-gh-cli/factory.mw.json
-go run ./cmd/mw run --input '{"repository":"OWNER/REPO"}' ./examples/pr-review-latest-gh-cli/factory.mw.json
+go run ./cmd/mw run ./examples/local-feature-fix-loop
+go run ./cmd/mw run ./examples/linear-planned-to-pr
 go run ./cmd/mw run ./examples/command-provider-echo/factory.mw.json
 go run ./cmd/mw run --input '{"name":"millwright"}' ./examples/hello-input/blueprint.mw.json
 go run ./cmd/mw run ./examples/hello-output/blueprint.mw.json

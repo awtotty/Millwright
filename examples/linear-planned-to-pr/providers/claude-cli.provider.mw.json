@@ -1,0 +1,21 @@
+{
+  "$schema": "https://millwright.run/schemas/v0.1/provider.schema.json",
+  "kind": "Provider",
+  "metadata": {
+    "description": "Command provider for multi-capability Claude CLI steps in linear-planned-to-pr.",
+    "name": "claude-cli-command",
+    "version": "0.1.0"
+  },
+  "millwright": "0.1",
+  "spec": {
+    "command": {
+      "command": "./claude-cli-provider.sh"
+    },
+    "implements": [
+      "agent.ops",
+      "agent.code",
+      "agent.review",
+      "agent.write_pr"
+    ]
+  }
+}

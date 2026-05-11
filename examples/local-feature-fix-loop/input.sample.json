@@ -1,0 +1,6 @@
+{
+  "repo_path": "/workspace/fml",
+  "plan_doc_path": "/workspace/millwright/examples/local-feature-fix-loop/plan.sample.md",
+  "model_worker": "sonnet",
+  "model_validator": "opus"
+}

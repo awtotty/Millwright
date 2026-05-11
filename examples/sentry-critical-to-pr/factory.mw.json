@@ -3,9 +3,9 @@
   "millwright": "0.1",
   "kind": "Factory",
   "metadata": {
-    "name": "pr-review-latest-gh-cli-local",
-    "version": "0.1.0",
-    "description": "Local dogfood factory for reviewing the latest open GitHub PR using example GitHub and Claude command providers."
+    "name": "sentry-critical-to-pr-local",
+    "version": "0.2.0",
+    "description": "Dry local sentry critical issue planning factory."
   },
   "spec": {
     "blueprint": {
@@ -18,40 +18,33 @@
       "task_queue": "millwright-local"
     },
     "providers": {
-      "github.pr.review_candidate": {
-        "provider": "gh-cli-command"
+      "sentry.issue.critical.list": {
+        "provider": "sentry-cli-command"
       },
       "agent.review": {
         "provider": "claude-cli-command",
         "config": {
           "command": "claude",
-          "args": [
-            "-p"
-          ],
-          "timeout_seconds": 600
+          "args": ["-p"],
+          "model": "haiku",
+          "timeout_seconds": 900
         }
       },
       "shell.exec": {
         "provider": "local-shell"
-      },
-      "github.pr.review.create": {
-        "provider": "gh-cli-command"
       }
     },
     "vars": {
-      "post_review": "false"
+      "open_pr": "false",
+      "push_branch": "false"
     },
-    "secrets": {
-      "GITHUB_TOKEN": "env.GITHUB_TOKEN"
-    },
-    "triggers": [
-      {
-        "type": "manual",
-        "input": {},
-        "priority": 50
-      }
-    ],
     "policy": {
+      "read_only": true,
+      "read_capabilities": [
+        "sentry.issue.critical.list",
+        "agent.review",
+        "shell.exec"
+      ],
       "concurrency": 1,
       "timeout_minutes": 20
     },

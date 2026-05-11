@@ -143,5 +143,5 @@ PR review dogfood:
 ```bash
 go run ./cmd/mw run \
   --input '{"repository":"OWNER/REPO"}' \
-  examples/pr-review-latest-gh-cli/factory.mw.json
+  examples/linear-planned-to-pr/factory.mw.json
 ```

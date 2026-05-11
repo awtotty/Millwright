@@ -33,7 +33,7 @@ copy_file "$repo_root/docs/lint-rules.md" "$out_dir/docs/lint-rules.md"
 copy_file "$repo_root/docs/golden-intents.md" "$out_dir/docs/golden-intents.md"
 
 copy_dir "$repo_root/examples/for-each-retry-read-only" "$out_dir/examples/for-each-retry-read-only"
-copy_dir "$repo_root/examples/pr-review-latest-gh-cli" "$out_dir/examples/pr-review-latest-gh-cli"
+copy_dir "$repo_root/examples/linear-planned-to-pr" "$out_dir/examples/linear-planned-to-pr"
 
 cat > "$out_dir/manifest.json" <<'JSON'
 {
@@ -53,7 +53,7 @@ cat > "$out_dir/manifest.json" <<'JSON'
     ],
     "examples": [
       "examples/for-each-retry-read-only",
-      "examples/pr-review-latest-gh-cli"
+      "examples/linear-planned-to-pr"
     ]
   }
 }

@@ -14,8 +14,8 @@ func TestValidateExamples(t *testing.T) {
 		"examples/conditionals/blueprint.mw.json",
 		"examples/shell-output-file/blueprint.mw.json",
 		"examples/command-provider-echo/providers/echo.provider.mw.json",
-		"examples/github-pr-latest-gh-cli/providers/gh-cli.provider.mw.json",
-		"examples/pr-review-latest-gh-cli/providers/claude-cli.provider.mw.json",
+		"examples/linear-planned-to-pr/providers/linear-graphql.provider.mw.json",
+		"examples/linear-planned-to-pr/providers/claude-cli.provider.mw.json",
 		"examples/command-provider-echo/blueprint.mw.json",
 		"examples/command-provider-echo/factory.mw.json",
 	}

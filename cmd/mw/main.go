@@ -310,7 +310,7 @@ Examples:
   mw run --verbose examples/hello-shell
   mw doctor examples/command-provider-echo
   mw lint /workspace/.millwright/bundles/pr-review-sweep
-  mw test-bundle /workspace/.millwright/bundles/linear-planned-to-pr
+  mw test-bundle ./examples/linear-planned-to-pr
   mw schema Blueprint
   mw temporal worker --task-queue millwright-local
   mw temporal run --task-queue millwright-local ./.millwright/bundles/local-feature-fix-loop`)

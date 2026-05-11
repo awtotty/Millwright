@@ -10,7 +10,7 @@ Goal:
 On a cron trigger, check GitHub for open PRs in a repository. If a PR does not have a review, ask an agent to write a PR review and post that review back to GitHub.
 ```
 
-The current executable dogfood path is [`../examples/pr-review-latest-gh-cli/`](../examples/pr-review-latest-gh-cli/). A future cron version would add host/runtime scheduling and possibly iteration over multiple PRs.
+The current executable dogfood paths are [`../examples/linear-planned-to-pr/`](../examples/linear-planned-to-pr/) and [`../examples/sentry-critical-to-pr/`](../examples/sentry-critical-to-pr/). A future cron version would add host/runtime scheduling and possibly iteration over multiple items.
 
 Intended capabilities:
 

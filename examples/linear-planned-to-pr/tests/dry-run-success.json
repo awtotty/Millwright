@@ -1,0 +1,49 @@
+{
+  "name": "dry-run success minimal deterministic",
+  "input": {
+    "team_key": "ENG",
+    "planned_state": "Planned",
+    "in_progress_state": "In Progress",
+    "in_review_state": "In Review",
+    "base_branch": "main",
+    "dry_run": true,
+    "model": "sonnet"
+  },
+  "expect_success": true,
+  "expected_step_phases": {
+    "pick_ticket": "succeeded",
+    "claim_ticket": "succeeded",
+    "implement": "succeeded",
+    "draft_pr": "succeeded",
+    "open_pr": "skipped",
+    "comment_pr_link": "skipped"
+  },
+  "step_outputs": {
+    "pick_ticket": {
+      "ticket_id": "lin_ticket_123",
+      "ticket_identifier": "ENG-123",
+      "ticket_title": "Example planned ticket",
+      "ticket_url": "https://linear.app/acme/issue/ENG-123",
+      "repo_path": "/workspace/example-repo",
+      "branch_name": "eng-123-example-planned-ticket",
+      "plan_doc": "repo_path: /workspace/example-repo"
+    },
+    "claim_ticket": {
+      "updated": true,
+      "ticket_id": "lin_ticket_123",
+      "ticket_identifier": "ENG-123"
+    },
+    "pr_review": {
+      "summary": "PASS",
+      "body": "PASS\nLooks good.",
+      "exit_code": 0
+    },
+    "draft_pr": {
+      "body": "{\"title\":\"ENG-123: Example planned ticket\",\"body\":\"Implements ENG-123.\"}"
+    },
+    "parse_pr_draft": {
+      "title": "ENG-123: Example planned ticket",
+      "body": "Implements ENG-123."
+    }
+  }
+}

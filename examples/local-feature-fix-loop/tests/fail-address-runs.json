@@ -1,0 +1,43 @@
+{
+  "name": "single feature FAIL runs address",
+  "input": {
+    "repo_path": "/workspace/example-repo",
+    "plan_doc_path": "/workspace/example-repo/docs/plan.md"
+  },
+  "expect_success": true,
+  "step_outputs": {
+    "load_plan_doc": {
+      "plan_doc_body": "Feature F1: Fix parser"
+    },
+    "parse_plan_doc": {
+      "features": [
+        {
+          "feature_id": "F1",
+          "title": "Fix parser",
+          "implementation_instructions": "Fix parser bounds bug",
+          "acceptance_checks": ["go test ./..."]
+        }
+      ],
+      "feature_count": 1,
+      "summary": "Parsed 1 feature",
+      "body": "parsed",
+      "exit_code": 0
+    },
+    "implement": {
+      "summary": "Initial parser fix",
+      "body": "Done"
+    },
+    "pr_review": {
+      "summary": "FAIL",
+      "body": "FAIL\nNeed test coverage.",
+      "exit_code": 0
+    },
+    "parse_review": {
+      "verdict": "FAIL"
+    },
+    "address_review": {
+      "summary": "Added tests",
+      "body": "Done"
+    }
+  }
+}

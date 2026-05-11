@@ -41,7 +41,7 @@ Start with these files:
 7. `docs/blueprints.md`
 8. `docs/factories.md`
 9. `examples/hello-shell/blueprint.mw.json`
-10. `examples/pr-review-latest-gh-cli/README.md`
+10. `examples/linear-planned-to-pr/README.md`
 
 ## Design tone
 
