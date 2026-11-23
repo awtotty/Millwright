@@ -1,8 +1,0 @@
-{
-  "expect_success": false,
-  "expected_step_ids": ["loop_0_echo", "loop_1_echo", "loop"],
-  "run_error_code": "STEP_FAILED",
-  "step_error_codes": {
-    "loop": "LOOP_MAX_ITERATIONS_EXCEEDED"
-  }
-}

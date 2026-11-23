@@ -1,4 +1,0 @@
-{
-  "expect_success": true,
-  "expected_step_ids": ["loop_0_review", "loop_1_review"]
-}
