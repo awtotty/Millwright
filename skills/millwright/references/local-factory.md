@@ -49,6 +49,10 @@ observed schedules separately, with inspection time and host timezone.
 
 ## Linux reference environment
 
+For a small job on a host with cron, see the optional
+[scheduled-job recipe](linux-cron.md). Use only the safeguards the task needs;
+it does not require the engineering factory's queue or harness.
+
 The engineering pattern uses Python, Node for the Linear bridge, Git, `gh`, Pi,
 cron, and systemd user services. Verify that the user manager is available from
 cron and survives logout when required; do not assume a login-shell environment.

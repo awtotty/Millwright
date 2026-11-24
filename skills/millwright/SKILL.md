@@ -9,6 +9,18 @@ A factory is a directory of instructions and executable scripts, connected to
 existing tools and scheduled by its host. No Millwright CLI, web application,
 database, or workflow engine is required. Use the harness's normal tools.
 
+Choose the slimmest setup that meets the actual job's needs. Reuse existing host
+mechanisms before adding machinery. Do not impose a rigid protocol, framework,
+extra metadata or generalized abstraction without a concrete reason. Recipes,
+specs and tests support the work; adopting them all is not a requirement.
+
+Prefer recognizable conventions over one-off arrangements. Leave a concise
+operating map (`FACTORY.md` by default) so another agent can discover the factory,
+find its sources and instructions, identify the host/runner, and inspect schedules,
+state, logs, authority and supported controls. Bind those conventions to the
+platform's native tools. For existing installations, document their actual paths
+and procedures rather than require relocation or invent unsupported capabilities.
+
 ## Start
 
 1. Establish whether the request is to inspect, create, edit, test, activate, or

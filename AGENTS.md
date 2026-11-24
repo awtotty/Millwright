@@ -20,6 +20,17 @@ retain empty application scaffolding.
 
 ## Design principles
 
+- Keep Millwright the slimmest useful tool for setting up and maintaining
+  automations. A skill or concrete recipe is enough when it solves the problem.
+- Do not commit to a rigid protocol or opinionated framework. Add abstractions,
+  schemas, modules or dependencies only when concrete needs justify them; remove
+  them when they no longer earn their complexity. Specs and tests are aids, not
+  a mandatory conformance system every factory must adopt.
+- Favor lightweight, documented conventions for discovery, operating maps,
+  evidence and controls so another agent can create, edit or inspect a factory.
+  Keep the conventions recognizable across Linux, macOS and hosted runners while
+  using native execution mechanisms. Describe existing installations through
+  explicit bindings rather than require migration into a prescribed layout.
 - Make it easy to ask an agent to build a job or explain an existing factory.
 - Keep generated skills, scripts and operating documentation ordinary and editable.
 - Keep the core domain-neutral; domain knowledge belongs in worker skills and

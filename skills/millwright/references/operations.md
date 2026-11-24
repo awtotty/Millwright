@@ -2,6 +2,10 @@
 
 ## Inspect
 
+For Linux hosts, see the optional [read-only inspection recipe](linux-inspection.md)
+for command examples, minimal state access and a compact report. Use other hosts'
+native mechanisms rather than assume those commands apply everywhere.
+
 Read `FACTORY.md`, relevant source, actual installed schedules, state paths, and
 matching processes/services. Report observation time. Distinguish:
 

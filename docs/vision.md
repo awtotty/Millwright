@@ -12,6 +12,37 @@ the first time, rather than make the operator discover every operational pitfall
 through repeated corrections. It should be equally useful for asking questions
 about existing factories and adding workers as requirements grow.
 
+## Governing constraint: stay slim
+
+Millwright should always be the slimmest useful tool for setting up and maintaining
+automations and factories. It is not committed to a rigid protocol, an opinionated
+framework, or a comprehensive catalog. Skills, recipes, specs and tests are means,
+not a checklist of architecture to build.
+
+Start with the concrete task and the tools already available. Introduce shared
+abstractions only when demonstrated needs justify their cost; simplify or remove
+them when they stop helping. Do not require an automation to adopt Millwright
+machinery merely to benefit from its guidance.
+
+## Conventions, not a framework
+
+Slim does not mean ad hoc. Favor a few documented conventions that let another
+agent discover a factory, find its sources, understand its environment, inspect
+evidence and apply supported controls without reconstructing the setup from scratch.
+
+Use a recognizable operating map such as `FACTORY.md` for worker entry points,
+repo-specific instructions, execution targets, schedules/timezones, state/log
+locations, authority and inspection/change/recovery procedures. Reuse those
+concepts across Linux, macOS and hosted runners; bind them to native mechanisms
+such as cron, launchd or a hosted job service. Do not require identical directory
+structures, commands or capabilities on every platform.
+
+Existing factories can participate by documenting explicit bindings, without
+relocating their sources or adopting a new runtime. Defaults should make new
+setups easy and exceptions discoverable. Test platform recipes before claiming
+support; the intent is a portable agent experience, not an unverified universal
+execution guarantee.
+
 ## What the library provides
 
 - **Skills:** the agent's entry point for discovery, creation, inspection, changes
@@ -101,15 +132,30 @@ instructions, filesystem conventions, a documentation template and an engineerin
 reference description. Its tests cover packaging and installation only. It does
 not yet bundle a runnable reference or neutral automation conformance cases.
 
-The smallest next step is one complete, tested Linux path:
+Three supervised fresh-agent trials have now exercised this Linux installation:
 
-1. Inspect an existing scheduled factory using concrete evidence recipes.
-2. Create a small scheduled job with appropriate safeguards and removal steps.
-3. Add another job and identify when shared coordination is necessary.
-4. Have a fresh agent exercise those procedures in a disposable environment.
+- Discovery and read-only inspection of FML through the installed skill and
+  operating map. The agent supplied Linux commands from general knowledge;
+  the gap informed an optional inspection recipe.
+- Creation, inspection, v1-to-v2 modification and removal of a disposable cron
+  timestamp job, with real scheduled effects observed and the original crontab
+  restored byte-for-byte. Setup mechanics were largely agent-supplied; those
+  informed a small optional cron recipe.
+- A repeat using the new recipes created worker A, then added worker B sharing a
+  SQLite counter. Real cron updates from both were observed; five disposable
+  tests included 100 concurrent updates via independent connections without loss,
+  expiry and lock contention. The agent reported less guessing, and only a small
+  wording fix was needed. Both owned schedules were removed and original crontab
+  bytes verified; the supervisor reviewed evidence and removed the workspace.
 
-Then add a tested macOS recipe and one cloud recipe. Extract portable behavioral
-specs and adverse-event tests as practical cases justify them, not as a prerequisite
+These are one-host usability results with explicit supervisor safety boundaries,
+not proof of cross-platform support or generated-factory reliability. Automated
+repository tests still cover packaging/installation only.
+
+Next, use the pack for actual automation requests and improve concrete gaps.
+Add a tested macOS or cloud recipe when an actual target is available, rather
+than grow a speculative platform catalog. Extract portable behavioral specs and
+adverse-event tests as practical cases justify them, not as a prerequisite
 universal framework. The test of value is less corrective work and more dependable
 automation than an agent using ordinary instructions alone.
 
