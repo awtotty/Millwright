@@ -1,37 +1,50 @@
 # Millwright
 
-Build and operate small agent factories using ordinary skills and scripts.
+Create and operate agent factories using ordinary skills, scripts, and host tools.
 
-Millwright is a workbench for turning repetitive work into understandable,
-bounded automation. An operator should be able to describe a job conversationally,
-preview what it would do, and control when it runs. A technical user should be
-able to inspect and edit the same underlying files.
+This is a monorepo with two independent projects, not nested Git repositories:
 
-**One system, different levels of exposure. Hide implementation details, not
-behavior or authority.**
+- **[Skills](skills/README.md):** an installable factory-management skill pack. No
+  web server, CLI, Node dependencies, or Millwright runtime required.
+- **[Cloud](cloud/README.md):** the existing local web workbench and backend,
+  retained as the starting point for optional web and managed hosting products.
+  It is not yet a multi-tenant hosted service.
 
-## Starting point
+The skill pack is the local foundation. The workbench is optional. Existing tools
+remain authoritative for business state; Millwright manages factory machinery,
+not a second issue tracker. No workflow DSL or mandatory execution engine.
 
-This repository is a clean-slate product foundation, not yet an implementation.
-The previous protocol, SDK, CLI, and Temporal examples remain available in Git
-history, before the reset commit.
+## Skills
 
-The practical foundation is simple:
+Run `./skills/install.sh` to link the bundled skills into `~/.agents/skills/`;
+`./skills/uninstall.sh` removes those links. Python 3.9+ is required for the
+installer, not for reading the skills. See [installation details](skills/README.md)
+for alternate locations and manual copies. Installation does not activate automation.
 
-- **Skills** explain how agents should do a job.
-- **Scripts** decide when work is eligible and launch bounded agent jobs.
-- **Host controls** provide scheduling, locks, resource limits, and credentials.
-- **Existing tools** remain authoritative for the work they already manage.
+## Web workbench
 
-The first reference case is an existing engineering factory: two skills and three
-scheduled scripts for implementation, review, and repair. The product must not be
-limited to engineering: a permit-expediting manager using Trello, Google Drive,
-and email should be able to use the same machinery.
+```sh
+pnpm install
+pnpm build
+pnpm start
+```
 
-## Direction
+Root application commands delegate to `cloud/`, preserving its working-directory
+assumptions. Open http://127.0.0.1:4310. Choose a model explicitly in Settings.
+Direct-mode chat has host-user file and shell authority; it can change live
+factories. Use `MILLWRIGHT_READ_ONLY=1` for inspection only.
 
-Start from a real factory, make its behavior visible, and make it easy to change
-safely. Do not begin with a new workflow language or a general-purpose engine.
+You can also run the application commands from `cloud/`. Relative environment
+paths such as `MILLWRIGHT_CONFIG=config/local.json` resolve there; use absolute
+paths for launchers that should not depend on a working directory.
 
-See [the product vision](docs/vision.md) for the intended experience and
-[agent guidance](AGENTS.md) for development principles.
+## Development
+
+- `pnpm check`, `pnpm test`, `pnpm build`: application validation plus skill tests
+  in the test command.
+- `pnpm test:skills`: standard-library Python checks; alternatively run the command
+  in [skills/README.md](skills/README.md) without pnpm.
+- `pnpm test:browser`: intercepted browser fixtures; no live factory mutations.
+
+See [vision](docs/vision.md), [decisions](docs/decisions.md), and
+[agent guidance](AGENTS.md). Previous implementations remain in Git history.

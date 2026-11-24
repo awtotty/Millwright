@@ -2,9 +2,11 @@
 
 ## Purpose and orientation
 
-Millwright is a workbench for small agent factories built from ordinary skills
-and scripts. It is not currently a protocol, SDK, or general-purpose workflow
-engine.
+Millwright is a skill pack and local conventions for factories built from ordinary
+skills and scripts, with an optional web workbench and future managed product.
+This monorepo contains `skills/` (independent skill pack) and `cloud/` (existing
+application). Neither is a nested Git repository. Do not introduce a mandatory
+CLI, workflow language, or universal execution framework.
 
 Start with:
 
@@ -34,8 +36,20 @@ architecture by default or treat historical documentation as current direction.
 - Document meaningful product and architecture decisions.
 - Keep setup and operation understandable to nontechnical users, with technical
   details available rather than hidden.
-- This foundation has no build or test tooling yet. Add it only with an actual
-  implementation need.
+- Use pnpm for the cloud application. Root commands delegate to `cloud/`.
+  Run `pnpm check`, `pnpm test`, and `pnpm build` for application changes.
+- Keep `skills/millwright/` installable by copying it alone. References must stay
+  within that directory. It must not depend on cloud code, Node, or a server.
+- Skill tests use Python's standard library: `python3 -m unittest discover -s
+  skills/tests -v`. No automation is activated by installing the pack.
+- Direct-mode control-plane sessions have standard Pi file/shell tools as the host
+  user. The factory working directory is context, not an OS sandbox. Inspection
+  sessions must not receive these tools. Preserve request budgets and explicit
+  model selection for both modes.
+- Structured helpers retain fingerprints, recovery records and link checks;
+  generic host operations do not automatically receive those guarantees.
+- Test write operations against disposable sources/cron stores. Do not exercise
+  them against the live reference factory as an implementation smoke test.
 
 ## Authority and safety
 
