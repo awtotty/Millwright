@@ -1,6 +1,32 @@
 # Decisions
 
-## Skill-first monorepo
+## Current: remove the prototype and focus on the skill library
+
+**Decision:** Remove `cloud/`, its application-specific docs/configuration/tests,
+root JavaScript tooling and dependency artifacts. Do not retain an empty cloud
+scaffold. The prototype is recoverable from commit `f740258` and Git history;
+no history is rewritten.
+
+Millwright's immediate product is a practical skill/specification/test library
+for agents to create, inspect, extend and maintain automations. Recipes and
+behavioral contracts should capture real operational lessons, not introduce a
+universal workflow framework. Inspection of existing factories is as important
+as generation. See [vision](vision.md).
+
+Keep the installable skill pack, user-level installation scripts, Python tests,
+reference material and focused project guidance. No CLI, server, Node dependencies
+or build step is required. The current tests cover packaging and installation,
+not factory conformance; practical automation recipes and scenarios are next.
+
+This repository cleanup does not change the installed FML factory, repo-specific
+skills, schedules, credentials or runtime state. Prior source/state consolidations
+are reflected in the retained engineering reference. The removed prototype's
+registration file is no longer an active project interface.
+
+Hosting and UI can return as separate projects if demonstrated needs justify them.
+The single-repository structure does not require an application subproject today.
+
+## Historical: skill-first monorepo (superseded by the decision above)
 
 **Decision:** Keep one Git repository with independent `skills/` and `cloud/`
 projects. These are directories, not Git submodules or nested repositories.

@@ -1,140 +1,117 @@
-# Product vision
+# Millwright vision
 
 ## Purpose
 
-Millwright helps people create, understand, and operate small agent factories:
-automations that combine ordinary scripts with instructions for agents.
+Millwright is a useful library for delegating automation setup and operation to
+agents. A request can start as simply as:
 
-The local foundation is an independently installable skill pack and documented
-filesystem/operating conventions. Agents use their existing harness and ordinary
-tools; no CLI or web server is required. The optional workbench and future managed
-service operate the same factory files. See [the monorepo decision](decisions.md).
+> Run this job in this folder on a schedule.
 
-The product is minimal and highly configurable. It should work for people with
-different jobs, workflows, and tools without putting their domain concepts into
-the platform's core.
+The library should help the agent build the appropriate machinery effectively
+the first time, rather than make the operator discover every operational pitfall
+through repeated corrections. It should be equally useful for asking questions
+about existing factories and adding workers as requirements grow.
 
-## One system, progressive disclosure
+## What the library provides
 
-An operator can handle most setup conversationally. A technical user can inspect
-and edit the underlying files. These are views of the same factory, not separate
-simple and developer products.
+- **Skills:** the agent's entry point for discovery, creation, inspection, changes
+  and recovery.
+- **Practical recipes:** concrete setup and operating procedures for particular
+  hosts, schedulers, connectors and automation patterns.
+- **Behavioral specifications:** precise requirements where ambiguity matters,
+  such as work ownership, interruption recovery and verified outcomes.
+- **Tests and scenarios:** regression knowledge that can be applied to generated
+  implementations, including adverse conditions and integration checks.
+- **Examples:** working arrangements with explicit assumptions and limitations.
 
-- **Conversation:** describe the work and ask for changes.
-- **Readable configuration:** inspect connections, schedules, instructions, and
-  approval rules.
-- **Files:** inspect and edit the actual skills, scripts, and tests.
+Inspired by specification-and-test libraries such as
+[whenwords](https://mikeharder.github.io/whenwords-js/), Millwright supplies guidance
+and behavioral expectations rather than a mandatory automation implementation.
+Generation targets can use different languages, connectors and execution systems.
+Installer and verification helpers are fine; they must not become a required
+factory runtime or a new workflow language.
 
-Conversational changes must change the executable files. Direct edits must be
-reflected in what the agent and interface describe. Avoid a hidden workflow
-definition that can drift from execution.
+## Create and extend automations
 
-**The abstraction hides implementation details, not behavior or authority.**
+The agent should:
 
-## Small primitives
+1. Understand the job, source of work, permitted effects and success criteria.
+2. Inspect the environment and choose the simplest suitable machinery.
+3. Resolve consequential missing decisions, including identity and explicit model
+   selection, rather than ask for every implementation detail.
+4. Generate ordinary, editable scripts, worker instructions and operating docs.
+5. Add safeguards proportional to the job: unattended authentication, overlap
+   prevention, duplicate/stale inputs, deadlines, resource limits, logs, outcome
+   verification, failure visibility and recovery.
+6. Test using disposable state and read-only previews, then separately obtain
+   deployment/activation approval and verify the actual installation.
 
-- **Skill:** instructions for doing a job, including boundaries and handoffs.
-- **Worker script:** eligibility checks and bounded agent execution.
-- **Connections:** the tools and accounts available to that work.
-- **Controls:** scheduling, permissions, resource limits, and human approvals.
-- **Activity:** observable factory execution, outcomes, and operational health.
+Adding a worker requires inspecting the existing factory's shared resources,
+locks, capacity, credentials, schedules and state first. Individually reasonable
+workers must not conflict when composed. A small read-only daily check should
+not inherit all the machinery of a coordinated engineering factory.
 
-These are product concepts, not a prescribed schema or runtime architecture.
-Scripts and scheduling can remain implementation details for nontechnical users.
+Linux cron/systemd, macOS launchd and cloud schedulers/workers are possible host
+recipes, not mandatory implementations or claims of tested support today.
+Unsupported capabilities must be disclosed or block a required guarantee, never
+be silently mocked away. There is no universal exactly-once promise across
+arbitrary external systems.
 
-External tools remain authoritative for business state. Local execution records
-may track delivery, deduplication, locks, and failures; Millwright should not
-become another issue tracker or project database. The UI visualizes the factory's
-machinery, not the work it edits elsewhere. Human-input queues such as Needs Human
-remain in Linear or the equivalent external tool; they are not Millwright inboxes.
+## Understand existing factories
 
-## The experience
+An operator should be able to ask:
 
-**Describe → clarify → demonstrate → approve → operate.**
+- What factories and workers exist, and what do they do?
+- What is scheduled next and what is running now?
+- Why did this input launch, skip, fail or remain waiting?
+- What can the factory access or change?
+- How do I pause it, recover it or remove it?
 
-1. Describe repetitive work in ordinary language.
-2. Clarify rules, connections, ambiguity, and permitted actions.
-3. Demonstrate behavior on concrete items without making external changes.
-4. Approve the behavior and explicitly activate the automation.
-5. Operate through a clear, visually pleasant factory-status interface.
+Known discovery locations and an operating map such as `FACTORY.md` lead the
+agent to actual source, installed schedules, processes, state and logs. Explicit
+links describe installations or repo-specific skills located elsewhere.
 
-A useful interface answers:
+Answers distinguish configured, observed, inferred and unknown, and cite evidence
+with observation time. A written schedule is not proof it is installed; a lock
+filename is not proof of an owner; an agent's success report is not proof of an
+external effect. Asking for information must not start jobs, retry failures or
+change configuration.
 
-- What will this do, and what can it access or change?
-- Which workers are configured, scheduled, paused, or running?
-- What execution evidence explains a launch, skip, or failure?
-- Is the factory machinery operating, and how fresh is that observation?
-- What changed, and can I undo it?
+## Trust and ownership
 
-A run should have a readable explanation and links to its source work, agent
-session, and logs. Start with these questions, not a workflow graph editor.
+Existing tools retain business state: Linear/GitHub for engineering, or Trello,
+Drive and email for document follow-ups. Millwright is not a second issue tracker
+or human-input inbox. Local records serve execution, deduplication and recovery.
 
-## Two grounding examples
+Credentials stay outside portable factory sources. Repo-specific worker skills
+and policies may stay in their repositories. Generated implementations belong to
+the operator and must be understandable without a Millwright service.
 
-### Engineering
+Instructions are not permission enforcement. Editing, testing, activation,
+publication and production operations have distinct authority boundaries.
+Tests with fake connectors do not prove live resource enforcement or recovery.
+Specifications should state assumptions and distinguish pass, fail and unverified
+requirements. The working FML factory is reference evidence, not the definition
+of correctness or an implementation everyone must adopt.
 
-An existing factory uses two skills and three scheduled scripts:
+## Current state and next proof
 
-- Build: pick up Ready tickets and implement or resume work.
-- Review: review eligible PRs and explicit re-review requests.
-- Repair: respond to review findings and required CI failures.
+The [current skill pack](../skills/README.md) provides general setup/inspection
+instructions, filesystem conventions, a documentation template and an engineering
+reference description. Its tests cover packaging and installation only. It does
+not yet bundle a runnable reference or neutral automation conformance cases.
 
-Linear and GitHub own the work's state. When an agent needs clarification, it
-records a question and hands the ticket to Needs Human. A human clarifies and
-returns it to Ready. Preparation and merging remain human-controlled.
+The smallest next step is one complete, tested Linux path:
 
-This is evidence for the approach, not code installed or managed by this fresh
-repository.
+1. Inspect an existing scheduled factory using concrete evidence recipes.
+2. Create a small scheduled job with appropriate safeguards and removal steps.
+3. Add another job and identify when shared coordination is necessary.
+4. Have a fresh agent exercise those procedures in a disposable environment.
 
-### Permit expediting
+Then add a tested macOS recipe and one cloud recipe. Extract portable behavioral
+specs and adverse-event tests as practical cases justify them, not as a prerequisite
+universal framework. The test of value is less corrective work and more dependable
+automation than an agent using ordinary instructions alone.
 
-A project manager asks:
-
-> Every morning, check Trello for permits awaiting documents. Look in each
-> project's Drive folder for missing files. Draft follow-up emails where
-> something is still missing, but ask me before sending.
-
-Setup establishes the relevant board and folders, document requirements,
-recipients, and approval boundaries. A demonstration shows the proposed drafts
-and their reasons. Trello, Drive, and email retain their existing roles.
-
-The core should not need PR, permit, ticket, or document-checklist objects.
-Domain knowledge belongs in skills and tool-specific scripts.
-
-## Trust and control
-
-- Editing and testing are separate from deployment and activation.
-- Approval to change files does not authorize external actions.
-- Preview must not launch agents that can mutate external systems.
-- Credentials stay out of tracked files, logs, and generated artifacts.
-- Jobs need bounded resources, concurrency control, and recoverable failures.
-- Human questions and failures need visible handoffs, not silent retry loops.
-- Deployed versions should be identifiable and independent of experimental edits.
-- Pausing and rolling back should be understandable operator actions.
-
-Instructions alone are not a security boundary. Access and consequential actions
-need enforceable controls appropriate to the host and connected tools.
-
-## What not to rebuild by default
-
-- A blueprint DSL or universal capability catalog.
-- Mandatory Temporal infrastructure.
-- A visual programming language.
-- A replacement for project tools or secrets management.
-- A large provider abstraction before concrete integrations require one.
-
-## Current projects and next proof
-
-- [Skill pack](../skills/README.md): management instructions, local conventions,
-  an installation template, and an engineering reference/extraction checklist.
-  The existing factory is not yet bundled as a runnable clean-host replica.
-- [Web workbench](../cloud/README.md): existing local UI, agent backend, execution
-  evidence and controls. Retained for optional web use and future hosting.
-
-Next, extract and test a reproducible reference without modifying live automation.
-Prove that an existing harness can operate a disposable factory without starting
-Millwright's web application. Then validate a second, non-engineering workflow
-before promoting domain-specific conveniences into shared abstractions.
-
-Hosted provisioning and execution infrastructure are deferred. A managed service
-should run the same toolkit rather than require a separate factory definition.
+The web prototype has been removed. Web/hosted products are deferred; they are
+not prerequisites for using the library. See [decisions](decisions.md).

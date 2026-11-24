@@ -1,9 +1,3 @@
-node_modules/
-dist/
 .env
-config/local.json
-cloud/config/local.json
 __pycache__/
 *.pyc
-test-results/
-playwright-report/

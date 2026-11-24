@@ -36,23 +36,25 @@ in a systemd user cgroup with a 45-minute timeout, 6-GiB memory ceiling, no swap
 and a 256-task ceiling. These are reference settings, not default requirements or
 proof that the host can sustain the sum of all maxima.
 
-## What must be extracted before claiming reproduction
+## Host consolidation and remaining replication work
 
-The live installation currently has host-specific dependencies:
+The live installation was consolidated under
+`~/.local/share/millwright/factories/fml/`: operational scripts, helper modules,
+tests, documentation, and a pinned public-SDK Linear bridge. Legacy script and
+code/document paths are compatibility links. Execution remains in `~/programs/fml`;
+repo-specific skills/policies remain in place. Runtime state is now consolidated
+under `~/.local/state/millwright/fml/{build,review,repair}/`, with compatibility
+links at the original state paths; existing records and lock inodes were preserved.
+The repository build skill now specifies publication directly rather than relying
+on a temporary external helper. Model/provider selection is explicit.
 
-- Repository, Python import paths, harness executable and service names.
-- Linear team/state IDs, GitHub repository and bot identity.
-- A Linear bridge in runtime state tied to installed Pi internals.
-- A CI helper and tests outside the repository.
-- Build/review skills linked to repository policy and reviewer-launch documents.
-- A publication helper referenced from a temporary directory.
-- Existing authentication, model settings, and historical operator approvals.
-
-A runnable reference must gather reviewed source and tests into the factory
-bundle, replace installation bindings, provide a durable approved publication
-helper, revalidate the bridge, and check policy dependencies. Never copy auth
-files, runtime queues/locks, completed markers, or historical approval as part of
-replication. Specify an explicit model instead of inheriting an unverified default.
+This is a host installation, not source bundled in this skill pack. Replication
+still needs an export of reviewed source/tests, replacement of repository,
+executable, service and Linear/GitHub bindings, installation of pinned bridge
+dependencies, and checks of repo policy/reviewer guidance and credentials.
+Never copy auth files, runtime queues/locks, completion records or historical
+operator approval into a replica. Do not move repo-owned skills into the management
+pack or silently substitute another model.
 
 Use mocked external systems and temporary state to prove discovery, duplicate
 protection, refreshed-delivery preservation, shared locks, limits, pause/resume,

@@ -1,50 +1,54 @@
 # Millwright
 
-Create and operate agent factories using ordinary skills, scripts, and host tools.
+A skill pack and practical library for delegating automation setup and operation
+to agents. Describe the job, ask about an existing factory, or extend one with
+another worker. Millwright guides the agent in choosing, building, inspecting,
+and maintaining the necessary machinery using ordinary tools.
 
-This is a monorepo with two independent projects, not nested Git repositories:
+No required CLI, server, runtime, implementation language, or connector framework.
+Generated scripts and worker skills belong to the operator's factory. Existing
+tools remain authoritative for business state.
 
-- **[Skills](skills/README.md):** an installable factory-management skill pack. No
-  web server, CLI, Node dependencies, or Millwright runtime required.
-- **[Cloud](cloud/README.md):** the existing local web workbench and backend,
-  retained as the starting point for optional web and managed hosting products.
-  It is not yet a multi-tenant hosted service.
-
-The skill pack is the local foundation. The workbench is optional. Existing tools
-remain authoritative for business state; Millwright manages factory machinery,
-not a second issue tracker. No workflow DSL or mandatory execution engine.
-
-## Skills
-
-Run `./skills/install.sh` to link the bundled skills into `~/.agents/skills/`;
-`./skills/uninstall.sh` removes those links. Python 3.9+ is required for the
-installer, not for reading the skills. See [installation details](skills/README.md)
-for alternate locations and manual copies. Installation does not activate automation.
-
-## Web workbench
+## Install
 
 ```sh
-pnpm install
-pnpm build
-pnpm start
+./skills/install.sh
 ```
 
-Root application commands delegate to `cloud/`, preserving its working-directory
-assumptions. Open http://127.0.0.1:4310. Choose a model explicitly in Settings.
-Direct-mode chat has host-user file and shell authority; it can change live
-factories. Use `MILLWRIGHT_READ_ONLY=1` for inspection only.
+Links the bundled skills into `~/.agents/skills/`. In Pi, run `/reload` or start a
+new session. Ask the agent to use `millwright` to inspect or create a factory.
+Installation does not schedule jobs or activate automation.
 
-You can also run the application commands from `cloud/`. Relative environment
-paths such as `MILLWRIGHT_CONFIG=config/local.json` resolve there; use absolute
-paths for launchers that should not depend on a working directory.
+```sh
+./skills/uninstall.sh
+```
+
+Removes only this checkout's links. The installer requires Python 3.9+ and a POSIX
+shell; reading the skills does not require Python. See [installation details](skills/README.md)
+for alternate locations, live-checkout behavior, and manual copies.
+
+## What is here
+
+- [Skill pack](skills/README.md): management instructions, setup/operation
+  references, a factory document template, and an engineering reference case.
+- [Vision](docs/vision.md): the intended library of practical recipes, behavioral
+  specifications, and tests.
+- [Decisions](docs/decisions.md): direction and historical decisions.
+
+The pack is an initial foundation, not yet a complete automation recipe library.
+Its tests validate packaging and installation, not generated-factory correctness
+or cross-platform compatibility. Linux guidance exists; tested macOS and cloud
+recipes remain future work.
 
 ## Development
 
-- `pnpm check`, `pnpm test`, `pnpm build`: application validation plus skill tests
-  in the test command.
-- `pnpm test:skills`: standard-library Python checks; alternatively run the command
-  in [skills/README.md](skills/README.md) without pnpm.
-- `pnpm test:browser`: intercepted browser fixtures; no live factory mutations.
+No JavaScript dependencies or build step:
 
-See [vision](docs/vision.md), [decisions](docs/decisions.md), and
-[agent guidance](AGENTS.md). Previous implementations remain in Git history.
+```sh
+python3 -m unittest discover -s skills/tests -v
+sh -n skills/install.sh skills/uninstall.sh
+```
+
+Follow [agent guidance](AGENTS.md). Test operations in disposable environments,
+not against the live reference factory. The removed web prototype is recoverable
+from Git history; this repository no longer provides a web application.
