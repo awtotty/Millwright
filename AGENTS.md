@@ -10,8 +10,8 @@ Do not introduce a mandatory CLI, runtime, workflow language or connector framew
 Start with:
 
 1. [README.md](README.md)
-2. [Product vision](docs/vision.md)
-3. [Skill pack](skills/README.md)
+2. [Skill pack](skills/README.md)
+3. [Installed skill instructions](skills/millwright/SKILL.md)
 
 The web prototype and older implementations remain in Git history. Do not restore
 their architecture by default. There is no current web application, pnpm workspace,
@@ -46,7 +46,9 @@ retain empty application scaffolding.
 
 - Inspect relevant files and preserve user-owned changes.
 - Keep changes bounded to the request; ask before substantial scope expansion.
-- Document meaningful product and architecture decisions.
+- Keep current decisions where they apply: user-facing direction in README.md,
+  development principles here, and operating knowledge inside the skill pack.
+  Avoid duplicate vision/history documents; Git preserves earlier decisions.
 - Keep `skills/millwright/` installable by copying it alone. Bundled references
   must stay within that directory; no server or Node dependencies.
 - Use Python's standard library for tests:

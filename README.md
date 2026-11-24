@@ -9,6 +9,10 @@ No required CLI, server, runtime, implementation language, or connector framewor
 Generated scripts and worker skills belong to the operator's factory. Existing
 tools remain authoritative for business state.
 
+Keep it slim: use lightweight conventions so another agent can pick up a factory,
+while leaving execution to native tools. Add recipes, specs or abstractions only
+when real use justifies them—not to fill out a framework.
+
 ## Install
 
 ```sh
@@ -29,14 +33,17 @@ removal, development links, and manual copies.
 
 - [Skill pack](skills/README.md): management instructions, setup/operation
   references, a factory document template, and an engineering reference case.
-- [Vision](docs/vision.md): the intended library of practical recipes, behavioral
-  specifications, and tests.
-- [Decisions](docs/decisions.md): direction and historical decisions.
+- Linux recipes: [read-only inspection](skills/millwright/references/linux-inspection.md)
+  and [small cron jobs](skills/millwright/references/linux-cron.md).
+- [Export and guided import](skills/millwright/references/export-import.md):
+  portable factory briefs and recipient-specific setup, not runtime clones.
 
 The pack is an initial foundation, not yet a complete automation recipe library.
-Its tests validate packaging and installation, not generated-factory correctness
-or cross-platform compatibility. Linux guidance exists; tested macOS and cloud
-recipes remain future work.
+Its automated tests validate packaging and installation, not generated-factory
+correctness or cross-platform compatibility. Supervised fresh-agent trials on one
+Linux host exercised inspection, real cron setup/edit/removal, shared-state workers,
+and export/import planning. They do not establish clean-host recreation or general
+reliability. Tested macOS and cloud recipes remain future work.
 
 ## Development
 
@@ -61,5 +68,5 @@ sh -n skills/install.sh skills/uninstall.sh
 ```
 
 Follow [agent guidance](AGENTS.md). Test operations in disposable environments,
-not against the live reference factory. The removed web prototype is recoverable
-from Git history; this repository no longer provides a web application.
+not against the live reference factory. Earlier experiments and design history
+remain recoverable from Git.
