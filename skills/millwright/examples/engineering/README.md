@@ -48,10 +48,13 @@ links at the original state paths; existing records and lock inodes were preserv
 The repository build skill now specifies publication directly rather than relying
 on a temporary external helper. Model/provider selection is explicit.
 
-This is a host installation, not source bundled in this skill pack. Replication
-still needs an export of reviewed source/tests, replacement of repository,
-executable, service and Linear/GitHub bindings, installation of pinned bridge
-dependencies, and checks of repo policy/reviewer guidance and credentials.
+This is a host installation, not source bundled in this skill pack. Reviewed
+source/tests can help with exact reuse, but are not required for
+[guided export/import](../../references/export-import.md): a recipient can generate
+an equivalent implementation from a portable brief, shared repo instructions and
+setup answers. Resolve destination bindings, dependencies, policies and credential
+references, then test before activation; do not assume the source bridge or host
+mechanisms must be reproduced.
 Never copy auth files, runtime queues/locks, completion records or historical
 operator approval into a replica. Do not move repo-owned skills into the management
 pack or silently substitute another model.

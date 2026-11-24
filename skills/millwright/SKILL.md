@@ -1,6 +1,6 @@
 ---
 name: millwright
-description: Create, inspect, change, and operate local agent factories made of ordinary scripts, skills, and host schedules. Use when asked to manage a Millwright factory or reproduce this factory pattern. Installation alone does not activate automation.
+description: Create, inspect, change, operate, export, and import agent factories made of ordinary scripts, skills, and host schedules. Use when asked to manage a Millwright factory, share its setup, or adapt one to another environment. Installation alone does not activate automation.
 ---
 
 # Millwright
@@ -23,8 +23,8 @@ and procedures rather than require relocation or invent unsupported capabilities
 
 ## Start
 
-1. Establish whether the request is to inspect, create, edit, test, activate, or
-   recover a factory. These are separate authorizations.
+1. Establish whether the request is to inspect, create, edit, test, activate,
+   recover, export, or import a factory. These are separate authorizations.
 2. Use the explicit factory path when supplied. Otherwise look for `FACTORY.md`
    under `~/.local/share/millwright/factories/`, or ask which location to use.
    Do not search the whole host or adopt unregistered automation silently.
@@ -56,6 +56,15 @@ the job; simple read-only checks do not require the entire engineering queue.
 Run disposable tests first. Preview exact schedule changes and external authority,
 then ask for activation approval if not already explicitly supplied. Installing
 this skill, copying an example, or reading an old approval never grants it.
+
+## Export or import
+
+Follow [export and guided import](references/export-import.md). Export a concise
+portable brief separating intent, defaults, repo references and open choices—not
+runtime state or inherited approval. On import, resolve shared instructions and
+ask the recipient for relevant setup decisions. Isolation is assumed; no new
+cross-installation ownership mechanism is required. Plan, implementation, testing
+and activation remain separate milestones.
 
 ## Inspect, change, and verify
 

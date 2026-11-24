@@ -132,7 +132,7 @@ instructions, filesystem conventions, a documentation template and an engineerin
 reference description. Its tests cover packaging and installation only. It does
 not yet bundle a runnable reference or neutral automation conformance cases.
 
-Three supervised fresh-agent trials have now exercised this Linux installation:
+Supervised fresh-agent trials have exercised this Linux installation:
 
 - Discovery and read-only inspection of FML through the installed skill and
   operating map. The agent supplied Linux commands from general knowledge;
@@ -147,6 +147,13 @@ Three supervised fresh-agent trials have now exercised this Linux installation:
   expiry and lock contention. The agent reported less guessing, and only a small
   wording fix was needed. Both owned schedules were removed and original crontab
   bytes verified; the supervisor reviewed evidence and removed the workspace.
+- With the export/import guide, a fresh exporter wrote a one-file FML brief from
+  read-only source inspection. A separate fresh recipient used only that brief,
+  shared repo policies and one hypothetical teammate interview to settle a concrete
+  inactive plan, including a different destination checkout. Isolation was assumed.
+  Source scripts and runtime state were not copied, and no destination implementation,
+  connector health check, executable test or activation was performed. The trial
+  exposed a stale example implying source export was mandatory; that was corrected.
 
 These are one-host usability results with explicit supervisor safety boundaries,
 not proof of cross-platform support or generated-factory reliability. Automated

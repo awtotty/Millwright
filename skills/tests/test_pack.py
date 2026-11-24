@@ -14,6 +14,7 @@ class SkillPackTests(unittest.TestCase):
         self.assertTrue(text.startswith("---\nname: millwright\n"))
         self.assertIn("\ndescription: ", text)
         for path in ["references/local-factory.md", "references/operations.md",
+                     "references/export-import.md",
                      "templates/FACTORY.md", "examples/engineering/README.md"]:
             self.assertTrue((PACK / path).is_file(), path)
 

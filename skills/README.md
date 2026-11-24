@@ -45,7 +45,9 @@ and launches no workers.
 ## Contents and status
 
 - `millwright/SKILL.md`: management procedure and authority boundaries.
-- `millwright/references/`: setup and operational guidance.
+- `millwright/references/`: setup and operational guidance, including
+  [export and guided import](millwright/references/export-import.md) for portable
+  briefs with recipient-specific setup choices.
 - `millwright/templates/FACTORY.md`: installation record, not an execution DSL.
 - `millwright/examples/engineering/`: grounded reference and extraction checklist.
 
