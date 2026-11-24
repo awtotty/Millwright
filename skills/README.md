@@ -1,21 +1,50 @@
 # Millwright skill pack
 
-An instruction-first pack for an agent with ordinary file and shell tools. No
-Millwright CLI, cloud application, Node dependencies, or server is required.
+An instruction-first pack for an agent with ordinary file and shell tools. Using
+the pack requires no Millwright CLI, cloud application, Node runtime, or server.
 
-## Install
+## Install (recommended)
 
-From the repository root (Python 3.9+ and a POSIX shell required):
+```sh
+npx skills add awtotty/Millwright --global
+```
+
+The [skills CLI](https://github.com/vercel-labs/skills) detects supported agents and
+lets you choose where to install. `--global` installs at user level; omit it for a
+project-local installation. To target Pi explicitly, add `--agent pi`. The CLI
+recognizes `skills/millwright/SKILL.md` and installs the whole skill directory,
+including its references, recipes, examples and templates.
+
+This distribution method requires Node.js/npm for `npx`, not for using the skill.
+Reload your agent's skills or start a new session; Pi supports `/reload`. Ask the
+agent to use `millwright` to inspect, create, export or import a factory.
+Installation creates no schedules and launches no workers.
+
+Manage this installation through the same CLI:
+
+```sh
+npx skills update millwright --global
+npx skills remove millwright --global
+```
+
+A remote installation is not a live link to your working checkout; update it to
+receive published changes. Use one installation method per skill. Before switching
+from the development installer below, remove its link with `./skills/uninstall.sh`.
+Before switching back, remove the CLI-managed installation with `npx skills remove`.
+
+## Development install
+
+For contributors working from a checkout (Python 3.9+ and a POSIX shell required),
+run from the repository root:
 
 ```sh
 ./skills/install.sh
 ./skills/uninstall.sh
 ```
 
-Installation links the bundled skills into `~/.agents/skills/`, a user-level
-Agent Skills location supported by Pi. It does not need sudo, pnpm, or the web
-application. In Pi, run `/reload` or start a new session to discover the skill.
-Ask the agent to use `millwright` to inspect or create a factory.
+These development scripts link the bundled skills into `~/.agents/skills/`, a
+user-level Agent Skills location supported by Pi. They need no sudo, Node, or
+package manager. In Pi, run `/reload` or start a new session after changes.
 
 For a harness with a different skill location, pass the same target to both scripts:
 
@@ -33,9 +62,12 @@ skills directory. It does not modify harness settings.
 These are **live checkout links**: repository edits affect the installed skills.
 Keep the checkout in place, and uninstall before moving/deleting it. Other
 harnesses' support for the default directory depends on their discovery rules.
-Alternatively, copy the entire `millwright/` directory into your harness's skill
-location, preserving references, templates, and examples; the uninstall script
-intentionally does not remove manual copies.
+
+## Manual installation
+
+As a fallback, copy the entire `millwright/` directory into your harness's skill
+location, preserving references, templates, and examples. Update/remove that copy
+manually; the development uninstall script intentionally does not remove it.
 
 The default suggested factory root is `~/.local/share/millwright/factories/`.
 Explicit project-local directories are supported. This is a convention, not a

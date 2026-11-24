@@ -12,20 +12,18 @@ tools remain authoritative for business state.
 ## Install
 
 ```sh
-./skills/install.sh
+npx skills add awtotty/Millwright --global
 ```
 
-Links the bundled skills into `~/.agents/skills/`. In Pi, run `/reload` or start a
-new session. Ask the agent to use `millwright` to inspect or create a factory.
-Installation does not schedule jobs or activate automation.
+The [skills CLI](https://github.com/vercel-labs/skills) lets you select skills and
+supported agents, then installs at user level. Omit `--global` for project-level
+installation. This installation method requires Node.js/npm; using the skill
+itself does not require a Node runtime.
 
-```sh
-./skills/uninstall.sh
-```
-
-Removes only this checkout's links. The installer requires Python 3.9+ and a POSIX
-shell; reading the skills does not require Python. See [installation details](skills/README.md)
-for alternate locations, live-checkout behavior, and manual copies.
+Reload skills or start a new agent session (in Pi, `/reload`). Ask the agent to use
+`millwright` to inspect or create a factory. Installation does not schedule jobs
+or activate automation. See [installation details](skills/README.md) for updates,
+removal, development links, and manual copies.
 
 ## What is here
 
@@ -42,7 +40,20 @@ recipes remain future work.
 
 ## Development
 
-No JavaScript dependencies or build step:
+For development, link the skills directly to this checkout so edits are immediately
+available (Python 3.9+ and a POSIX shell required):
+
+```sh
+./skills/install.sh
+# Remove the development links when finished:
+./skills/uninstall.sh
+```
+
+Use one installation method per skill; remove an existing installation before
+switching methods. The scripts are development conveniences, not the recommended
+public distribution path.
+
+No project JavaScript dependencies or build step are needed for tests:
 
 ```sh
 python3 -m unittest discover -s skills/tests -v
